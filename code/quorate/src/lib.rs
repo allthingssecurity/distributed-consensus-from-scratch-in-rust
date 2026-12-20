@@ -23,6 +23,10 @@ pub mod scenario;
 pub mod sim;
 pub mod till;
 
+// chapter 2: the tills' clocks, Lamport's, vector and hybrid clocks
+pub mod clock;
+pub mod stamp;
+
 pub mod quiz;
 
 /// The version `quorate --version` prints: 0.N.0 at tag chNN.

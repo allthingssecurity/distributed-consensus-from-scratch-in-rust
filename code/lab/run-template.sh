@@ -57,7 +57,7 @@ lab_ready
 cd "$CODE"
 
 nice -n "$NICE" cargo build -q --release -j "$JOBS"
-(cd "$CODE/check" && nice -n "$NICE" cargo build -q --release --locked -j "$JOBS")
+(cd "$CODE/check" && CARGO_TARGET_DIR="$CODE/check/target" nice -n "$NICE" cargo build -q --release --locked -j "$JOBS")
 
 # --- the chapter's runs (replace these) ---
 { header "quorate --version"

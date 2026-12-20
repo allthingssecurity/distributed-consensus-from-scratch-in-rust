@@ -1,0 +1,42 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario receipts --clock vector (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario receipts: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+till clocks at t=0 (true time 10:41:00.000), last set right 168 hours before:
+  ruth     gains 50 ms an hour:   reads 10:41:08.400
+  tom      loses 25 ms an hour:   reads 10:40:55.800
+  alan     keeps time:            reads 10:41:00.000
+t=0.000 tom      customer: a sack of flour, please
+t=0.000 tom      message 1 to ruth: any flour left? [ruth 0, tom 1, alan 0]
+t=0.000 tom      timer 1 set for t=0.300
+t=0.060 ruth     message 1 from tom: any flour left? [ruth 0, tom 1, alan 0]
+t=0.060 ruth     clock: [ruth 1, tom 1, alan 0]
+t=0.060 ruth     message 2 to tom: 1 left [ruth 2, tom 1, alan 0]
+t=0.090 ruth     customer: a sack of flour, please
+t=0.090 ruth     to customer: one sack is yours [ruth 3, tom 1, alan 0]
+t=0.090 ruth     book: 0 left
+t=0.090 ruth     message 3 to tom: sold 1 [ruth 4, tom 1, alan 0]
+t=0.090 ruth     message 4 to alan: sold 1 [ruth 5, tom 1, alan 0]
+t=0.120 tom      message 2 from ruth: 1 left [ruth 2, tom 1, alan 0]
+t=0.120 tom      clock: [ruth 2, tom 2, alan 0]
+t=0.120 tom      to customer: one sack is yours [ruth 2, tom 3, alan 0]
+t=0.120 tom      message 5 to ruth: sold 1 [ruth 2, tom 4, alan 0]
+t=0.120 tom      message 6 to alan: sold 1 [ruth 2, tom 5, alan 0]
+t=0.150 tom      message 3 from ruth: sold 1 [ruth 4, tom 1, alan 0]
+t=0.150 tom      clock: [ruth 4, tom 6, alan 0]
+t=0.150 alan     message 4 from ruth: sold 1 [ruth 5, tom 1, alan 0]
+t=0.150 alan     clock: [ruth 5, tom 1, alan 1]
+t=0.180 ruth     message 5 from tom: sold 1 [ruth 2, tom 4, alan 0]
+t=0.180 ruth     clock: [ruth 6, tom 4, alan 0]
+t=0.180 ruth     book: -1 left
+t=0.180 alan     message 6 from tom: sold 1 [ruth 2, tom 5, alan 0]
+t=0.180 alan     clock: [ruth 5, tom 5, alan 2]
+t=0.300 tom      timer 1 fires
+at the end (t=0.300):
+  alan     sold 0
+  ruth     book says -1 left; sold 1
+  tom      sold 1
+customers bought 2 sacks; there was 1

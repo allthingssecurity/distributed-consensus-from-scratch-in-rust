@@ -7,10 +7,15 @@
 //! and queues whatever the node's effects make happen next. Every choice
 //! the network makes (lose a message, copy it, how long it takes) and every
 //! crash it plants comes from the seed, so a run replays exactly.
+//!
+//! Each node has its own till clock (chapter 2). The simulator's clock is
+//! the true time, printed on every trace line; a node is handed its own
+//! till's reading, which drifts from the true time at a set rate.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use crate::clock::{TillClock, clock_time};
 use crate::node::{Effect, Input, Millis, Node, NodeId};
 use crate::rng::Stream;
 
@@ -80,6 +85,8 @@ enum Event<M> {
     },
     Timer(u64),
     Crash,
+    /// the node's till clock is set right to the true time (chapter 2)
+    SetRight,
 }
 
 /// The event queue: (time, order queued) -> (node, event). A BTreeMap
@@ -101,6 +108,8 @@ pub struct Sim<N: Node> {
     sent: u64,
     cuts: Vec<Cut>,
     crashed: BTreeSet<NodeId>,
+    /// each node's till clock; a node with none reads the true time
+    clocks: BTreeMap<NodeId, TillClock>,
     lose: Stream,
     copy: Stream,
     delay: Stream,
@@ -125,6 +134,7 @@ impl<N: Node> Sim<N> {
             sent: 0,
             cuts: Vec::new(),
             crashed: BTreeSet::new(),
+            clocks: BTreeMap::new(),
             lose: Stream::new(seed, "lose"),
             copy: Stream::new(seed, "duplicate"),
             delay: Stream::new(seed, "delay"),
@@ -168,6 +178,24 @@ impl<N: Node> Sim<N> {
     /// Crash `node` at time `at`: from then on it takes no input.
     pub fn crash_at(&mut self, at: Millis, node: &str) {
         self.push(at, node, Event::Crash);
+    }
+
+    /// Give `node` a till clock of its own (chapter 2).
+    pub fn set_clock(&mut self, node: &str, clock: TillClock) {
+        self.clocks.insert(node.to_string(), clock);
+    }
+
+    /// Set `node`'s till clock right at true time `at`, as a time server
+    /// would: a fast till's reading jumps back.
+    pub fn set_right_at(&mut self, at: Millis, node: &str) {
+        self.push(at, node, Event::SetRight);
+    }
+
+    /// What `node`'s own till reads now.
+    pub fn reading(&self, node: &str) -> Millis {
+        self.clocks
+            .get(node)
+            .map_or(self.now, |c| c.reading(self.now))
     }
 
     pub fn node(&self, name: &str) -> Option<&N> {
@@ -234,13 +262,32 @@ impl<N: Node> Sim<N> {
                 self.log("sim", format!("{node} crashes"));
                 return;
             }
+            Event::SetRight => {
+                self.set_right(&node);
+                return;
+            }
         };
+        // the node is told the time its own till reads, not the true time
+        let now = self.reading(&node);
         let Some(n) = self.nodes.get_mut(&node) else {
             return;
         };
-        for effect in n.handle(self.now, input) {
+        for effect in n.handle(now, input) {
             self.apply(&node, effect);
         }
+    }
+
+    fn set_right(&mut self, node: &str) {
+        let was = self.reading(node);
+        if let Some(clock) = self.clocks.get_mut(node) {
+            clock.set_at = self.now as i64;
+        }
+        let what = format!(
+            "{node}'s till set right: {} to {}",
+            clock_time(was),
+            clock_time(self.reading(node))
+        );
+        self.log("sim", what);
     }
 
     fn apply(&mut self, node: &str, effect: Effect<N::Msg>) {
@@ -482,5 +529,56 @@ mod tests {
         assert_eq!(sim.crashed.len(), 2);
         let none = run("swaledale", Faults::none(60));
         assert!(none.crashed.is_empty());
+    }
+    /// A node for the clock tests: it notes the time it is handed.
+    struct Watch;
+
+    impl Node for Watch {
+        type Msg = &'static str;
+        fn handle(
+            &mut self,
+            now: Millis,
+            _: Input<&'static str>,
+        ) -> Vec<Effect<&'static str>> {
+            vec![Effect::Note(format!("handed {now}"))]
+        }
+        fn status(&self) -> String {
+            String::new()
+        }
+    }
+
+    #[test]
+    fn a_node_is_handed_its_own_till_reading() {
+        let mut sim = Sim::new("swaledale", Faults::none(60));
+        sim.add("a", Watch);
+        sim.add("b", Watch);
+        // a's till gains 50 ms an hour and was set right an hour before
+        let fast = TillClock {
+            start: 1_000,
+            gain_per_hour: 50,
+            set_at: -3_600_000,
+        };
+        sim.set_clock("a", fast);
+        sim.run(0);
+        assert!(sim.trace.contains(&"t=0.000 a        handed 1050".into()));
+        assert!(sim.trace.contains(&"t=0.000 b        handed 0".into()));
+    }
+
+    #[test]
+    fn setting_a_fast_till_right_moves_it_back() {
+        let mut sim = Sim::new("swaledale", Faults::none(60));
+        sim.add("a", Watch);
+        let fast = TillClock {
+            start: 38_460_000,
+            gain_per_hour: 50,
+            set_at: -7 * 24 * 3_600_000,
+        };
+        sim.set_clock("a", fast);
+        sim.set_right_at(100, "a");
+        sim.run(1_000);
+        assert_eq!(sim.reading("a"), 38_460_100);
+        let line = "t=0.100 sim      a's till set right: \
+                    10:41:08.500 to 10:41:00.100";
+        assert!(sim.trace.contains(&line.to_string()), "{:#?}", sim.trace);
     }
 }

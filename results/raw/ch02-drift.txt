@@ -1,0 +1,13 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario drift (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario drift: till clocks set right at t=0 (true time 10:41:00.000)
+rates: ruth gains 50 ms an hour, tom loses 25, alan keeps time
+               ruth          tom           alan
+t=0            10:41:00.000  10:41:00.000  10:41:00.000
+1 hour later   11:41:00.050  11:40:59.975  11:41:00.000
+1 day later    10:41:01.200  10:40:59.400  10:41:00.000
+1 week later   10:41:08.400  10:40:55.800  10:41:00.000

@@ -2,14 +2,17 @@
 //!
 //!   QUORATE_SEED=swaledale quorate sim [--scenario NAME]
 //!       [--lose PERCENT] [--duplicate PERCENT] [--delay MIN..MAX]
+//!       [--clock till|lamport|vector|hlc]
 //!   quorate sim --list
 //!
 //! The seed comes from QUORATE_SEED. If it is not set, the run makes a
 //! fresh seed from the computer's clock and prints it on standard error,
 //! so that the run can still be replayed.
 
-use crate::node::Millis;
+use crate::clock::{HOUR, TillClock, clock_time};
+use crate::node::{Millis, Node};
 use crate::sim::{Cut, Faults, Sim};
+use crate::stamp::{Show, Stamped, Tagged};
 use crate::till::{Msg, Till, Unsure};
 
 /// How long a customer at Tom's or Alan's till waits for the book.
@@ -24,6 +27,8 @@ pub struct Rates {
     pub lose: Option<u64>,
     pub duplicate: Option<u64>,
     pub delay: Option<(Millis, Millis)>,
+    /// which clock a chapter 2 scenario prints (`--clock`)
+    pub clock: Option<Show>,
 }
 
 impl Rates {
@@ -52,6 +57,17 @@ pub const SCENARIOS: &[(&str, &str, Scenario)] = &[
         "a lost message, a slow one, a crash",
         cannot_tell,
     ),
+    (
+        "receipts",
+        "the last sack again; the tills' clocks drift",
+        receipts,
+    ),
+    (
+        "set-back",
+        "receipts, with ruth's till set right at t=0.100",
+        set_back,
+    ),
+    ("drift", "three till clocks over a week", drift),
 ];
 
 /// The three shops: ruth keeps the book, which starts at `sacks`.
@@ -64,14 +80,44 @@ fn shops(seed: &str, faults: Faults, sacks: i64, tom: Unsure) -> Sim<Till> {
     sim
 }
 
+/// A node that sells sacks: a till, or a till with clocks around it.
+trait Sells {
+    fn sold(&self) -> u32;
+}
+
+impl Sells for Till {
+    fn sold(&self) -> u32 {
+        self.sacks_sold()
+    }
+}
+
+impl Sells for Stamped<Till> {
+    fn sold(&self) -> u32 {
+        self.inner().sacks_sold()
+    }
+}
+
 /// Run to the end and print: the setting, the trace, each shop's state,
 /// and the sacks sold against the sacks there were.
-fn report(name: &str, sim: &mut Sim<Till>, sacks: i64) -> Vec<String> {
+fn report<N: Node + Sells>(
+    name: &str,
+    sim: &mut Sim<N>,
+    sacks: i64,
+) -> Vec<String> {
+    let head = format!("scenario {name}: {}", sim.describe());
+    report_after(vec![head], sim, sacks)
+}
+
+/// `report`, with the run's opening lines given.
+fn report_after<N: Node + Sells>(
+    mut out: Vec<String>,
+    sim: &mut Sim<N>,
+    sacks: i64,
+) -> Vec<String> {
     sim.run(UNTIL);
-    let mut out = vec![format!("scenario {name}: {}", sim.describe())];
     out.append(&mut sim.trace.clone());
     out.append(&mut sim.finish());
-    let bought: u32 = sim.nodes().map(|(_, t)| t.sacks_sold()).sum();
+    let bought: u32 = sim.nodes().map(|(_, t)| t.sold()).sum();
     let took = if bought == 1 { "sack" } else { "sacks" };
     let was = if sacks == 1 { "was" } else { "were" };
     out.push(format!(
@@ -153,6 +199,122 @@ fn cannot_tell(seed: &str, rates: &Rates) -> Vec<String> {
     out
 }
 
+// ---- chapter 2: the tills' own clocks ----
+
+/// Chapter 2's Saturday: the true time at t=0 is 10:41:00.000.
+const TEN_41: Millis = (10 * 3600 + 41 * 60) * 1000;
+/// The tills were last set right a week before: 168 hours.
+const WEEK: i64 = 7 * 24 * HOUR;
+
+/// Each shop's till: ruth's gains 50 ms an hour, tom's loses 25 ms an
+/// hour, alan's keeps time (he sets it by the radio each morning).
+const TILLS: [(&str, i64); 3] = [("ruth", 50), ("tom", -25), ("alan", 0)];
+
+fn till_clock(gain_per_hour: i64, set_at: i64) -> TillClock {
+    TillClock {
+        start: TEN_41,
+        gain_per_hour,
+        set_at,
+    }
+}
+
+/// How a till keeps time, in words.
+fn rate(gain: i64) -> String {
+    match gain {
+        0 => "keeps time:".to_string(),
+        g if g > 0 => format!("gains {g} ms an hour:"),
+        g => format!("loses {} ms an hour:", -g),
+    }
+}
+
+/// The three shops with clocks around their tills; every till texts the
+/// other two after a sale. Ruth's book starts at 1 sack; a customer comes
+/// to tom's till at 0 ms and one to ruth's at 90 ms.
+fn clocked(seed: &str, rates: &Rates) -> Sim<Stamped<Till>> {
+    let show = rates.clock.unwrap_or(Show::Till);
+    let mut sim = Sim::new(seed, rates.over(Faults::none(60)));
+    let shops = ["ruth", "tom", "alan"];
+    let book = Till::book(1).telling(&["tom", "alan"]);
+    let away = Unsure::TurnAway;
+    let tom = Till::new("ruth", 1, PATIENCE, away).telling(&["alan"]);
+    let alan = Till::new("ruth", 1, PATIENCE, away);
+    sim.add("ruth", Stamped::new("ruth", &shops, show, book));
+    sim.add("tom", Stamped::new("tom", &shops, show, tom));
+    sim.add("alan", Stamped::new("alan", &shops, show, alan));
+    for (shop, gain) in TILLS {
+        sim.set_clock(shop, till_clock(gain, -WEEK));
+    }
+    for (at, till) in [(0, "tom"), (90, "ruth")] {
+        sim.customer(at, till, Tagged::plain(Msg::Buy));
+    }
+    sim
+}
+
+/// A clocked run's first lines: the setting, then each till's clock.
+fn clock_head(name: &str, sim: &Sim<Stamped<Till>>) -> Vec<String> {
+    let mut head = vec![
+        format!("scenario {name}: {}", sim.describe()),
+        format!(
+            "till clocks at t=0 (true time {}), last set right 168 hours \
+             before:",
+            clock_time(TEN_41)
+        ),
+    ];
+    for (shop, gain) in TILLS {
+        let reads = clock_time(sim.reading(shop));
+        head.push(format!("  {shop:<8} {:<22} reads {reads}", rate(gain)));
+    }
+    head
+}
+
+fn receipts(seed: &str, rates: &Rates) -> Vec<String> {
+    let mut sim = clocked(seed, rates);
+    let head = clock_head("receipts", &sim);
+    report_after(head, &mut sim, 1)
+}
+
+fn set_back(seed: &str, rates: &Rates) -> Vec<String> {
+    let mut sim = clocked(seed, rates);
+    // a time server sets ruth's till right between her sale and tom's news
+    sim.set_right_at(100, "ruth");
+    let head = clock_head("set-back", &sim);
+    report_after(head, &mut sim, 1)
+}
+
+/// Three tills set right at the same moment, read an hour, a day and a
+/// week later.
+fn drift(_seed: &str, _rates: &Rates) -> Vec<String> {
+    let mut out = vec![
+        format!(
+            "scenario drift: till clocks set right at t=0 (true time {})",
+            clock_time(TEN_41)
+        ),
+        "rates: ruth gains 50 ms an hour, tom loses 25, alan keeps time"
+            .to_string(),
+    ];
+    let mut row = format!("{:<13}", "");
+    for (shop, _) in TILLS {
+        row += &format!("  {shop:<12}");
+    }
+    out.push(row.trim_end().to_string());
+    let hour = HOUR as Millis;
+    let times = [
+        ("t=0", 0),
+        ("1 hour later", hour),
+        ("1 day later", 24 * hour),
+        ("1 week later", 7 * 24 * hour),
+    ];
+    for (when, t) in times {
+        let mut row = format!("{when:<13}");
+        for (_, gain) in TILLS {
+            let reads = clock_time(till_clock(gain, 0).reading(t));
+            row += &format!("  {reads}");
+        }
+        out.push(row);
+    }
+    out
+}
+
 /// The seed: QUORATE_SEED, or a fresh one printed on standard error.
 pub fn seed_from_env() -> String {
     match std::env::var("QUORATE_SEED") {
@@ -209,6 +371,13 @@ pub fn main(args: &[String]) -> Result<(), String> {
             "--lose" => rates.lose = Some(percent(value()?)?),
             "--duplicate" => rates.duplicate = Some(percent(value()?)?),
             "--delay" => rates.delay = Some(range(value()?)?),
+            "--clock" => {
+                let v = value()?;
+                let bad = || {
+                    format!("{v:?} is not a clock: till, lamport, vector, hlc")
+                };
+                rates.clock = Some(Show::from_name(v).ok_or_else(bad)?);
+            }
             _ => return Err(format!("unknown argument {w:?} (try --list)")),
         }
     }
@@ -335,5 +504,112 @@ mod tests {
         assert!(main(&s(&["--delay"])).is_err());
         assert!(main(&s(&["--scenario", "nowhere"])).is_err());
         assert!(main(&s(&["--frobnicate"])).is_err());
+    }
+    fn with_clock(show: Show) -> Rates {
+        Rates {
+            clock: Some(show),
+            ..Rates::default()
+        }
+    }
+
+    #[test]
+    fn receipts_put_tom_first_by_the_tills() {
+        let out = receipts("swaledale", &Rates::default());
+        for want in [
+            "  ruth     gains 50 ms an hour:   reads 10:41:08.400",
+            "  tom      loses 25 ms an hour:   reads 10:40:55.800",
+            "t=0.090 ruth     to customer: one sack is yours \
+             [till 10:41:08.490]",
+            "t=0.120 tom      to customer: one sack is yours \
+             [till 10:40:55.920]",
+            "customers bought 2 sacks; there was 1",
+        ] {
+            assert!(has(&out, want), "missing {want:?} in {out:#?}");
+        }
+    }
+
+    #[test]
+    fn receipts_by_lamport_are_the_by_hand_stamps() {
+        let out = receipts("swaledale", &with_clock(Show::Lamport));
+        for want in [
+            "t=0.060 ruth     clock: max(0, 1) + 1 = 2",
+            "t=0.090 ruth     to customer: one sack is yours [lamport 4]",
+            "t=0.120 tom      clock: max(1, 3) + 1 = 4",
+            "t=0.120 tom      to customer: one sack is yours [lamport 5]",
+            "t=0.090 ruth     message 4 to alan: sold 1 [lamport 6]",
+            "t=0.180 alan     clock: max(7, 7) + 1 = 8",
+        ] {
+            assert!(has(&out, want), "missing {want:?} in {out:#?}");
+        }
+    }
+
+    #[test]
+    fn receipts_by_vector_neither_sale_came_first() {
+        let out = receipts("swaledale", &with_clock(Show::Vector));
+        for want in [
+            "t=0.090 ruth     to customer: one sack is yours \
+             [ruth 3, tom 1, alan 0]",
+            "t=0.120 tom      to customer: one sack is yours \
+             [ruth 2, tom 3, alan 0]",
+            "t=0.180 alan     clock: [ruth 5, tom 5, alan 2]",
+        ] {
+            assert!(has(&out, want), "missing {want:?} in {out:#?}");
+        }
+    }
+
+    #[test]
+    fn set_back_the_till_goes_back_and_the_hlc_does_not() {
+        let out = set_back("swaledale", &with_clock(Show::Hlc));
+        for want in [
+            "t=0.090 ruth     to customer: one sack is yours \
+             [hlc (10:41:08.490, 0)]",
+            "t=0.100 sim      ruth's till set right: \
+             10:41:08.500 to 10:41:00.100",
+            "t=0.120 tom      clock: till 10:40:55.920; \
+             hlc (10:41:08.460, 2)",
+            "t=0.180 ruth     clock: till 10:41:00.180; \
+             hlc (10:41:08.490, 3)",
+        ] {
+            assert!(has(&out, want), "missing {want:?} in {out:#?}");
+        }
+    }
+
+    #[test]
+    fn the_clocks_change_no_sale() {
+        // the same trace lines, but for the stamps, under every clock
+        let strip = |l: &String| l.split(" [").next().unwrap_or("").to_string();
+        let lines = |show| {
+            receipts("swaledale", &with_clock(show))
+                .iter()
+                .filter(|l| l.starts_with("t=") && !l.contains("clock:"))
+                .map(strip)
+                .collect::<Vec<_>>()
+        };
+        let till = lines(Show::Till);
+        assert_eq!(till.len(), 20);
+        for show in [Show::Lamport, Show::Vector, Show::Hlc] {
+            assert_eq!(lines(show), till);
+        }
+    }
+
+    #[test]
+    fn drift_after_an_hour_a_day_a_week() {
+        let out = drift("swaledale", &Rates::default());
+        assert!(has(
+            &out,
+            "1 hour later   11:41:00.050  11:40:59.975  11:41:00.000"
+        ));
+        assert!(has(
+            &out,
+            "1 week later   10:41:08.400  10:40:55.800  10:41:00.000"
+        ));
+    }
+
+    #[test]
+    fn a_wrong_clock_name_is_refused() {
+        let s =
+            |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert!(main(&s(&["--clock", "sundial"])).is_err());
+        assert!(main(&s(&["--clock"])).is_err());
     }
 }

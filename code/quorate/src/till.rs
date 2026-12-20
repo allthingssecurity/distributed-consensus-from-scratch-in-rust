@@ -54,6 +54,8 @@ pub enum Unsure {
 pub struct Till {
     /// the shop that keeps the book ("ruth")
     book_shop: NodeId,
+    /// shops this till also texts "sold 1" after each sale (chapter 2)
+    tell: Vec<NodeId>,
     /// Some(sacks left) at the shop that keeps the book
     book: Option<i64>,
     /// the count this till last heard
@@ -86,6 +88,7 @@ impl Till {
     ) -> Till {
         Till {
             book_shop: book_shop.to_string(),
+            tell: Vec::new(),
             book: None,
             last_heard: sacks,
             sacks_sold: 0,
@@ -94,6 +97,13 @@ impl Till {
             patience,
             unsure,
         }
+    }
+
+    /// The same till, also texting "sold 1" to each of `shops` after a
+    /// sale (chapter 2: every shop hears of every sale).
+    pub fn telling(mut self, shops: &[&str]) -> Till {
+        self.tell = shops.iter().map(|s| s.to_string()).collect();
+        self
     }
 
     pub fn sacks_sold(&self) -> u32 {
@@ -120,6 +130,10 @@ impl Till {
                 let to = self.book_shop.clone();
                 out.push(Effect::Send { to, msg: Msg::Sold });
             }
+        }
+        for shop in &self.tell {
+            let to = shop.clone();
+            out.push(Effect::Send { to, msg: Msg::Sold });
         }
         out
     }
@@ -342,5 +356,22 @@ mod tests {
         let out = tom.handle(800, msg("ruth", Msg::Left(1)));
         assert!(matches!(&out[..], [Effect::Note(_)]));
         assert_eq!(tom.sacks_sold(), 0);
+    }
+
+    #[test]
+    fn a_telling_till_texts_every_shop_after_a_sale() {
+        let mut ruth = Till::book(1).telling(&["tom", "alan"]);
+        let out = ruth.handle(90, msg("customer", Msg::Buy));
+        let sent: Vec<&str> = out
+            .iter()
+            .filter_map(|e| match e {
+                Effect::Send { to, msg: Msg::Sold } => Some(to.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sent, ["tom", "alan"]);
+        // a till that is not the book's hears "sold 1" and does nothing
+        let mut alan = Till::new("ruth", 1, 300, Unsure::TurnAway);
+        assert!(alan.handle(150, msg("ruth", Msg::Sold)).is_empty());
     }
 }
