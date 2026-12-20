@@ -1,0 +1,18 @@
+# command: sh lab/maelstrom.sh test -w lin-kv --bin ../target/release/quorate-epaxos-kv --node-count 5 --concurrency 2n --rate 50 --time-limit 30 --nemesis partition --nemesis-interval 3 (in code/), 3 times, one run at a time; then cargo run -q --release -- lincheck lab/out/ch09/maelstrom/store/lin-kv/RUN/history.txt on each
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# each run: Maelstrom's exit status and verdict line, ok-fraction, the history's size, Knossos's verdict for each key (results.edn), and our checker's (chapter 7)
+try 1: exit status 0, Everything looks good! ヽ(‘ー`)ノ
+  ok-fraction 0.65088755; Knossos: key 0: linearizable
+  ours: history: 224 operations (4 never answered) on 1 key(s); verdict: linearizable
+try 2: exit status 0, Everything looks good! ヽ(‘ー`)ノ
+  ok-fraction 0.7264706; Knossos: key 0: linearizable
+  ours: history: 251 operations (4 never answered) on 1 key(s); verdict: linearizable
+try 3: exit status 0, Everything looks good! ヽ(‘ー`)ノ
+  ok-fraction 0.7113402; Knossos: key 0: linearizable
+  ours: history: 210 operations (3 never answered) on 1 key(s); verdict: linearizable

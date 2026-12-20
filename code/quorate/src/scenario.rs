@@ -198,6 +198,31 @@ pub const SCENARIOS: &[(&str, &str, Scenario)] = &[
         "london, us-east and mumbai: ledger, ReadIndex and lease reads",
         crate::raft::reads::read_cost,
     ),
+    (
+        "market",
+        "five shops, EPaxos*: a lone write, then two to one key",
+        crate::leaderless::scenarios::market,
+    ),
+    (
+        "market-accord",
+        "the market's writes, Accord-style; then with a reorder buffer",
+        crate::leaderless::scenarios::market_accord,
+    ),
+    (
+        "market-crash",
+        "tom crashes after his PreAccepts; the others recover his write",
+        crate::leaderless::scenarios::market_crash,
+    ),
+    (
+        "market-recover",
+        "alan recovers tom's write: with validation, then without",
+        crate::leaderless::scenarios::market_recover,
+    ),
+    (
+        "market-far",
+        "five places: Raft, EPaxos* and Accord-style, waits at each shop",
+        crate::leaderless::scenarios::market_far,
+    ),
 ];
 
 /// The three shops: ruth keeps the book, which starts at `sacks`.

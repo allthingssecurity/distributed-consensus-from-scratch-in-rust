@@ -1,0 +1,122 @@
+# Chapter 9, "Market day".
+# Numbers come from `check byhand ch09 --answers` and the simulator's exact
+# runs in results/raw/ch09-*.txt. No question asks for a measured time from
+# the world lab, so no `from:` lines.
+
+id: ch09-1
+ask: Five shops run Raft with the leader in London. Tom is in Mumbai,
+  395 ms (a round trip) from London. London's second-nearest shop is
+  us-west, 155 ms away. How many ms does Tom's customer wait for a write?
+hint: Tom's request goes to London and the answer comes back: one round
+  trip to London.
+hint: The leader needs two other shops to agree before it answers:
+  wait for the second nearest.
+answer: 550 ms: 395 + 155 (check byhand ch09, §9.1). The simulator
+  gives a median of 571 ms, because it adds up to 10% to each one-way trip.
+accept: number 550 ±5
+skill: I can work out what a far-away leader costs a shop.
+
+id: ch09-2
+ask: EPaxos* runs on five shops, and up to f = 2 of them may crash. The fast path stays open
+  while up to e = ⌈(f + 1) / 2⌉ shops are down. How many shops, the command
+  leader included, must answer with unchanged dependencies for the fast
+  path?
+hint: e = ⌈3 / 2⌉.
+hint: The fast quorum is n - e.
+answer: 3: e = 2 and n - e = 5 - 2 = 3, the leader and two others
+  (check byhand ch09, §9.2).
+accept: number 3
+skill: I can work out EPaxos*'s fast quorum for a number of shops.
+
+id: ch09-3
+ask: Every message takes 60 ms. Ruth writes key 1, and no other shop
+  holds a command on key 1. How many ms does her customer wait under
+  EPaxos*?
+  (a) 60
+  (b) 120
+  (c) 240
+hint: The PreAccept goes out and the PreAcceptOKs come back.
+hint: With nothing in conflict, the answers agree with Ruth's empty list.
+answer: (b): 60 + 60 = 120 ms, the fast path; Ruth executes at once
+  and answers (results/raw/ch09-market.txt: "answers customer's request 1
+  after 120 ms").
+accept: choice b
+skill: I can predict when a command takes the fast path, and what it costs.
+
+id: ch09-4
+ask: Tom's tom.1 depends on alan.1, and alan.1 depends on tom.1. Both
+  are committed. In what order does every shop execute them?
+  (a) tom.1 then alan.1
+  (b) alan.1 then tom.1
+  (c) each shop in the order the commits arrived
+hint: The two make one strongly connected component.
+hint: Inside a component, EPaxos* goes in name order: the count, then
+  the shop's name.
+answer: (b): both have count 1, and "alan" comes before "tom";
+  every shop ran ruth.1, alan.1, tom.1 (results/raw/ch09-market.txt).
+accept: choice b
+skill: I can predict the execution order of a cycle of dependencies.
+
+id: ch09-5
+ask: In one line: why does a recovering shop ask the others to validate
+  a command that might have taken the fast path, instead of keeping it
+  with the dependencies it was first sent with?
+hint: In market-recover, which command had already committed without
+  knowing about tom.1?
+hint: What happens if two conflicting commands each lack the other in
+  their dependencies?
+answer: Another conflicting command may already have committed without
+  it in its dependencies (ruth.1 without tom.1); keeping the command with
+  the dependencies it was first sent would leave two conflicting
+  commands that do not list each other, and the shops could run them in
+  different orders. That is what the planted bug did: Alan's store said
+  20 and the others said 10.
+accept: words order|neither|each other|both|diverge|differ|20 and 10|ruth.1
+skill: I can explain what validation protects in EPaxos* recovery.
+
+id: ch09-6
+ask: The Accord-style protocol on five shops commits on the fast path
+  when (n + f + 1) / 2 shops, rounded up, take the leader's timestamp.
+  With n = 5 and f = 2, how many shops is that?
+hint: (5 + 2 + 1) / 2.
+hint: The leader counts as one of them.
+answer: 4 (check byhand ch09, §9.6).
+accept: number 4
+skill: I can work out the Accord-style fast quorum.
+
+id: ch09-7
+ask: Ruth is in London. Her round trips to the other places are 96.5,
+  155, 301 and 395 ms. With no conflicts, which waits longer: Ruth under
+  EPaxos* or Ruth under the Accord-style protocol, and by how many ms
+  (by hand)?
+hint: EPaxos* waits for the second nearest; Accord-style for the third.
+hint: 301 - 155.
+answer: Accord-style, by 146 ms: 301 against 155 (check byhand ch09,
+  §9.2 and §9.6). The simulator's medians are 313 and 161.
+accept: number 146 ±2
+skill: I can compare the two protocols' fast paths at one place.
+
+id: ch09-8
+ask: Every write goes to key 0. Tom's writes go slow under EPaxos*. Do
+  they also go slow under the Accord-style protocol?
+  (a) yes, both see the same conflict
+  (b) no: Ruth's earlier write has an earlier timestamp, so the shops
+      still take Tom's timestamp
+  (c) no: Accord-style never takes the slow path
+hint: The late write from Ruth was stamped 200 ms before Tom's.
+hint: A shop proposes a later timestamp only if it holds a conflicting
+  command with a later one.
+answer: (b): Ruth's write is stamped earlier, so it is no reason to move
+  Tom's timestamp; Tom still commits on the fast path, and executes
+  after Ruth's write. EPaxos* goes slow because the answers' dependency
+  lists differ (check byhand ch09, §9.8).
+accept: choice b
+skill: I can explain why timestamps keep the fast path where dependency lists lose it.
+
+id: ch09-9
+ask: Seven shops run EPaxos*. What is its fast quorum? (f = 3.)
+hint: e = ⌈(f + 1) / 2⌉ = 2.
+hint: n - e.
+answer: 5: 7 - 2 (check byhand ch09, 9.Y3).
+accept: number 5
+skill: I can work out EPaxos*'s fast quorum for a number of shops.

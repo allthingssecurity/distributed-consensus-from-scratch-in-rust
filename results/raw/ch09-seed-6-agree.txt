@@ -1,0 +1,25 @@
+# command: cargo run -q --release -- hunt --protocol epaxos --seed 6 --plant agree-anyway (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 6: 5 shops (ruth tom alan jess depot), EPaxos*, recovery after 300..600 ms, 80 customer requests on 2 keys; faults until t=6.000, then calm until t=12.000; planted bug: a PreAcceptOK repeats the leader's deps
+the seed's schedule, 9 fault(s):
+   1  lose 2% of messages until t=6.000
+   2  deliver 7% of messages twice until t=6.000
+   3  delay each message 16 to 80 ms until t=6.000
+   4  depot crashes at t=2.460, restarts from its disk at t=5.389
+   5  depot crashes at t=1.748 and stays down
+   6  depot cut off from t=0.379 to t=1.909
+   7  depot cut off from t=5.310 to t=6.000
+   8  tom cannot reach ruth from t=4.007 to t=6.000
+   9  depot cannot reach jess from t=1.177 to t=1.450
+1938 events; 66 fast path(s), 0 slow path(s)
+agreement broken: alan committed depot.1 as Nop, deps {}; depot as write key 1 = 54, deps {ruth.1}
+shrunk in 11 runs: 2 of 9 fault(s) still break agreement:
+   3  delay each message 16 to 80 ms until t=6.000
+   6  depot cut off from t=0.379 to t=1.909
+agreement broken: alan committed depot.1 as Nop, deps {}; depot as write key 1 = 54, deps {ruth.1}
+replay: cargo run -q --release -- hunt --protocol epaxos --seed 6 --keep 3,6 --plant agree-anyway

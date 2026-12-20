@@ -1,0 +1,31 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario market-far (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario market-far: seed swaledale; each message takes half the measured round trip between its two places, up to 10% more (code/lab/world-rtt.tsv)
+places: ruth london, alan us-east, jess us-west, tom mumbai, depot sydney
+customers: a write at each shop every second from t=3.000 to before t=23.000 (alan at .000, depot .200, jess .400, ruth .600, tom .800), to the shop's own key or, the run's share of the time, to key 0, which every shop writes
+raft: etcd's timings, ruth's election timeouts half the others' so the leader is in London; epaxos*: patience 2000 ms; accord: no reorder buffer
+median wait, ms            ruth     alan     jess      tom    depot
+                         london  us-east  us-west   mumbai   sydney
+raft 0% shared              161      261      321      571      478
+epaxos* 0% shared           161       99      161      250      175
+accord 0% shared            313      211      172      330      205
+raft 50% shared             161      261      321      571      478
+epaxos* 50% shared          161      102      161      252      173
+accord 50% shared           313      217      172      330      205
+raft 100% shared            161      261      321      571      478
+epaxos* 100% shared         162      458      162      496      178
+accord 100% shared          313      288      172      330      205
+each run in full: answers, fastest and slowest wait at each shop
+  raft 0% shared: ruth 20 (154..167); alan 20 (254..269); jess 20 (316..328); tom 20 (561..591); depot 20 (467..491); unanswered 0
+  epaxos* 0% shared: ruth 20 (154..167); alan 20 (96..104); jess 20 (157..168); tom 20 (240..257); depot 20 (170..180); fast path 100, slow path 0; tangles 0; unanswered 0
+  accord 0% shared: ruth 20 (302..324); alan 20 (200..218); jess 20 (168..180); tom 20 (316..342); depot 20 (200..217); fast path 100, slow path 0; unanswered 0
+  raft 50% shared: ruth 20 (154..167); alan 20 (254..269); jess 20 (316..328); tom 20 (561..591); depot 20 (467..491); unanswered 0
+  epaxos* 50% shared: ruth 20 (154..167); alan 20 (98..463); jess 20 (154..168); tom 20 (242..508); depot 20 (167..181); fast path 94, slow path 6; tangles 0; unanswered 0
+  accord 50% shared: ruth 20 (302..324); alan 20 (200..310); jess 20 (168..180); tom 20 (316..342); depot 20 (200..217); fast path 100, slow path 0; unanswered 0
+  raft 100% shared: ruth 20 (154..167); alan 20 (254..269); jess 20 (316..328); tom 20 (561..591); depot 20 (467..491); unanswered 0
+  epaxos* 100% shared: ruth 20 (154..166); alan 20 (103..469); jess 20 (154..166); tom 20 (238..510); depot 20 (170..189); fast path 82, slow path 18; tangles 0; unanswered 0
+  accord 100% shared: ruth 20 (302..324); alan 20 (209..310); jess 20 (168..180); tom 20 (316..342); depot 20 (200..217); fast path 100, slow path 0; unanswered 0

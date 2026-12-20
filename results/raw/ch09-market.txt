@@ -1,0 +1,165 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario market (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario market: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+EPaxos* on five shops (ruth, tom, alan, jess, depot): f = 2, e = 2; 3 answers decide, 3 that agree commit on the fast path
+customers: ruth writes key 1 = 1 at t=0.000; tom writes key 0 = 10 at t=1.000, alan writes key 0 = 20 at t=1.010
+t=0.000 ruth     customer: write key 1 = 1
+t=0.000 ruth     takes write key 1 = 1 as ruth.1, deps {}
+t=0.000 ruth     message 1 to alan: PreAccept ruth.1 (write key 1 = 1), deps {}
+t=0.000 ruth     message 2 to depot: PreAccept ruth.1 (write key 1 = 1), deps {}
+t=0.000 ruth     message 3 to jess: PreAccept ruth.1 (write key 1 = 1), deps {}
+t=0.000 ruth     message 4 to tom: PreAccept ruth.1 (write key 1 = 1), deps {}
+t=0.060 alan     message 1 from ruth: PreAccept ruth.1 (write key 1 = 1), deps {}
+t=0.060 alan     message 5 to ruth: PreAcceptOK ruth.1, deps {}
+t=0.060 depot    message 2 from ruth: PreAccept ruth.1 (write key 1 = 1), deps {}
+t=0.060 depot    message 6 to ruth: PreAcceptOK ruth.1, deps {}
+t=0.060 jess     message 3 from ruth: PreAccept ruth.1 (write key 1 = 1), deps {}
+t=0.060 jess     message 7 to ruth: PreAcceptOK ruth.1, deps {}
+t=0.060 tom      message 4 from ruth: PreAccept ruth.1 (write key 1 = 1), deps {}
+t=0.060 tom      message 8 to ruth: PreAcceptOK ruth.1, deps {}
+t=0.120 ruth     message 5 from alan: PreAcceptOK ruth.1, deps {}
+t=0.120 ruth     message 6 from depot: PreAcceptOK ruth.1, deps {}
+t=0.120 ruth     ruth.1: fast path, 3 of 5 agree on deps {}
+t=0.120 ruth     executes ruth.1: write key 1 = 1
+t=0.120 ruth     answers customer's request 1 after 120 ms
+t=0.120 ruth     to customer: written
+t=0.120 ruth     message 9 to alan: Commit ruth.1 (write key 1 = 1), deps {}
+t=0.120 ruth     message 10 to depot: Commit ruth.1 (write key 1 = 1), deps {}
+t=0.120 ruth     message 11 to jess: Commit ruth.1 (write key 1 = 1), deps {}
+t=0.120 ruth     message 12 to tom: Commit ruth.1 (write key 1 = 1), deps {}
+t=0.120 ruth     message 7 from jess: PreAcceptOK ruth.1, deps {}
+t=0.120 ruth     message 8 from tom: PreAcceptOK ruth.1, deps {}
+t=0.180 alan     message 9 from ruth: Commit ruth.1 (write key 1 = 1), deps {}
+t=0.180 alan     executes ruth.1: write key 1 = 1
+t=0.180 depot    message 10 from ruth: Commit ruth.1 (write key 1 = 1), deps {}
+t=0.180 depot    executes ruth.1: write key 1 = 1
+t=0.180 jess     message 11 from ruth: Commit ruth.1 (write key 1 = 1), deps {}
+t=0.180 jess     executes ruth.1: write key 1 = 1
+t=0.180 tom      message 12 from ruth: Commit ruth.1 (write key 1 = 1), deps {}
+t=0.180 tom      executes ruth.1: write key 1 = 1
+t=1.000 tom      customer: write key 0 = 10
+t=1.000 tom      takes write key 0 = 10 as tom.1, deps {}
+t=1.000 tom      message 13 to alan: PreAccept tom.1 (write key 0 = 10), deps {}
+t=1.000 tom      message 14 to depot: PreAccept tom.1 (write key 0 = 10), deps {}
+t=1.000 tom      message 15 to jess: PreAccept tom.1 (write key 0 = 10), deps {}
+t=1.000 tom      message 16 to ruth: PreAccept tom.1 (write key 0 = 10), deps {}
+t=1.010 alan     customer: write key 0 = 20
+t=1.010 alan     takes write key 0 = 20 as alan.1, deps {}
+t=1.010 alan     message 17 to depot: PreAccept alan.1 (write key 0 = 20), deps {}
+t=1.010 alan     message 18 to jess: PreAccept alan.1 (write key 0 = 20), deps {}
+t=1.010 alan     message 19 to ruth: PreAccept alan.1 (write key 0 = 20), deps {}
+t=1.010 alan     message 20 to tom: PreAccept alan.1 (write key 0 = 20), deps {}
+t=1.060 alan     message 13 from tom: PreAccept tom.1 (write key 0 = 10), deps {}
+t=1.060 alan     message 21 to tom: PreAcceptOK tom.1, deps {alan.1}
+t=1.060 depot    message 14 from tom: PreAccept tom.1 (write key 0 = 10), deps {}
+t=1.060 depot    message 22 to tom: PreAcceptOK tom.1, deps {}
+t=1.060 jess     message 15 from tom: PreAccept tom.1 (write key 0 = 10), deps {}
+t=1.060 jess     message 23 to tom: PreAcceptOK tom.1, deps {}
+t=1.060 ruth     message 16 from tom: PreAccept tom.1 (write key 0 = 10), deps {}
+t=1.060 ruth     message 24 to tom: PreAcceptOK tom.1, deps {}
+t=1.070 depot    message 17 from alan: PreAccept alan.1 (write key 0 = 20), deps {}
+t=1.070 depot    message 25 to alan: PreAcceptOK alan.1, deps {tom.1}
+t=1.070 jess     message 18 from alan: PreAccept alan.1 (write key 0 = 20), deps {}
+t=1.070 jess     message 26 to alan: PreAcceptOK alan.1, deps {tom.1}
+t=1.070 ruth     message 19 from alan: PreAccept alan.1 (write key 0 = 20), deps {}
+t=1.070 ruth     message 27 to alan: PreAcceptOK alan.1, deps {tom.1}
+t=1.070 tom      message 20 from alan: PreAccept alan.1 (write key 0 = 20), deps {}
+t=1.070 tom      message 28 to alan: PreAcceptOK alan.1, deps {tom.1}
+t=1.120 tom      message 21 from alan: PreAcceptOK tom.1, deps {alan.1}
+t=1.120 tom      message 22 from depot: PreAcceptOK tom.1, deps {}
+t=1.120 tom      tom.1: slow path, deps {alan.1} (the answers differ)
+t=1.120 tom      message 29 to alan: Accept tom.1 at ballot 0 (write key 0 = 10), deps {alan.1}
+t=1.120 tom      message 30 to depot: Accept tom.1 at ballot 0 (write key 0 = 10), deps {alan.1}
+t=1.120 tom      message 31 to jess: Accept tom.1 at ballot 0 (write key 0 = 10), deps {alan.1}
+t=1.120 tom      message 32 to ruth: Accept tom.1 at ballot 0 (write key 0 = 10), deps {alan.1}
+t=1.120 tom      message 23 from jess: PreAcceptOK tom.1, deps {}
+t=1.120 tom      message 24 from ruth: PreAcceptOK tom.1, deps {}
+t=1.130 alan     message 25 from depot: PreAcceptOK alan.1, deps {tom.1}
+t=1.130 alan     message 26 from jess: PreAcceptOK alan.1, deps {tom.1}
+t=1.130 alan     alan.1: slow path, deps {tom.1} (the answers differ)
+t=1.130 alan     message 33 to depot: Accept alan.1 at ballot 0 (write key 0 = 20), deps {tom.1}
+t=1.130 alan     message 34 to jess: Accept alan.1 at ballot 0 (write key 0 = 20), deps {tom.1}
+t=1.130 alan     message 35 to ruth: Accept alan.1 at ballot 0 (write key 0 = 20), deps {tom.1}
+t=1.130 alan     message 36 to tom: Accept alan.1 at ballot 0 (write key 0 = 20), deps {tom.1}
+t=1.130 alan     message 27 from ruth: PreAcceptOK alan.1, deps {tom.1}
+t=1.130 alan     message 28 from tom: PreAcceptOK alan.1, deps {tom.1}
+t=1.180 alan     message 29 from tom: Accept tom.1 at ballot 0 (write key 0 = 10), deps {alan.1}
+t=1.180 alan     message 37 to tom: AcceptOK tom.1 at ballot 0
+t=1.180 depot    message 30 from tom: Accept tom.1 at ballot 0 (write key 0 = 10), deps {alan.1}
+t=1.180 depot    message 38 to tom: AcceptOK tom.1 at ballot 0
+t=1.180 jess     message 31 from tom: Accept tom.1 at ballot 0 (write key 0 = 10), deps {alan.1}
+t=1.180 jess     message 39 to tom: AcceptOK tom.1 at ballot 0
+t=1.180 ruth     message 32 from tom: Accept tom.1 at ballot 0 (write key 0 = 10), deps {alan.1}
+t=1.180 ruth     message 40 to tom: AcceptOK tom.1 at ballot 0
+t=1.190 depot    message 33 from alan: Accept alan.1 at ballot 0 (write key 0 = 20), deps {tom.1}
+t=1.190 depot    message 41 to alan: AcceptOK alan.1 at ballot 0
+t=1.190 jess     message 34 from alan: Accept alan.1 at ballot 0 (write key 0 = 20), deps {tom.1}
+t=1.190 jess     message 42 to alan: AcceptOK alan.1 at ballot 0
+t=1.190 ruth     message 35 from alan: Accept alan.1 at ballot 0 (write key 0 = 20), deps {tom.1}
+t=1.190 ruth     message 43 to alan: AcceptOK alan.1 at ballot 0
+t=1.190 tom      message 36 from alan: Accept alan.1 at ballot 0 (write key 0 = 20), deps {tom.1}
+t=1.190 tom      message 44 to alan: AcceptOK alan.1 at ballot 0
+t=1.240 tom      message 37 from alan: AcceptOK tom.1 at ballot 0
+t=1.240 tom      message 38 from depot: AcceptOK tom.1 at ballot 0
+t=1.240 tom      message 45 to alan: Commit tom.1 (write key 0 = 10), deps {alan.1}
+t=1.240 tom      message 46 to depot: Commit tom.1 (write key 0 = 10), deps {alan.1}
+t=1.240 tom      message 47 to jess: Commit tom.1 (write key 0 = 10), deps {alan.1}
+t=1.240 tom      message 48 to ruth: Commit tom.1 (write key 0 = 10), deps {alan.1}
+t=1.240 tom      message 39 from jess: AcceptOK tom.1 at ballot 0
+t=1.240 tom      message 40 from ruth: AcceptOK tom.1 at ballot 0
+t=1.250 alan     message 41 from depot: AcceptOK alan.1 at ballot 0
+t=1.250 alan     message 42 from jess: AcceptOK alan.1 at ballot 0
+t=1.250 alan     message 49 to depot: Commit alan.1 (write key 0 = 20), deps {tom.1}
+t=1.250 alan     message 50 to jess: Commit alan.1 (write key 0 = 20), deps {tom.1}
+t=1.250 alan     message 51 to ruth: Commit alan.1 (write key 0 = 20), deps {tom.1}
+t=1.250 alan     message 52 to tom: Commit alan.1 (write key 0 = 20), deps {tom.1}
+t=1.250 alan     message 43 from ruth: AcceptOK alan.1 at ballot 0
+t=1.250 alan     message 44 from tom: AcceptOK alan.1 at ballot 0
+t=1.300 alan     message 45 from tom: Commit tom.1 (write key 0 = 10), deps {alan.1}
+t=1.300 alan     {alan.1, tom.1} depend on each other: executed in name order
+t=1.300 alan     executes alan.1: write key 0 = 20
+t=1.300 alan     answers customer's request 1 after 290 ms
+t=1.300 alan     to customer: written
+t=1.300 alan     executes tom.1: write key 0 = 10
+t=1.300 depot    message 46 from tom: Commit tom.1 (write key 0 = 10), deps {alan.1}
+t=1.300 jess     message 47 from tom: Commit tom.1 (write key 0 = 10), deps {alan.1}
+t=1.300 ruth     message 48 from tom: Commit tom.1 (write key 0 = 10), deps {alan.1}
+t=1.310 depot    message 49 from alan: Commit alan.1 (write key 0 = 20), deps {tom.1}
+t=1.310 depot    {alan.1, tom.1} depend on each other: executed in name order
+t=1.310 depot    executes alan.1: write key 0 = 20
+t=1.310 depot    executes tom.1: write key 0 = 10
+t=1.310 jess     message 50 from alan: Commit alan.1 (write key 0 = 20), deps {tom.1}
+t=1.310 jess     {alan.1, tom.1} depend on each other: executed in name order
+t=1.310 jess     executes alan.1: write key 0 = 20
+t=1.310 jess     executes tom.1: write key 0 = 10
+t=1.310 ruth     message 51 from alan: Commit alan.1 (write key 0 = 20), deps {tom.1}
+t=1.310 ruth     {alan.1, tom.1} depend on each other: executed in name order
+t=1.310 ruth     executes alan.1: write key 0 = 20
+t=1.310 ruth     executes tom.1: write key 0 = 10
+t=1.310 tom      message 52 from alan: Commit alan.1 (write key 0 = 20), deps {tom.1}
+t=1.310 tom      {alan.1, tom.1} depend on each other: executed in name order
+t=1.310 tom      executes alan.1: write key 0 = 20
+t=1.310 tom      executes tom.1: write key 0 = 10
+t=1.310 tom      answers customer's request 1 after 310 ms
+t=1.310 tom      to customer: written
+at the end (t=3.000):
+  alan     3 committed, 3 executed; store key 0 = 10, key 1 = 1
+  depot    3 committed, 3 executed; store key 0 = 10, key 1 = 1
+  jess     3 committed, 3 executed; store key 0 = 10, key 1 = 1
+  ruth     3 committed, 3 executed; store key 0 = 10, key 1 = 1
+  tom      3 committed, 3 executed; store key 0 = 10, key 1 = 1
+each shop's order of execution:
+  ruth     ruth.1, alan.1, tom.1
+  tom      ruth.1, alan.1, tom.1
+  alan     ruth.1, alan.1, tom.1
+  jess     ruth.1, alan.1, tom.1
+  depot    ruth.1, alan.1, tom.1
+the checker, on the customers' requests and answers:
+  history: 3 operations (0 never answered) on 2 key(s)
+  key 0: linearizable: 2 operations, 2 steps
+  key 1: linearizable: 1 operations, 1 steps
+  verdict: linearizable

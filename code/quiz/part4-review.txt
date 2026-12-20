@@ -1,0 +1,48 @@
+# Before Part 4: a short warm-up (part4-opener.md). Only what chapters 1 to
+# 8 taught, mixed: a cut-off leader's reads, a hybrid pair, how many copies
+# a line needs, and why the hunt shrinks a schedule.
+
+id: p4-1
+ask: Five shops keep the ledger and Ruth is the book-keeper. Before a new
+  line counts as written, how many shops other than Ruth must have copied
+  it?
+hint: A majority of 5 is 5 / 2 + 1.
+hint: Ruth's own copy is one of the majority.
+answer: 2 shops: a majority of 5 is 3, and Ruth is one of them, so 3 - 1
+  = 2 others.
+accept: number 2
+skill: I can work out how many other shops a book-keeper waits for.
+
+id: p4-2
+ask: Tom's hybrid pair is (20, 2). His till reads 25 when he records a
+  sale. What is the sale's pair?
+hint: For an event of his own, l becomes the larger of l and the till's
+  reading.
+hint: l changed, so c starts again.
+answer: (25, 0): the till's 25 is past l = 20, so l = 25 and c = 0.
+accept: words (25, 0)|(25,0)|25, 0|25,0|25 and 0
+skill: I can stamp an event with a hybrid pair.
+
+id: p4-3
+ask: Ruth was the book-keeper, was cut off from the other shops, and
+  they chose Alan in a later term. Ruth still answers reads from her own
+  copy, alone. Can a customer of hers read a stale count?
+  (a) yes
+  (b) no, a book-keeper's copy is always the latest
+  (c) no, the cut stops her customers too
+hint: Who takes the new sales while Ruth is cut off?
+hint: Does Ruth's copy hear about them?
+answer: (a): Alan takes new sales in the later term and Ruth does not
+  hear of them, so her own copy can be behind.
+accept: choice a
+skill: I can predict when a cut-off book-keeper gives a stale read.
+
+id: p4-4
+ask: In one line: why does the hunt shrink a failing seed's list of
+  faults before showing it?
+hint: Eleven faults are hard to read. How many of them caused the break?
+answer: So the reader sees only the faults that still break the rule: it
+  drops each fault in turn and keeps it only if the break goes away
+  without it, which leaves a short schedule to read.
+accept: words fewer|only the faults|matter|short|small|cause|read
+skill: I can explain why a failing schedule is shrunk.

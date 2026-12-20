@@ -10,6 +10,8 @@
 //!                                         the trace from t=6.000 to t=6.600
 //!   quorate hunt ... --plant vote-twice   a shop votes twice in a term
 //!   quorate hunt ... --plant prevote-gap  chapter 7's PreVote, put back
+//!   quorate hunt --protocol epaxos ...    chapter 9: five shops on
+//!                                         EPaxos* (leaderless/hunt.rs)
 //!
 //! A run is three shops (ruth, tom, alan) with PreVote and CheckQuorum on,
 //! as `quorate raft` runs them, and ReadIndex reads. For its first 6
@@ -149,6 +151,13 @@ impl fmt::Display for Fault {
 /// The seed's schedule. Each kind of fault draws from its own stream, so
 /// that changing how one kind is drawn never moves another.
 pub fn schedule(seed: &str) -> Vec<Fault> {
+    schedule_for(seed, &SHOPS)
+}
+
+/// The seed's schedule for these shops (chapter 9: five). For the three
+/// shops of chapter 8 every draw is the same as before.
+pub fn schedule_for(seed: &str, shops: &[&str]) -> Vec<Fault> {
+    let n = shops.len() as u64;
     let mut out = Vec::new();
     let mut net = Stream::new(seed, "hunt/network");
     if net.chance(60) {
@@ -162,7 +171,7 @@ pub fn schedule(seed: &str) -> Vec<Fault> {
         out.push(Fault::Delay(lo, lo + net.between(10, 200)));
     }
     let mut clock = Stream::new(seed, "hunt/clock");
-    for shop in SHOPS {
+    for &shop in shops {
         if clock.chance(20) {
             // up to 2% fast or slow
             let ms = clock.between(1, 72_000) as i64;
@@ -175,7 +184,7 @@ pub fn schedule(seed: &str) -> Vec<Fault> {
     }
     let mut crash = Stream::new(seed, "hunt/crash");
     for _ in 0..crash.below(4) {
-        let shop = SHOPS[crash.below(3) as usize].to_string();
+        let shop = shops[crash.below(n) as usize].to_string();
         let at = crash.between(0, FAULTS_END - 1);
         let back = (at + crash.between(100, 3_000)).min(FAULTS_END);
         out.push(Fault::Crash {
@@ -185,7 +194,7 @@ pub fn schedule(seed: &str) -> Vec<Fault> {
         });
     }
     if crash.chance(50) {
-        let shop = SHOPS[crash.below(3) as usize].to_string();
+        let shop = shops[crash.below(n) as usize].to_string();
         let at = crash.between(0, FAULTS_END - 1);
         out.push(Fault::Crash {
             shop,
@@ -195,19 +204,19 @@ pub fn schedule(seed: &str) -> Vec<Fault> {
     }
     let mut cut = Stream::new(seed, "hunt/cut");
     for _ in 0..cut.below(4) {
-        let shop = SHOPS[cut.below(3) as usize].to_string();
+        let shop = shops[cut.below(n) as usize].to_string();
         let from = cut.between(0, FAULTS_END - 1);
         let until = (from + cut.between(200, 3_000)).min(FAULTS_END);
         out.push(Fault::Cut { shop, from, until });
     }
     for _ in 0..cut.below(3) {
-        let a = cut.below(3) as usize;
-        let b = (a + 1 + cut.below(2) as usize) % 3;
+        let a = cut.below(n) as usize;
+        let b = (a + 1 + cut.below(n - 1) as usize) % n as usize;
         let start = cut.between(0, FAULTS_END - 1);
         let until = (start + cut.between(200, 3_000)).min(FAULTS_END);
         out.push(Fault::OneWay {
-            from: SHOPS[a].into(),
-            to: SHOPS[b].into(),
+            from: shops[a].into(),
+            to: shops[b].into(),
             start,
             until,
         });
@@ -218,11 +227,17 @@ pub fn schedule(seed: &str) -> Vec<Fault> {
 /// The customers' requests: (time, shop, request), from the seed. Writes
 /// carry their own id as the value, so every value written is new.
 pub fn customers(seed: &str) -> Vec<(Millis, String, Kv)> {
+    customers_for(seed, &SHOPS)
+}
+
+/// The customers' requests at these shops (chapter 9: five).
+pub fn customers_for(seed: &str, shops: &[&str]) -> Vec<(Millis, String, Kv)> {
+    let n = shops.len() as u64;
     let mut rng = Stream::new(seed, "hunt/customers");
     let mut out = Vec::new();
     for id in 1..=REQUESTS {
         let at = rng.between(100, UNTIL - 1_000);
-        let shop = SHOPS[rng.below(3) as usize].to_string();
+        let shop = shops[rng.below(n) as usize].to_string();
         let key = 1 + rng.below(2) as i64;
         let req = match rng.below(10) {
             0..=4 => Kv::Write { id, key, value: id },
@@ -757,7 +772,7 @@ pub fn run(seed: &str, faults: &[Fault], setup: &Setup) -> Outcome {
 }
 
 /// Is a trace line "t=6.120 ..." from `from` to `to` ms?
-fn in_window(line: &str, from: Millis, to: Millis) -> bool {
+pub(crate) fn in_window(line: &str, from: Millis, to: Millis) -> bool {
     let Some(t) = line.strip_prefix("t=").and_then(|r| r.split(' ').next())
     else {
         return false;
@@ -805,9 +820,12 @@ pub fn shrink(
 
 fn setup_line(setup: &Setup) -> String {
     let mut s = format!(
-        "3 shops ({}), PreVote and CheckQuorum, ReadIndex reads, {} customer \
-         requests; faults until t={}, then a leader within {} ms",
+        "3 shops ({}), election timeouts {}..{} ms, PreVote and CheckQuorum, \
+         ReadIndex reads, {} customer requests; faults until t={}, then a \
+         leader within {} ms",
         SHOPS.join(" "),
+        Timing::PAPER.election.0,
+        Timing::PAPER.election.1,
         REQUESTS,
         secs(FAULTS_END),
         BOUND
@@ -835,7 +853,7 @@ struct Args {
     no_shrink: bool,
 }
 
-fn range(s: &str) -> Result<(u64, u64), String> {
+pub(crate) fn range(s: &str) -> Result<(u64, u64), String> {
     let (a, b) = s.split_once("..").ok_or(format!("{s:?}: want FROM..TO"))?;
     let a: u64 = a.parse().map_err(|_| format!("{s:?}: want FROM..TO"))?;
     let b: u64 = b.parse().map_err(|_| format!("{s:?}: want FROM..TO"))?;
@@ -969,7 +987,7 @@ fn one(seed: &str, args: &Args) {
         None => String::new(),
     };
     println!(
-        "replay: quorate hunt --seed {seed} --keep {}{plant}",
+        "replay: cargo run -q --release -- hunt --seed {seed} --keep {}{plant}",
         if list.is_empty() {
             "''".to_string()
         } else {
@@ -979,6 +997,17 @@ fn one(seed: &str, args: &Args) {
 }
 
 pub fn main(args: &[String]) -> Result<(), String> {
+    // chapter 9: `--protocol epaxos` hunts EPaxos* on five shops
+    if let Some(k) = args.iter().position(|a| a == "--protocol") {
+        let mut rest = args.to_vec();
+        let p = rest.get(k + 1).cloned().ok_or("--protocol needs a value")?;
+        rest.drain(k..k + 2);
+        return match p.as_str() {
+            "raft" => main(&rest),
+            "epaxos" => crate::leaderless::hunt::main(&rest),
+            _ => Err(format!("--protocol {p}: raft or epaxos")),
+        };
+    }
     let a = parse(args)?;
     match (&a.seeds, &a.seed) {
         (Some((from, to)), _) => sweep(*from, *to, &a.setup),

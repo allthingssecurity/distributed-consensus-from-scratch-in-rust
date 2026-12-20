@@ -1,0 +1,55 @@
+# command: check/target/release/check byhand ch09 --answers (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+§9.1 raft, leader in london: ruth (london) 0 + 155 = 155 ms
+§9.1 raft, leader in london: alan (us-east) 96.5 + 155 = 251.5 ms
+§9.1 raft, leader in london: jess (us-west) 155 + 155 = 310 ms
+§9.1 raft, leader in london: tom (mumbai) 395 + 155 = 550 ms
+§9.1 raft, leader in london: depot (sydney) 301 + 155 = 456 ms
+§9.2 n = 5: f = (5 - 1) / 2 = 2; e = ⌈(f + 1) / 2⌉ = ⌈3 / 2⌉ = 2
+§9.2 fast quorum n - e = 5 - 2 = 3; slow quorum n - f = 5 - 2 = 3
+§9.2 the paper's bound n ≥ 2e + f - 1: 2 × 2 + 2 - 1 = 5 ≤ 5
+§9.2 the largest e: 2e + f - 1 ≤ n gives 2e ≤ 5 - 2 + 1 = 4, e ≤ 2; a larger e is a smaller fast quorum n - e
+§9.2 two groups of 3 among 5 shops share at least 3 + 3 - 5 = 1 shop
+§9.2 epaxos* fast path at ruth (london): the second nearest of 96.5, 155, 301, 395 = 155 ms
+§9.2 epaxos* fast path at alan (us-east): the second nearest of 65.4, 96.5, 201, 312 = 96.5 ms
+§9.2 epaxos* fast path at jess (us-west): the second nearest of 65.4, 155, 166, 239 = 155 ms
+§9.2 epaxos* fast path at tom (mumbai): the second nearest of 150, 239, 312, 395 = 239 ms
+§9.2 epaxos* fast path at depot (sydney): the second nearest of 150, 166, 201, 301 = 166 ms
+§9.2 market, 60 ms a message: PreAccept out, PreAcceptOK back: 60 + 60 = 120 ms
+§9.3 tom's slow path: commit at 1.000 + 4 × 60 ms = 1.240 s; alan's at 1.010 + 4 × 60 ms = 1.250 s
+§9.4 tom executes when alan.1's commit arrives: 1.250 + 0.060 = 1.310 s, 310 ms after 1.000
+§9.4 alan executes when tom.1's commit arrives: 1.240 + 0.060 = 1.300 s, 290 ms after 1.010
+§9.5 a fast path leaves the command unchanged at n - e = 5 - 2 = 3 shops; 2 are outside them, and 3 answers hold at most 2 of those
+§9.5 recovery from |Q| = 3 answers: a fast path is possible if at least |Q| - e = 3 - 2 = 1 pre-accepted it unchanged
+§9.5 recovery messages: Recover, RecoverOK, Validate, ValidateOK, Accept, AcceptOK, Commit: 3 round trips of 120 ms = 360 ms at 60 ms a message
+§9.6 accord fast quorum: (n + f + 1) / 2 = (5 + 2 + 1) / 2 = 4; majority f + 1 = 3
+§9.6 any two fast quorums and a majority share at least 4 + 4 + 3 - 2 × 5 = 1 shop; with quorums of 3: 3 + 3 + 3 - 2 × 5 = -1, none for sure
+§9.6 alan's clock, l = 1010, takes in tom.1's (1000, 0) at 1060: l = max(1010, 1000, 1060) = 1060, c starts again at 0; then alan.1's (1010, 0): l stays 1060, c = 0 + 1 = 1: (1060, 1, alan)
+§9.6 accord fast path at ruth (london): the third nearest of 96.5, 155, 301, 395 = 301 ms
+§9.6 accord fast path at alan (us-east): the third nearest of 65.4, 96.5, 201, 312 = 201 ms
+§9.6 accord fast path at jess (us-west): the third nearest of 65.4, 155, 166, 239 = 166 ms
+§9.6 accord fast path at tom (mumbai): the third nearest of 150, 239, 312, 395 = 312 ms
+§9.6 accord fast path at depot (sydney): the third nearest of 150, 166, 201, 301 = 201 ms
+§9.6 market with a 70 ms reorder buffer: tom's PreAccept is taken at 1.000 + 0.070 = 1.070 s; the answers are back at 1.130 s: 130 ms
+§9.6 with the buffer, alan.1 leaves every buffer, alan's own too, at 1.010 + 0.070 = 1.080 s, after tom.1 at 1.070 s
+§9.8 every write on key 0, writes 200 ms apart: ruth's leaves london 200 ms before tom's; london to mumbai one way is 395 / 2 = 197.5 ms
+§9.8 epaxos* at tom, slow path: 2 × 239 = 478 ms
+§9.8 mumbai to us-east one way: 312 / 2 = 156 ms
+§9.8 epaxos* at alan: tom's write commits 478 ms after it starts, 200 ms before alan's; its commit takes 156 ms to us-east: 478 - 200 + 156 = 434 ms
+§9.8 accord at tom: its own fast path 312 ms; ruth's earlier write commits 301 ms after it starts and reaches mumbai 197.5 ms later: 301 + 197.5 - 200 = 298.5 ms; the larger is 312 ms
+§9.8 accord at alan: tom's write commits 312 ms after it starts, 200 ms before alan's, and reaches us-east 156 ms later: 312 - 200 + 156 = 268 ms, above alan's own 201 ms
+§9.8 raft at ruth: london's second nearest is us-west, 155 ms
+-- answers --
+G9.1 tom in mumbai, leader in london: 395 + 155 = 550 ms
+G9.2 ruth's write, nothing else on key 1: PreAccept 60 + PreAcceptOK 60 = 120 ms, the fast path
+G9.3 one component {alan.1, tom.1}: counts equal, "alan" < "tom" is true, so alan.1 then tom.1
+9.Y1 raft, leader in us-east: ruth (london) 96.5 + 96.5 = 193 ms
+9.Y1 raft, leader in us-east: alan (us-east) 0 + 96.5 = 96.5 ms
+9.Y1 raft, leader in us-east: jess (us-west) 65.4 + 96.5 = 161.9 ms
+9.Y1 raft, leader in us-east: tom (mumbai) 312 + 96.5 = 408.5 ms
+9.Y1 raft, leader in us-east: depot (sydney) 201 + 96.5 = 297.5 ms
+9.Y3 seven shops: f = 3, e = 2, epaxos* fast quorum 5, accord fast quorum (7 + 3 + 1) / 2 rounded up = 6

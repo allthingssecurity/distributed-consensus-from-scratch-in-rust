@@ -1,0 +1,77 @@
+# command: sh lab/world.sh start '(renamed peers) ./quorate raft|epaxos|accord ...', five runs of 26 s; then run 'cat quorate.log'  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1, sydney australia-southeast1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+# shop to machine: ruth london, alan us-east, jess us-west, tom mumbai, depot sydney; seed swaledale
+# raft: etcd's timings (election timeouts 1000..2000 ms, ruth's 500..999 ms), PreVote and CheckQuorum on
+# each run, as started on every host:
+raft: ./quorate raft --prefer ruth --start-at START --until 26 --writes 1000
+epaxos-0: ./quorate epaxos --shared 0 --start-at START --until 26 --writes 1000
+epaxos-100: ./quorate epaxos --shared 100 --start-at START --until 26 --writes 1000
+accord-0: ./quorate accord --shared 0 --start-at START --until 26 --writes 1000
+accord-100: ./quorate accord --shared 100 --start-at START --until 26 --writes 1000
+# each shop's waits for its customers' writes (all the run's answers); each shop's t= is from the common start on its own clock
+raft:
+  ruth: 22 answers, median 149 ms, fastest 148 ms, slowest 151 ms
+  alan: 22 answers, median 236 ms, fastest 234 ms, slowest 242 ms
+  jess: 22 answers, median 297 ms, fastest 297 ms, slowest 300 ms
+  tom: 22 answers, median 510 ms, fastest 508 ms, slowest 511 ms
+  depot: 22 answers, median 450 ms, fastest 449 ms, slowest 451 ms
+ t=1.169 ruth     leader in term 1 with votes from alan, jess, ruth
+ at the end (t=26.004): ruth leader in term 1, voted for ruth; ledger of 111 lines, the last from term 1; commit 111
+ at the end (t=26.007): alan follower in term 1, leader ruth, voted for ruth; ledger of 111 lines, the last from term 1; commit 111
+ at the end (t=26.006): jess follower in term 1, leader ruth, voted for ruth; ledger of 111 lines, the last from term 1; commit 111
+ at the end (t=26.006): tom follower in term 1, leader ruth, voted for ruth; ledger of 111 lines, the last from term 1; commit 111
+ at the end (t=26.003): depot follower in term 1, leader ruth, voted for ruth; ledger of 111 lines, the last from term 1; commit 111
+epaxos-0:
+  ruth: 22 answers, median 149 ms, fastest 148 ms, slowest 151 ms
+  alan: 22 answers, median 87 ms, fastest 87 ms, slowest 90 ms
+  jess: 22 answers, median 148 ms, fastest 148 ms, slowest 152 ms
+  tom: 22 answers, median 252 ms, fastest 251 ms, slowest 253 ms
+  depot: 22 answers, median 167 ms, fastest 166 ms, slowest 170 ms
+  fast paths 110, slow paths 0, tangles noted 0 (each shop notes each), recoveries started 0
+ at the end (t=26.006): ruth 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+ at the end (t=26.005): alan 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+ at the end (t=26.004): jess 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+ at the end (t=26.007): tom 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+ at the end (t=26.005): depot 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+epaxos-100:
+  ruth: 22 answers, median 149 ms, fastest 148 ms, slowest 150 ms
+  alan: 22 answers, median 208 ms, fastest 91 ms, slowest 211 ms
+  jess: 22 answers, median 150 ms, fastest 149 ms, slowest 151 ms
+  tom: 22 answers, median 252 ms, fastest 251 ms, slowest 253 ms
+  depot: 22 answers, median 167 ms, fastest 167 ms, slowest 174 ms
+  fast paths 110, slow paths 0, tangles noted 0 (each shop notes each), recoveries started 0
+ at the end (t=26.007): ruth 110 committed, 110 executed; store key 0 = 22
+ at the end (t=26.006): alan 110 committed, 110 executed; store key 0 = 22
+ at the end (t=26.005): jess 110 committed, 110 executed; store key 0 = 22
+ at the end (t=26.004): tom 110 committed, 110 executed; store key 0 = 22
+ at the end (t=26.006): depot 110 committed, 110 executed; store key 0 = 22
+accord-0:
+  ruth: 22 answers, median 302 ms, fastest 301 ms, slowest 303 ms
+  alan: 22 answers, median 201 ms, fastest 201 ms, slowest 206 ms
+  jess: 22 answers, median 167 ms, fastest 167 ms, slowest 169 ms
+  tom: 22 answers, median 312 ms, fastest 312 ms, slowest 312 ms
+  depot: 22 answers, median 201 ms, fastest 201 ms, slowest 203 ms
+  fast paths 110, slow paths 0, tangles noted 0 (each shop notes each), recoveries started 0
+ at the end (t=26.019): ruth 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+ at the end (t=26.022): alan 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+ at the end (t=26.021): jess 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+ at the end (t=26.029): tom 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+ at the end (t=26.018): depot 110 committed, 110 executed; store key 1 = 22, key 2 = 22, key 3 = 22, key 4 = 22, key 5 = 22
+accord-100:
+  ruth: 22 answers, median 302 ms, fastest 301 ms, slowest 303 ms
+  alan: 22 answers, median 271 ms, fastest 205 ms, slowest 275 ms
+  jess: 22 answers, median 167 ms, fastest 167 ms, slowest 169 ms
+  tom: 22 answers, median 313 ms, fastest 312 ms, slowest 314 ms
+  depot: 22 answers, median 201 ms, fastest 201 ms, slowest 203 ms
+  fast paths 110, slow paths 0, tangles noted 0 (each shop notes each), recoveries started 0
+ at the end (t=26.030): ruth 110 committed, 110 executed; store key 0 = 22
+ at the end (t=26.001): alan 110 committed, 110 executed; store key 0 = 22
+ at the end (t=26.032): jess 110 committed, 110 executed; store key 0 = 22
+ at the end (t=26.007): tom 110 committed, 110 executed; store key 0 = 22
+ at the end (t=26.029): depot 110 committed, 110 executed; store key 0 = 22

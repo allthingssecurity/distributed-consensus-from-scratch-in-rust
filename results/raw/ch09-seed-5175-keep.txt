@@ -1,0 +1,20 @@
+# command: cargo run -q --release -- hunt --protocol epaxos --seed 5175 --keep 1,3,5 --plant no-validation (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 5175: 5 shops (ruth tom alan jess depot), EPaxos*, recovery after 300..600 ms, 80 customer requests on 2 keys; faults until t=6.000, then calm until t=12.000; planted bug: a ValidateOK names no command against
+faults kept: 3 of the seed's 7:
+   1  lose 13% of messages until t=6.000
+   3  delay each message 2 to 52 ms until t=6.000
+   5  ruth crashes at t=0.277, restarts from its disk at t=3.228
+2797 events; 45 fast path(s), 21 slow path(s)
+visibility broken: ruth.1 and tom.1 both write or read key 2, and neither is among the other's deps
+shrunk in 3 runs: 3 of 3 fault(s) still break visibility:
+   1  lose 13% of messages until t=6.000
+   3  delay each message 2 to 52 ms until t=6.000
+   5  ruth crashes at t=0.277, restarts from its disk at t=3.228
+visibility broken: ruth.1 and tom.1 both write or read key 2, and neither is among the other's deps
+replay: cargo run -q --release -- hunt --protocol epaxos --seed 5175 --keep 1,3,5 --plant no-validation

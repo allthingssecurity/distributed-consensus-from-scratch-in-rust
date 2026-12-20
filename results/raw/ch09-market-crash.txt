@@ -1,0 +1,145 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario market-crash (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario market-crash: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+EPaxos* on five shops; a shop recovers a command not committed 300 ms (plus a draw from 0 to 300 ms) after it last heard of it
+customers: tom writes key 2 at t=0.000; tom crashes at t=0.070 and restarts from his disk at t=2.000
+t=0.000 tom      customer: write key 2 = 1
+t=0.000 tom      takes write key 2 = 1 as tom.1, deps {}
+t=0.000 tom      message 1 to alan: PreAccept tom.1 (write key 2 = 1), deps {}
+t=0.000 tom      message 2 to depot: PreAccept tom.1 (write key 2 = 1), deps {}
+t=0.000 tom      message 3 to jess: PreAccept tom.1 (write key 2 = 1), deps {}
+t=0.000 tom      message 4 to ruth: PreAccept tom.1 (write key 2 = 1), deps {}
+t=0.060 alan     message 1 from tom: PreAccept tom.1 (write key 2 = 1), deps {}
+t=0.060 alan     message 5 to tom: PreAcceptOK tom.1, deps {}
+t=0.060 depot    message 2 from tom: PreAccept tom.1 (write key 2 = 1), deps {}
+t=0.060 depot    message 6 to tom: PreAcceptOK tom.1, deps {}
+t=0.060 jess     message 3 from tom: PreAccept tom.1 (write key 2 = 1), deps {}
+t=0.060 jess     message 7 to tom: PreAcceptOK tom.1, deps {}
+t=0.060 ruth     message 4 from tom: PreAccept tom.1 (write key 2 = 1), deps {}
+t=0.060 ruth     message 8 to tom: PreAcceptOK tom.1, deps {}
+t=0.070 sim      tom crashes
+t=0.120 sim      message 5 dropped: tom is down
+t=0.120 sim      message 6 dropped: tom is down
+t=0.120 sim      message 7 dropped: tom is down
+t=0.120 sim      message 8 dropped: tom is down
+t=0.450 jess     tom.1: not committed in time; recovers it at ballot 3
+t=0.450 jess     message 9 to alan: Recover tom.1 at ballot 3
+t=0.450 jess     message 10 to depot: Recover tom.1 at ballot 3
+t=0.450 jess     message 11 to ruth: Recover tom.1 at ballot 3
+t=0.450 jess     message 12 to tom: Recover tom.1 at ballot 3
+t=0.500 ruth     tom.1: not committed in time; recovers it at ballot 4
+t=0.500 ruth     message 13 to alan: Recover tom.1 at ballot 4
+t=0.500 ruth     message 14 to depot: Recover tom.1 at ballot 4
+t=0.500 ruth     message 15 to jess: Recover tom.1 at ballot 4
+t=0.500 ruth     message 16 to tom: Recover tom.1 at ballot 4
+t=0.500 alan     tom.1: not committed in time; recovers it at ballot 1
+t=0.500 alan     message 17 to depot: Recover tom.1 at ballot 1
+t=0.500 alan     message 18 to jess: Recover tom.1 at ballot 1
+t=0.500 alan     message 19 to ruth: Recover tom.1 at ballot 1
+t=0.500 alan     message 20 to tom: Recover tom.1 at ballot 1
+t=0.510 alan     message 9 from jess: Recover tom.1 at ballot 3
+t=0.510 alan     message 21 to jess: RecoverOK tom.1 at ballot 3: pre-accepted (write key 2 = 1), deps {}
+t=0.510 depot    message 10 from jess: Recover tom.1 at ballot 3
+t=0.510 depot    message 22 to jess: RecoverOK tom.1 at ballot 3: pre-accepted (write key 2 = 1), deps {}
+t=0.510 ruth     message 11 from jess: Recover tom.1 at ballot 3
+t=0.510 sim      message 12 dropped: tom is down
+t=0.560 alan     message 13 from ruth: Recover tom.1 at ballot 4
+t=0.560 alan     message 23 to ruth: RecoverOK tom.1 at ballot 4: pre-accepted (write key 2 = 1), deps {}
+t=0.560 depot    message 14 from ruth: Recover tom.1 at ballot 4
+t=0.560 depot    message 24 to ruth: RecoverOK tom.1 at ballot 4: pre-accepted (write key 2 = 1), deps {}
+t=0.560 jess     message 15 from ruth: Recover tom.1 at ballot 4
+t=0.560 jess     message 25 to ruth: RecoverOK tom.1 at ballot 4: pre-accepted (write key 2 = 1), deps {}
+t=0.560 sim      message 16 dropped: tom is down
+t=0.560 depot    message 17 from alan: Recover tom.1 at ballot 1
+t=0.560 jess     message 18 from alan: Recover tom.1 at ballot 1
+t=0.560 ruth     message 19 from alan: Recover tom.1 at ballot 1
+t=0.560 sim      message 20 dropped: tom is down
+t=0.570 jess     message 21 from alan: RecoverOK tom.1 at ballot 3: pre-accepted (write key 2 = 1), deps {}
+t=0.570 jess     message 22 from depot: RecoverOK tom.1 at ballot 3: pre-accepted (write key 2 = 1), deps {}
+t=0.620 ruth     message 23 from alan: RecoverOK tom.1 at ballot 4: pre-accepted (write key 2 = 1), deps {}
+t=0.620 ruth     message 24 from depot: RecoverOK tom.1 at ballot 4: pre-accepted (write key 2 = 1), deps {}
+t=0.620 ruth     tom.1: 3 of 3 pre-accepted it unchanged, so it may have taken the fast path; validates deps {}
+t=0.620 ruth     message 26 to alan: Validate tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.620 ruth     message 27 to depot: Validate tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.620 ruth     message 25 from jess: RecoverOK tom.1 at ballot 4: pre-accepted (write key 2 = 1), deps {}
+t=0.680 alan     message 26 from ruth: Validate tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.680 alan     message 28 to ruth: ValidateOK tom.1 at ballot 4, against it {}
+t=0.680 depot    message 27 from ruth: Validate tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.680 depot    message 29 to ruth: ValidateOK tom.1 at ballot 4, against it {}
+t=0.740 ruth     message 28 from alan: ValidateOK tom.1 at ballot 4, against it {}
+t=0.740 ruth     message 29 from depot: ValidateOK tom.1 at ballot 4, against it {}
+t=0.740 ruth     tom.1: nothing stands against it; accepts it with deps {}
+t=0.740 ruth     message 30 to alan: Accept tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.740 ruth     message 31 to depot: Accept tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.740 ruth     message 32 to jess: Accept tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.740 ruth     message 33 to tom: Accept tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.800 alan     message 30 from ruth: Accept tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.800 alan     message 34 to ruth: AcceptOK tom.1 at ballot 4
+t=0.800 depot    message 31 from ruth: Accept tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.800 depot    message 35 to ruth: AcceptOK tom.1 at ballot 4
+t=0.800 jess     message 32 from ruth: Accept tom.1 at ballot 4 (write key 2 = 1), deps {}
+t=0.800 jess     message 36 to ruth: AcceptOK tom.1 at ballot 4
+t=0.800 sim      message 33 dropped: tom is down
+t=0.860 ruth     message 34 from alan: AcceptOK tom.1 at ballot 4
+t=0.860 ruth     message 35 from depot: AcceptOK tom.1 at ballot 4
+t=0.860 ruth     executes tom.1: write key 2 = 1
+t=0.860 ruth     message 37 to alan: Commit tom.1 (write key 2 = 1), deps {}
+t=0.860 ruth     message 38 to depot: Commit tom.1 (write key 2 = 1), deps {}
+t=0.860 ruth     message 39 to jess: Commit tom.1 (write key 2 = 1), deps {}
+t=0.860 ruth     message 40 to tom: Commit tom.1 (write key 2 = 1), deps {}
+t=0.860 ruth     message 36 from jess: AcceptOK tom.1 at ballot 4
+t=0.920 alan     message 37 from ruth: Commit tom.1 (write key 2 = 1), deps {}
+t=0.920 alan     executes tom.1: write key 2 = 1
+t=0.920 depot    message 38 from ruth: Commit tom.1 (write key 2 = 1), deps {}
+t=0.920 depot    executes tom.1: write key 2 = 1
+t=0.920 jess     message 39 from ruth: Commit tom.1 (write key 2 = 1), deps {}
+t=0.920 jess     executes tom.1: write key 2 = 1
+t=0.920 sim      message 40 dropped: tom is down
+t=2.000 sim      tom restarts and reads its disk: 1 record
+t=2.400 tom      tom.1: not committed in time; recovers it at ballot 5
+t=2.400 tom      message 41 to alan: Recover tom.1 at ballot 5
+t=2.400 tom      message 42 to depot: Recover tom.1 at ballot 5
+t=2.400 tom      message 43 to jess: Recover tom.1 at ballot 5
+t=2.400 tom      message 44 to ruth: Recover tom.1 at ballot 5
+t=2.460 alan     message 41 from tom: Recover tom.1 at ballot 5
+t=2.460 alan     message 45 to tom: RecoverOK tom.1 at ballot 5: committed (write key 2 = 1), deps {}, accepted at ballot 4
+t=2.460 depot    message 42 from tom: Recover tom.1 at ballot 5
+t=2.460 depot    message 46 to tom: RecoverOK tom.1 at ballot 5: committed (write key 2 = 1), deps {}, accepted at ballot 4
+t=2.460 jess     message 43 from tom: Recover tom.1 at ballot 5
+t=2.460 jess     message 47 to tom: RecoverOK tom.1 at ballot 5: committed (write key 2 = 1), deps {}, accepted at ballot 4
+t=2.460 ruth     message 44 from tom: Recover tom.1 at ballot 5
+t=2.460 ruth     message 48 to tom: RecoverOK tom.1 at ballot 5: committed (write key 2 = 1), deps {}, accepted at ballot 4
+t=2.520 tom      message 45 from alan: RecoverOK tom.1 at ballot 5: committed (write key 2 = 1), deps {}, accepted at ballot 4
+t=2.520 tom      message 46 from depot: RecoverOK tom.1 at ballot 5: committed (write key 2 = 1), deps {}, accepted at ballot 4
+t=2.520 tom      tom.1: a shop has it committed
+t=2.520 tom      executes tom.1: write key 2 = 1
+t=2.520 tom      message 49 to alan: Commit tom.1 (write key 2 = 1), deps {}
+t=2.520 tom      message 50 to depot: Commit tom.1 (write key 2 = 1), deps {}
+t=2.520 tom      message 51 to jess: Commit tom.1 (write key 2 = 1), deps {}
+t=2.520 tom      message 52 to ruth: Commit tom.1 (write key 2 = 1), deps {}
+t=2.520 tom      message 47 from jess: RecoverOK tom.1 at ballot 5: committed (write key 2 = 1), deps {}, accepted at ballot 4
+t=2.520 tom      message 48 from ruth: RecoverOK tom.1 at ballot 5: committed (write key 2 = 1), deps {}, accepted at ballot 4
+t=2.580 alan     message 49 from tom: Commit tom.1 (write key 2 = 1), deps {}
+t=2.580 depot    message 50 from tom: Commit tom.1 (write key 2 = 1), deps {}
+t=2.580 jess     message 51 from tom: Commit tom.1 (write key 2 = 1), deps {}
+t=2.580 ruth     message 52 from tom: Commit tom.1 (write key 2 = 1), deps {}
+at the end (t=3.000):
+  alan     1 committed, 1 executed; store key 2 = 1
+  depot    1 committed, 1 executed; store key 2 = 1
+  jess     1 committed, 1 executed; store key 2 = 1
+  ruth     1 committed, 1 executed; store key 2 = 1
+  tom      1 committed, 1 executed; store key 2 = 1
+each shop's order of execution:
+  ruth     tom.1
+  tom      tom.1
+  alan     tom.1
+  jess     tom.1
+  depot    tom.1
+the checker, on the customers' requests and answers:
+  history: 1 operations (1 never answered) on 1 key(s)
+  key 2: linearizable: 1 operations, 1 steps
+  verdict: linearizable

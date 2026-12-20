@@ -42,6 +42,16 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         quorate::hunt::main,
     ),
     (
+        "epaxos",
+        "chapter 9's EPaxos* over UDP: quorate epaxos --start-at MS --until S",
+        quorate::leaderless::net::epaxos_main,
+    ),
+    (
+        "accord",
+        "chapter 9's Accord-style node over UDP: quorate accord --until S",
+        quorate::leaderless::net::accord_main,
+    ),
+    (
         "quiz",
         "the chapter's questions, offline: quorate quiz ch01",
         quorate::quiz::main,

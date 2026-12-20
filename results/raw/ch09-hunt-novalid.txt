@@ -1,0 +1,15 @@
+# command: cargo run -q --release -- hunt --protocol epaxos --seeds 1..2000 --plant no-validation (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+hunting seeds 1 to 2000: 5 shops (ruth tom alan jess depot), EPaxos*, recovery after 300..600 ms, 80 customer requests on 2 keys; faults until t=6.000, then calm until t=12.000; planted bug: a ValidateOK names no command against
+2000 seeds, 4812778 events: 2000 passed, 0 broke a rule
+commands committed by their own leader: 103554 on the fast path, 26771 on the slow path
+  agreement        0
+  visibility       0
+  same order       0
+  linearizability  0
+  liveness         0

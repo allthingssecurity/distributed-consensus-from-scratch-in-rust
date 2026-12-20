@@ -1,0 +1,313 @@
+# command: cargo run -q --release -- hunt --protocol epaxos --seeds 1..300 --plant agree-anyway (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+hunting seeds 1 to 300: 5 shops (ruth tom alan jess depot), EPaxos*, recovery after 300..600 ms, 80 customer requests on 2 keys; faults until t=6.000, then calm until t=12.000; planted bug: a PreAcceptOK repeats the leader's deps
+seed 1: visibility broken: alan.2 and ruth.13 both write or read key 1, and neither is among the other's deps
+seed 2: visibility broken: ruth.3 and depot.4 both write or read key 2, and neither is among the other's deps
+seed 3: visibility broken: alan.1 and tom.2 both write or read key 2, and neither is among the other's deps
+seed 4: visibility broken: depot.1 and ruth.4 both write or read key 2, and neither is among the other's deps
+seed 5: visibility broken: tom.4 and jess.9 both write or read key 1, and neither is among the other's deps
+seed 6: agreement broken: alan committed depot.1 as Nop, deps {}; depot as write key 1 = 54, deps {ruth.1}
+seed 7: agreement broken: alan committed alan.4 as write key 2 = 64, deps {jess.1, tom.1, alan.2, depot.2, tom.2, alan.3, jess.3, ruth.3, tom.3, jess.4, ruth.4, tom.4, jess.5}; depot as Nop, deps {}
+seed 8: agreement broken: alan committed jess.2 as Nop, deps {}; jess as write key 2 = 5, deps {depot.1, tom.1}
+seed 9: visibility broken: alan.1 and tom.2 both write or read key 1, and neither is among the other's deps
+seed 10: visibility broken: jess.2 and ruth.6 both write or read key 2, and neither is among the other's deps
+seed 11: visibility broken: ruth.1 and depot.5 both write or read key 2, and neither is among the other's deps
+seed 12: visibility broken: tom.6 and ruth.7 both write or read key 2, and neither is among the other's deps
+seed 13: visibility broken: alan.2 and jess.4 both write or read key 2, and neither is among the other's deps
+seed 14: visibility broken: tom.1 and ruth.4 both write or read key 1, and neither is among the other's deps
+seed 15: visibility broken: tom.1 and jess.3 both write or read key 2, and neither is among the other's deps
+seed 16: visibility broken: depot.1 and alan.2 both write or read key 2, and neither is among the other's deps
+seed 17: visibility broken: alan.1 and depot.1 both write or read key 2, and neither is among the other's deps
+seed 18: visibility broken: jess.1 and depot.4 both write or read key 1, and neither is among the other's deps
+seed 19: visibility broken: alan.1 and depot.1 both write or read key 1, and neither is among the other's deps
+seed 20: visibility broken: jess.2 and tom.2 both write or read key 2, and neither is among the other's deps
+seed 21: visibility broken: alan.1 and depot.2 both write or read key 2, and neither is among the other's deps
+seed 22: agreement broken: alan committed tom.6 as Nop, deps {}; tom as read key 2, deps {jess.1, tom.1, jess.2, ruth.2, depot.3, ruth.3, tom.3, ruth.4, tom.4, depot.5, ruth.5, depot.6, ruth.6, depot.7, depot.8, ruth.8, depot.9, depot.10, ruth.10, depot.11, depot.12}
+seed 23: visibility broken: alan.1 and jess.1 both write or read key 2, and neither is among the other's deps
+seed 24: visibility broken: alan.1 and tom.2 both write or read key 1, and neither is among the other's deps
+seed 25: visibility broken: alan.1 and tom.1 both write or read key 2, and neither is among the other's deps
+seed 26: visibility broken: jess.1 and depot.4 both write or read key 1, and neither is among the other's deps
+seed 27: visibility broken: depot.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 28: visibility broken: tom.1 and depot.5 both write or read key 2, and neither is among the other's deps
+seed 29: visibility broken: alan.1 and depot.1 both write or read key 2, and neither is among the other's deps
+seed 30: visibility broken: jess.1 and tom.5 both write or read key 1, and neither is among the other's deps
+seed 31: visibility broken: alan.1 and ruth.11 both write or read key 2, and neither is among the other's deps
+seed 32: visibility broken: depot.3 and tom.7 both write or read key 2, and neither is among the other's deps
+seed 33: visibility broken: jess.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 34: visibility broken: tom.1 and jess.9 both write or read key 2, and neither is among the other's deps
+seed 35: visibility broken: jess.2 and alan.7 both write or read key 1, and neither is among the other's deps
+seed 36: visibility broken: alan.1 and tom.1 both write or read key 2, and neither is among the other's deps
+seed 37: agreement broken: alan committed jess.8 as Nop, deps {}; jess as read key 1, deps {alan.1, jess.1, tom.2, ruth.3, ruth.4, ruth.5, jess.6, jess.7}
+seed 38: visibility broken: depot.1 and tom.4 both write or read key 1, and neither is among the other's deps
+seed 39: visibility broken: alan.1 and jess.2 both write or read key 2, and neither is among the other's deps
+seed 40: visibility broken: alan.1 and jess.6 both write or read key 1, and neither is among the other's deps
+seed 41: visibility broken: depot.1 and tom.1 both write or read key 2, and neither is among the other's deps
+seed 42: visibility broken: jess.1 and depot.3 both write or read key 2, and neither is among the other's deps
+seed 43: visibility broken: depot.2 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 44: visibility broken: alan.1 and depot.2 both write or read key 1, and neither is among the other's deps
+seed 45: visibility broken: alan.2 and jess.9 both write or read key 2, and neither is among the other's deps
+seed 46: visibility broken: jess.1 and depot.4 both write or read key 2, and neither is among the other's deps
+seed 47: visibility broken: alan.1 and ruth.3 both write or read key 1, and neither is among the other's deps
+seed 48: visibility broken: depot.2 and tom.2 both write or read key 2, and neither is among the other's deps
+seed 49: visibility broken: jess.1 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 50: visibility broken: tom.6 and depot.8 both write or read key 1, and neither is among the other's deps
+seed 51: visibility broken: ruth.1 and jess.4 both write or read key 1, and neither is among the other's deps
+seed 52: visibility broken: alan.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 53: visibility broken: depot.3 and ruth.3 both write or read key 2, and neither is among the other's deps
+seed 54: visibility broken: depot.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 55: visibility broken: alan.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 56: visibility broken: depot.2 and jess.4 both write or read key 1, and neither is among the other's deps
+seed 57: visibility broken: ruth.3 and alan.7 both write or read key 2, and neither is among the other's deps
+seed 58: visibility broken: alan.1 and jess.1 both write or read key 2, and neither is among the other's deps
+seed 59: visibility broken: alan.1 and depot.2 both write or read key 1, and neither is among the other's deps
+seed 60: visibility broken: ruth.1 and alan.6 both write or read key 1, and neither is among the other's deps
+seed 61: visibility broken: jess.2 and ruth.3 both write or read key 1, and neither is among the other's deps
+seed 62: visibility broken: ruth.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 63: visibility broken: tom.4 and jess.7 both write or read key 1, and neither is among the other's deps
+seed 64: visibility broken: tom.5 and alan.7 both write or read key 1, and neither is among the other's deps
+seed 65: visibility broken: depot.1 and jess.3 both write or read key 2, and neither is among the other's deps
+seed 66: visibility broken: depot.1 and jess.1 both write or read key 2, and neither is among the other's deps
+seed 67: visibility broken: tom.1 and depot.3 both write or read key 2, and neither is among the other's deps
+seed 68: visibility broken: alan.4 and jess.6 both write or read key 2, and neither is among the other's deps
+seed 69: visibility broken: ruth.1 and depot.2 both write or read key 2, and neither is among the other's deps
+seed 70: visibility broken: ruth.1 and tom.1 both write or read key 2, and neither is among the other's deps
+seed 71: visibility broken: alan.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 72: visibility broken: depot.5 and tom.8 both write or read key 1, and neither is among the other's deps
+seed 73: visibility broken: jess.1 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 74: visibility broken: jess.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 75: visibility broken: ruth.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 76: visibility broken: tom.2 and depot.4 both write or read key 2, and neither is among the other's deps
+seed 77: visibility broken: jess.2 and alan.5 both write or read key 2, and neither is among the other's deps
+seed 78: visibility broken: tom.2 and alan.3 both write or read key 1, and neither is among the other's deps
+seed 79: visibility broken: depot.1 and tom.4 both write or read key 2, and neither is among the other's deps
+seed 80: visibility broken: alan.2 and depot.2 both write or read key 1, and neither is among the other's deps
+seed 81: visibility broken: jess.6 and ruth.8 both write or read key 1, and neither is among the other's deps
+seed 82: visibility broken: alan.1 and ruth.3 both write or read key 2, and neither is among the other's deps
+seed 83: visibility broken: depot.1 and ruth.3 both write or read key 2, and neither is among the other's deps
+seed 84: visibility broken: tom.1 and ruth.8 both write or read key 2, and neither is among the other's deps
+seed 85: agreement broken: alan committed depot.3 as Nop, deps {}; depot as read key 2, deps {alan.1, depot.1, jess.1, ruth.3}
+seed 86: visibility broken: depot.1 and jess.1 both write or read key 1, and neither is among the other's deps
+seed 87: visibility broken: depot.1 and tom.4 both write or read key 1, and neither is among the other's deps
+seed 88: visibility broken: jess.1 and alan.3 both write or read key 2, and neither is among the other's deps
+seed 89: visibility broken: depot.1 and ruth.3 both write or read key 1, and neither is among the other's deps
+seed 90: visibility broken: jess.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 91: visibility broken: alan.1 and ruth.4 both write or read key 2, and neither is among the other's deps
+seed 92: visibility broken: alan.1 and tom.3 both write or read key 2, and neither is among the other's deps
+seed 93: visibility broken: ruth.1 and jess.3 both write or read key 1, and neither is among the other's deps
+seed 94: visibility broken: alan.1 and jess.1 both write or read key 1, and neither is among the other's deps
+seed 95: visibility broken: jess.1 and depot.2 both write or read key 2, and neither is among the other's deps
+seed 96: visibility broken: jess.2 and alan.3 both write or read key 2, and neither is among the other's deps
+seed 97: visibility broken: jess.1 and depot.5 both write or read key 1, and neither is among the other's deps
+seed 98: visibility broken: alan.3 and tom.9 both write or read key 2, and neither is among the other's deps
+seed 99: visibility broken: ruth.2 and tom.5 both write or read key 2, and neither is among the other's deps
+seed 100: visibility broken: alan.2 and tom.4 both write or read key 2, and neither is among the other's deps
+seed 101: visibility broken: alan.1 and jess.1 both write or read key 1, and neither is among the other's deps
+seed 102: agreement broken: alan committed jess.5 as Nop, deps {}; jess as read key 1, deps {alan.2, jess.2, jess.3, jess.4}
+seed 103: visibility broken: tom.1 and depot.4 both write or read key 1, and neither is among the other's deps
+seed 104: agreement broken: alan committed depot.7 as Nop, deps {}; depot as write key 1 = 4, deps {depot.2, jess.2, ruth.2, tom.2, alan.3, tom.3, alan.4, depot.4, jess.5, ruth.5, jess.6}
+seed 105: visibility broken: tom.1 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 106: visibility broken: jess.2 and alan.4 both write or read key 2, and neither is among the other's deps
+seed 107: visibility broken: depot.1 and alan.4 both write or read key 2, and neither is among the other's deps
+seed 108: visibility broken: alan.2 and ruth.6 both write or read key 2, and neither is among the other's deps
+seed 109: visibility broken: tom.1 and alan.5 both write or read key 2, and neither is among the other's deps
+seed 110: visibility broken: alan.1 and jess.1 both write or read key 2, and neither is among the other's deps
+seed 111: visibility broken: ruth.4 and depot.6 both write or read key 2, and neither is among the other's deps
+seed 112: visibility broken: alan.5 and tom.8 both write or read key 1, and neither is among the other's deps
+seed 113: visibility broken: jess.1 and ruth.1 both write or read key 2, and neither is among the other's deps
+seed 114: visibility broken: alan.1 and tom.1 both write or read key 2, and neither is among the other's deps
+seed 115: visibility broken: alan.1 and depot.1 both write or read key 1, and neither is among the other's deps
+seed 116: visibility broken: tom.2 and ruth.3 both write or read key 2, and neither is among the other's deps
+seed 117: visibility broken: ruth.1 and jess.3 both write or read key 1, and neither is among the other's deps
+seed 118: visibility broken: depot.4 and ruth.5 both write or read key 2, and neither is among the other's deps
+seed 119: visibility broken: tom.2 and alan.5 both write or read key 2, and neither is among the other's deps
+seed 120: visibility broken: alan.1 and tom.3 both write or read key 2, and neither is among the other's deps
+seed 121: visibility broken: alan.2 and ruth.2 both write or read key 2, and neither is among the other's deps
+seed 122: visibility broken: alan.2 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 123: visibility broken: jess.7 and depot.16 both write or read key 2, and neither is among the other's deps
+seed 124: visibility broken: depot.1 and tom.4 both write or read key 1, and neither is among the other's deps
+seed 125: visibility broken: tom.2 and ruth.7 both write or read key 2, and neither is among the other's deps
+seed 126: visibility broken: alan.3 and depot.3 both write or read key 2, and neither is among the other's deps
+seed 127: visibility broken: alan.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 128: visibility broken: alan.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 129: visibility broken: tom.1 and ruth.3 both write or read key 1, and neither is among the other's deps
+seed 130: visibility broken: depot.1 and tom.6 both write or read key 2, and neither is among the other's deps
+seed 131: visibility broken: depot.2 and jess.4 both write or read key 2, and neither is among the other's deps
+seed 132: visibility broken: alan.1 and depot.3 both write or read key 1, and neither is among the other's deps
+seed 133: agreement broken: alan committed depot.5 as Nop, deps {}; depot as write key 2 = 4, deps {alan.1, depot.1, depot.2, depot.3, alan.4, tom.4, alan.5}
+seed 134: visibility broken: tom.6 and alan.8 both write or read key 1, and neither is among the other's deps
+seed 135: visibility broken: depot.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 136: visibility broken: depot.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 137: visibility broken: alan.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 138: visibility broken: alan.1 and depot.1 both write or read key 1, and neither is among the other's deps
+seed 139: visibility broken: alan.1 and ruth.1 both write or read key 2, and neither is among the other's deps
+seed 140: visibility broken: depot.1 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 141: visibility broken: alan.4 and jess.5 both write or read key 1, and neither is among the other's deps
+seed 142: visibility broken: alan.5 and tom.8 both write or read key 2, and neither is among the other's deps
+seed 143: visibility broken: depot.4 and jess.10 both write or read key 1, and neither is among the other's deps
+seed 144: visibility broken: alan.1 and ruth.2 both write or read key 2, and neither is among the other's deps
+seed 145: visibility broken: jess.3 and depot.4 both write or read key 1, and neither is among the other's deps
+seed 146: visibility broken: jess.1 and ruth.1 both write or read key 2, and neither is among the other's deps
+seed 147: visibility broken: tom.1 and depot.3 both write or read key 2, and neither is among the other's deps
+seed 148: visibility broken: depot.1 and ruth.1 both write or read key 2, and neither is among the other's deps
+seed 149: agreement broken: alan committed jess.8 as read key 2, deps {depot.2, tom.2, tom.3, depot.4, jess.4, jess.6, ruth.6, depot.8, alan.9, alan.11, alan.12}; depot as Nop, deps {}
+seed 150: visibility broken: alan.1 and tom.6 both write or read key 2, and neither is among the other's deps
+seed 151: visibility broken: depot.1 and tom.2 both write or read key 1, and neither is among the other's deps
+seed 152: visibility broken: depot.1 and jess.5 both write or read key 1, and neither is among the other's deps
+seed 153: agreement broken: alan committed alan.1 as write key 2 = 33, deps {}; depot as Nop, deps {}
+seed 154: visibility broken: ruth.1 and tom.1 both write or read key 2, and neither is among the other's deps
+seed 155: visibility broken: alan.1 and ruth.1 both write or read key 2, and neither is among the other's deps
+seed 156: visibility broken: jess.2 and tom.3 both write or read key 2, and neither is among the other's deps
+seed 157: visibility broken: alan.1 and jess.1 both write or read key 2, and neither is among the other's deps
+seed 158: visibility broken: jess.1 and tom.7 both write or read key 2, and neither is among the other's deps
+seed 159: visibility broken: depot.1 and ruth.2 both write or read key 2, and neither is among the other's deps
+seed 160: visibility broken: alan.1 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 161: visibility broken: alan.1 and depot.4 both write or read key 1, and neither is among the other's deps
+seed 162: visibility broken: tom.3 and ruth.9 both write or read key 1, and neither is among the other's deps
+seed 163: visibility broken: alan.2 and depot.6 both write or read key 2, and neither is among the other's deps
+seed 164: visibility broken: alan.1 and depot.1 both write or read key 1, and neither is among the other's deps
+seed 165: agreement broken: alan committed depot.1 as read key 1, deps {alan.1, ruth.1}; jess as Nop, deps {}
+seed 166: visibility broken: jess.1 and depot.2 both write or read key 1, and neither is among the other's deps
+seed 167: visibility broken: alan.1 and depot.2 both write or read key 2, and neither is among the other's deps
+seed 168: visibility broken: alan.1 and jess.1 both write or read key 1, and neither is among the other's deps
+seed 169: visibility broken: ruth.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 170: visibility broken: alan.1 and jess.1 both write or read key 1, and neither is among the other's deps
+seed 171: visibility broken: ruth.1 and alan.2 both write or read key 2, and neither is among the other's deps
+seed 172: visibility broken: alan.1 and depot.1 both write or read key 2, and neither is among the other's deps
+seed 173: visibility broken: alan.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 174: visibility broken: alan.1 and ruth.2 both write or read key 2, and neither is among the other's deps
+seed 175: visibility broken: tom.8 and ruth.14 both write or read key 1, and neither is among the other's deps
+seed 176: visibility broken: depot.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 177: visibility broken: depot.1 and jess.2 both write or read key 2, and neither is among the other's deps
+seed 178: visibility broken: depot.1 and tom.4 both write or read key 1, and neither is among the other's deps
+seed 179: visibility broken: depot.1 and alan.4 both write or read key 1, and neither is among the other's deps
+seed 180: visibility broken: jess.1 and alan.2 both write or read key 2, and neither is among the other's deps
+seed 181: visibility broken: ruth.2 and jess.4 both write or read key 1, and neither is among the other's deps
+seed 182: visibility broken: tom.6 and alan.13 both write or read key 2, and neither is among the other's deps
+seed 183: visibility broken: alan.3 and ruth.5 both write or read key 1, and neither is among the other's deps
+seed 184: visibility broken: tom.1 and ruth.3 both write or read key 2, and neither is among the other's deps
+seed 185: visibility broken: alan.2 and depot.4 both write or read key 2, and neither is among the other's deps
+seed 186: visibility broken: jess.1 and depot.6 both write or read key 1, and neither is among the other's deps
+seed 187: visibility broken: tom.2 and alan.5 both write or read key 1, and neither is among the other's deps
+seed 188: visibility broken: tom.3 and ruth.5 both write or read key 2, and neither is among the other's deps
+seed 189: visibility broken: alan.1 and tom.7 both write or read key 1, and neither is among the other's deps
+seed 190: visibility broken: ruth.2 and jess.10 both write or read key 1, and neither is among the other's deps
+seed 191: visibility broken: alan.1 and depot.1 both write or read key 2, and neither is among the other's deps
+seed 192: agreement broken: depot committed ruth.9 as Nop, deps {}; ruth as write key 2 = 64, deps {depot.1, jess.1, alan.2, depot.2, ruth.2, alan.3, depot.3, tom.3, depot.4, ruth.4, tom.4, alan.5, ruth.5, alan.6, depot.6, alan.7, depot.7, alan.9}
+seed 193: visibility broken: ruth.2 and jess.3 both write or read key 1, and neither is among the other's deps
+seed 194: visibility broken: tom.1 and depot.2 both write or read key 1, and neither is among the other's deps
+seed 195: visibility broken: depot.1 and ruth.2 both write or read key 2, and neither is among the other's deps
+seed 196: visibility broken: tom.1 and alan.3 both write or read key 2, and neither is among the other's deps
+seed 197: visibility broken: ruth.2 and alan.3 both write or read key 1, and neither is among the other's deps
+seed 198: visibility broken: alan.3 and depot.7 both write or read key 2, and neither is among the other's deps
+seed 199: visibility broken: alan.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 200: visibility broken: alan.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 201: visibility broken: depot.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 202: visibility broken: alan.2 and ruth.2 both write or read key 2, and neither is among the other's deps
+seed 203: visibility broken: depot.6 and jess.9 both write or read key 1, and neither is among the other's deps
+seed 204: visibility broken: alan.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 205: agreement broken: alan committed ruth.8 as Nop, deps {}; ruth as set key 2 to 26 if it is 24, deps {alan.1, depot.1, ruth.3, ruth.4}
+seed 206: visibility broken: tom.1 and jess.2 both write or read key 2, and neither is among the other's deps
+seed 207: visibility broken: alan.3 and tom.4 both write or read key 1, and neither is among the other's deps
+seed 208: visibility broken: ruth.2 and depot.3 both write or read key 2, and neither is among the other's deps
+seed 209: visibility broken: depot.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 210: visibility broken: depot.1 and jess.6 both write or read key 2, and neither is among the other's deps
+seed 211: visibility broken: jess.1 and depot.3 both write or read key 1, and neither is among the other's deps
+seed 212: visibility broken: ruth.1 and jess.4 both write or read key 2, and neither is among the other's deps
+seed 213: visibility broken: tom.2 and jess.3 both write or read key 1, and neither is among the other's deps
+seed 214: visibility broken: tom.2 and depot.6 both write or read key 1, and neither is among the other's deps
+seed 215: visibility broken: alan.6 and tom.7 both write or read key 2, and neither is among the other's deps
+seed 216: visibility broken: alan.1 and jess.1 both write or read key 2, and neither is among the other's deps
+seed 217: visibility broken: alan.1 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 218: visibility broken: alan.1 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 219: visibility broken: alan.1 and tom.4 both write or read key 1, and neither is among the other's deps
+seed 220: visibility broken: alan.5 and jess.6 both write or read key 2, and neither is among the other's deps
+seed 221: visibility broken: jess.1 and ruth.1 both write or read key 2, and neither is among the other's deps
+seed 222: visibility broken: alan.1 and jess.3 both write or read key 2, and neither is among the other's deps
+seed 223: visibility broken: alan.1 and jess.8 both write or read key 1, and neither is among the other's deps
+seed 224: visibility broken: ruth.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 225: visibility broken: ruth.4 and tom.4 both write or read key 2, and neither is among the other's deps
+seed 226: visibility broken: alan.1 and tom.2 both write or read key 1, and neither is among the other's deps
+seed 227: visibility broken: jess.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 228: agreement broken: alan committed alan.8 as write key 1 = 73, deps {alan.1, jess.1, alan.2, depot.2, jess.2, alan.3, jess.3, ruth.3, alan.4, ruth.5, alan.6, alan.7}; depot as Nop, deps {}
+seed 229: visibility broken: ruth.1 and jess.5 both write or read key 2, and neither is among the other's deps
+seed 230: visibility broken: jess.2 and ruth.2 both write or read key 2, and neither is among the other's deps
+seed 231: visibility broken: alan.1 and tom.2 both write or read key 2, and neither is among the other's deps
+seed 232: visibility broken: depot.1 and ruth.6 both write or read key 1, and neither is among the other's deps
+seed 233: visibility broken: tom.1 and ruth.4 both write or read key 1, and neither is among the other's deps
+seed 234: visibility broken: alan.2 and depot.4 both write or read key 2, and neither is among the other's deps
+seed 235: visibility broken: jess.4 and depot.6 both write or read key 1, and neither is among the other's deps
+seed 236: visibility broken: alan.1 and ruth.2 both write or read key 2, and neither is among the other's deps
+seed 237: visibility broken: alan.1 and jess.7 both write or read key 2, and neither is among the other's deps
+seed 238: visibility broken: tom.1 and alan.6 both write or read key 2, and neither is among the other's deps
+seed 239: visibility broken: depot.1 and jess.1 both write or read key 2, and neither is among the other's deps
+seed 240: visibility broken: jess.2 and alan.4 both write or read key 2, and neither is among the other's deps
+seed 241: visibility broken: depot.1 and tom.11 both write or read key 1, and neither is among the other's deps
+seed 242: visibility broken: depot.1 and tom.2 both write or read key 2, and neither is among the other's deps
+seed 243: visibility broken: alan.1 and tom.1 both write or read key 2, and neither is among the other's deps
+seed 244: visibility broken: alan.1 and tom.2 both write or read key 2, and neither is among the other's deps
+seed 245: visibility broken: depot.1 and ruth.3 both write or read key 1, and neither is among the other's deps
+seed 246: visibility broken: depot.1 and tom.1 both write or read key 2, and neither is among the other's deps
+seed 247: visibility broken: alan.2 and tom.8 both write or read key 2, and neither is among the other's deps
+seed 248: visibility broken: jess.4 and tom.9 both write or read key 1, and neither is among the other's deps
+seed 249: visibility broken: tom.2 and alan.4 both write or read key 2, and neither is among the other's deps
+seed 250: visibility broken: alan.1 and tom.2 both write or read key 1, and neither is among the other's deps
+seed 251: visibility broken: alan.2 and ruth.2 both write or read key 1, and neither is among the other's deps
+seed 252: visibility broken: alan.1 and depot.1 both write or read key 2, and neither is among the other's deps
+seed 253: visibility broken: alan.1 and jess.3 both write or read key 2, and neither is among the other's deps
+seed 254: agreement broken: alan committed jess.8 as Nop, deps {}; depot as write key 2 = 45, deps {alan.1, jess.1, tom.1, alan.2, depot.2, jess.2, ruth.2, alan.3, jess.3, ruth.3, tom.3, alan.4, ruth.4, ruth.5, ruth.6, alan.7, jess.7, ruth.7, tom.7, alan.8, ruth.8}
+seed 255: visibility broken: ruth.1 and jess.3 both write or read key 1, and neither is among the other's deps
+seed 256: visibility broken: alan.1 and depot.2 both write or read key 2, and neither is among the other's deps
+seed 258: visibility broken: depot.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 259: visibility broken: jess.1 and depot.7 both write or read key 2, and neither is among the other's deps
+seed 260: visibility broken: jess.3 and tom.12 both write or read key 1, and neither is among the other's deps
+seed 261: visibility broken: tom.1 and alan.3 both write or read key 1, and neither is among the other's deps
+seed 262: visibility broken: jess.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 263: visibility broken: ruth.1 and jess.7 both write or read key 1, and neither is among the other's deps
+seed 264: visibility broken: ruth.2 and depot.14 both write or read key 2, and neither is among the other's deps
+seed 265: visibility broken: tom.2 and ruth.3 both write or read key 1, and neither is among the other's deps
+seed 266: visibility broken: alan.1 and depot.1 both write or read key 1, and neither is among the other's deps
+seed 268: visibility broken: depot.1 and jess.2 both write or read key 1, and neither is among the other's deps
+seed 269: visibility broken: alan.1 and jess.1 both write or read key 2, and neither is among the other's deps
+seed 270: visibility broken: alan.1 and tom.4 both write or read key 2, and neither is among the other's deps
+seed 271: visibility broken: alan.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 272: visibility broken: tom.5 and alan.6 both write or read key 2, and neither is among the other's deps
+seed 273: visibility broken: depot.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 274: visibility broken: jess.1 and alan.3 both write or read key 1, and neither is among the other's deps
+seed 275: visibility broken: ruth.1 and jess.3 both write or read key 1, and neither is among the other's deps
+seed 276: visibility broken: jess.1 and ruth.1 both write or read key 2, and neither is among the other's deps
+seed 277: visibility broken: jess.1 and ruth.4 both write or read key 1, and neither is among the other's deps
+seed 278: visibility broken: ruth.1 and tom.2 both write or read key 2, and neither is among the other's deps
+seed 279: visibility broken: tom.1 and ruth.3 both write or read key 2, and neither is among the other's deps
+seed 280: visibility broken: alan.2 and ruth.4 both write or read key 2, and neither is among the other's deps
+seed 281: visibility broken: ruth.3 and tom.6 both write or read key 2, and neither is among the other's deps
+seed 282: visibility broken: alan.1 and depot.1 both write or read key 2, and neither is among the other's deps
+seed 283: visibility broken: tom.5 and jess.8 both write or read key 1, and neither is among the other's deps
+seed 284: visibility broken: jess.1 and depot.4 both write or read key 1, and neither is among the other's deps
+seed 285: visibility broken: jess.3 and alan.6 both write or read key 1, and neither is among the other's deps
+seed 286: visibility broken: depot.4 and alan.8 both write or read key 1, and neither is among the other's deps
+seed 287: visibility broken: jess.1 and tom.3 both write or read key 2, and neither is among the other's deps
+seed 288: visibility broken: jess.2 and tom.2 both write or read key 1, and neither is among the other's deps
+seed 289: visibility broken: depot.3 and jess.3 both write or read key 2, and neither is among the other's deps
+seed 290: visibility broken: tom.6 and depot.10 both write or read key 2, and neither is among the other's deps
+seed 291: visibility broken: jess.1 and depot.6 both write or read key 2, and neither is among the other's deps
+seed 292: visibility broken: ruth.1 and jess.2 both write or read key 2, and neither is among the other's deps
+seed 293: visibility broken: jess.4 and tom.5 both write or read key 2, and neither is among the other's deps
+seed 294: agreement broken: alan committed alan.7 as write key 1 = 78, deps {alan.1, depot.1, ruth.1, depot.2, jess.2, ruth.2, depot.3, ruth.3, alan.4, depot.5, jess.5, alan.6, tom.6, tom.9, tom.10}; depot as Nop, deps {}
+seed 295: visibility broken: jess.1 and alan.8 both write or read key 2, and neither is among the other's deps
+seed 296: visibility broken: alan.1 and tom.2 both write or read key 2, and neither is among the other's deps
+seed 297: visibility broken: jess.1 and ruth.1 both write or read key 1, and neither is among the other's deps
+seed 298: visibility broken: alan.1 and tom.1 both write or read key 1, and neither is among the other's deps
+seed 299: agreement broken: alan committed tom.8 as Nop, deps {}; jess as write key 1 = 78, deps {depot.1, ruth.1, depot.2, tom.2, jess.3, ruth.3, alan.4, depot.4, ruth.4, tom.4, jess.5, tom.5, jess.6, tom.6, tom.7, depot.8, jess.9, jess.10, jess.11, jess.12}
+seed 300: visibility broken: tom.1 and ruth.4 both write or read key 1, and neither is among the other's deps
+300 seeds, 690208 events: 2 passed, 298 broke a rule
+commands committed by their own leader: 19605 on the fast path, 0 on the slow path
+  agreement        18 (first: seed 6)
+  visibility       280 (first: seed 1)
+  same order       0
+  linearizability  0
+  liveness         0

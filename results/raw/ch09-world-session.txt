@@ -1,0 +1,94 @@
+# command: sh code/ch09-market-day/world-run.sh: up 5, install, status, rtt 10, five runs, down
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1, sydney australia-southeast1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+world-gcp: network quorate-lab
+world-gcp: firewall quorate-lab-peers: tcp and udp 4721-4735 and ping, between the lab's machines only
+world-gcp: firewall quorate-lab-ssh: ssh from this Mac's public address only
+world-gcp: 5 machines (e2-micro, Debian 12, 10 GB standard disk, label book=consensus)
+world-gcp: waiting for ssh
+world-gcp: waiting for chrony
+world-gcp: up: 5 machines in code/lab/world-hosts, ssh for user quorate with code/lab/out/world/id_ed25519
+world-gcp: end the session with: sh lab/world.sh down
+world: building quorate for x86_64-unknown-linux-musl (rust-lld, release, -j 2)
+london  | x86_64-unknown-linux-musl: quorate 0.9.0
+us-east | x86_64-unknown-linux-musl: quorate 0.9.0
+us-west | x86_64-unknown-linux-musl: quorate 0.9.0
+mumbai  | x86_64-unknown-linux-musl: quorate 0.9.0
+sydney  | x86_64-unknown-linux-musl: quorate 0.9.0
+london  | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.9.0
+us-east | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.9.0
+us-west | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.9.0
+mumbai  | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.9.0
+sydney  | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.9.0
+london  | started, pid 1859, log ~/quorate.log
+us-east | started, pid 1873, log ~/quorate.log
+us-west | started, pid 1887, log ~/quorate.log
+mumbai  | started, pid 1887, log ~/quorate.log
+sydney  | started, pid 1877, log ~/quorate.log
+london  | stopped process group 1859
+us-east | stopped process group 1873
+us-west | stopped process group 1887
+mumbai  | stopped process group 1887
+sydney  | stopped process group 1877
+london  | started, pid 1905, log ~/quorate.log
+us-east | started, pid 1924, log ~/quorate.log
+us-west | started, pid 1937, log ~/quorate.log
+mumbai  | started, pid 1936, log ~/quorate.log
+sydney  | started, pid 1923, log ~/quorate.log
+london  | stopped process group 1905
+us-east | stopped process group 1924
+us-west | stopped process group 1937
+mumbai  | stopped process group 1936
+sydney  | stopped process group 1923
+london  | started, pid 1957, log ~/quorate.log
+us-east | started, pid 1970, log ~/quorate.log
+us-west | started, pid 1988, log ~/quorate.log
+mumbai  | started, pid 1985, log ~/quorate.log
+sydney  | started, pid 1975, log ~/quorate.log
+london  | stopped process group 1957
+us-east | stopped process group 1970
+us-west | stopped process group 1988
+mumbai  | stopped process group 1985
+sydney  | stopped process group 1975
+london  | started, pid 2006, log ~/quorate.log
+us-east | started, pid 2020, log ~/quorate.log
+us-west | started, pid 2034, log ~/quorate.log
+mumbai  | started, pid 2034, log ~/quorate.log
+sydney  | started, pid 2024, log ~/quorate.log
+london  | stopped process group 2006
+us-east | stopped process group 2020
+us-west | stopped process group 2034
+mumbai  | stopped process group 2034
+sydney  | stopped process group 2024
+london  | started, pid 2057, log ~/quorate.log
+us-east | started, pid 2073, log ~/quorate.log
+us-west | started, pid 2088, log ~/quorate.log
+mumbai  | started, pid 2086, log ~/quorate.log
+sydney  | started, pid 2076, log ~/quorate.log
+london  | stopped process group 2057
+us-east | stopped process group 2073
+us-west | stopped process group 2088
+mumbai  | stopped process group 2086
+sydney  | stopped process group 2076
+world-gcp: deleting quorate-mumbai in asia-south1-b
+world-gcp: deleting quorate-sydney in australia-southeast1-b
+world-gcp: deleting quorate-london in europe-west2-b
+world-gcp: deleting quorate-us-east in us-east1-b
+world-gcp: deleting quorate-us-west in us-west1-b
+world-gcp: the machines ran 7.3 min (from the first create to the last delete): 5 x 7.3 min = 0.611 machine-hours
+world-gcp: deleting firewall rule quorate-lab-peers
+world-gcp: deleting firewall rule quorate-lab-ssh
+world-gcp: deleting subnet quorate-lab-us-west
+world-gcp: deleting subnet quorate-lab-us-east
+world-gcp: deleting subnet quorate-lab-sydney
+world-gcp: deleting subnet quorate-lab-london
+world-gcp: deleting subnet quorate-lab-mumbai
+world-gcp: deleting network quorate-lab
+world-gcp: what is left of the lab (instances labelled book=consensus, disks, firewall rules, subnets and networks named quorate-lab*):
+world-gcp: nothing
+# session: 9 min from up to the end of down (machines up about 7 min; 5 machines: 0.65 machine-hours)

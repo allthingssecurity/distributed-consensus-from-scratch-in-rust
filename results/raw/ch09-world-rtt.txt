@@ -1,0 +1,40 @@
+# command: sh lab/world.sh rtt 10  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1, sydney australia-southeast1
+# measured: on Google Cloud machines; a reader's round trips will differ
+rtt: 10 pings each way between every pair (ICMP, 0.2 s apart), round trip in ms
+from     to        sent  lost     min  median     avg     max
+london   us-east     10     0    97.0    97.2    97.5    99.6
+london   us-west     10     0   155.0   155.0   155.4   157.0
+london   mumbai      10     0   376.0   377.0   376.8   377.0
+london   sydney      10     0   301.0   301.0   301.5   304.0
+us-east  london      10     0    96.9    97.3    97.4    99.5
+us-east  us-west     10     0    64.8    64.8    64.8    64.9
+us-east  mumbai      10     0   289.0   289.0   289.3   290.0
+us-east  sydney      10     0   251.0   251.0   251.0   251.0
+us-west  london      10     0   155.0   155.0   155.5   158.0
+us-west  us-east     10     0    64.8    64.9    65.0    65.9
+us-west  mumbai      10     0   235.0   235.0   235.0   235.0
+us-west  sydney      10     0   136.0   136.0   136.2   137.0
+mumbai   london      10     0   376.0   377.0   377.6   384.0
+mumbai   us-east     10     0   289.0   289.0   289.4   290.0
+mumbai   us-west     10     0   235.0   235.0   235.1   236.0
+mumbai   sydney      10     0   150.0   150.0   150.3   153.0
+sydney   london      10     0   301.0   302.0   302.5   309.0
+sydney   us-east     10     0   251.0   251.0   251.3   254.0
+sydney   us-west     10     0   136.0   136.0   136.5   138.0
+sydney   mumbai      10     0   150.0   150.0   150.1   151.0
+
+median round trip, both directions together, ms
+           london  us-east  us-west   mumbai   sydney
+london          -     97.2    155.0    377.0    301.5
+us-east      97.2        -     64.8    289.0    251.0
+us-west     155.0     64.8        -    235.0    136.0
+mumbai      377.0    289.0    235.0        -    150.0
+sydney      301.5    251.0    136.0    150.0        -
+
+rtt: the table for the simulator is in code/lab/out/world/rtt.tsv

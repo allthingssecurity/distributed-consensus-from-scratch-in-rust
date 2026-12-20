@@ -51,6 +51,9 @@ pub mod linearize;
 // chapter 8: the hunt, a seed-driven search for broken rules
 pub mod hunt;
 
+// chapter 9: market day, leaderless agreement (EPaxos* and Accord-style)
+pub mod leaderless;
+
 pub mod quiz;
 
 /// The version `quorate --version` prints: 0.N.0 at tag chNN.

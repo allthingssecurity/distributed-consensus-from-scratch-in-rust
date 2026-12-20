@@ -579,7 +579,9 @@ impl Raft {
         if !self.shops.votes(&self.me) {
             return vec![self.reset_election_timer().1];
         }
-        let waited = now.saturating_sub(self.heard_leader.unwrap_or(0));
+        // from the last leader heard, or from the start (or restart)
+        let waited =
+            now.saturating_sub(self.heard_leader.unwrap_or(self.since));
         if self.liveness.prevote {
             return self.pre_vote(waited);
         }

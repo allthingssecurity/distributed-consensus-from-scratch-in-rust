@@ -1,0 +1,390 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario market-recover (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario market-recover: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+EPaxos* as it is
+customers: tom writes key 0 = 10 at t=0.000, ruth writes key 0 = 20 at t=0.010, jess reads key 0 at t=1.000, alan at t=2.000; tom's messages to ruth, jess and depot are lost until t=0.100; tom crashes at t=0.050 and stays down; alan and ruth cannot reach each other until t=0.800
+t=0.000 tom      customer: write key 0 = 10
+t=0.000 tom      takes write key 0 = 10 as tom.1, deps {}
+t=0.000 tom      message 1 to alan: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.000 tom      message 2 to depot: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.000 sim      message 2 lost: tom cannot reach depot
+t=0.000 tom      message 3 to jess: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.000 sim      message 3 lost: tom cannot reach jess
+t=0.000 tom      message 4 to ruth: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.000 sim      message 4 lost: tom cannot reach ruth
+t=0.010 ruth     customer: write key 0 = 20
+t=0.010 ruth     takes write key 0 = 20 as ruth.1, deps {}
+t=0.010 ruth     message 5 to alan: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.010 sim      message 5 lost: ruth cannot reach alan
+t=0.010 ruth     message 6 to depot: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.010 ruth     message 7 to jess: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.010 ruth     message 8 to tom: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.050 sim      tom crashes
+t=0.060 alan     message 1 from tom: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.060 alan     message 9 to tom: PreAcceptOK tom.1, deps {}
+t=0.070 depot    message 6 from ruth: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.070 depot    message 10 to ruth: PreAcceptOK ruth.1, deps {}
+t=0.070 jess     message 7 from ruth: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.070 jess     message 11 to ruth: PreAcceptOK ruth.1, deps {}
+t=0.070 sim      message 8 dropped: tom is down
+t=0.120 sim      message 9 dropped: tom is down
+t=0.130 ruth     message 10 from depot: PreAcceptOK ruth.1, deps {}
+t=0.130 ruth     message 11 from jess: PreAcceptOK ruth.1, deps {}
+t=0.130 ruth     ruth.1: fast path, 3 of 5 agree on deps {}
+t=0.130 ruth     executes ruth.1: write key 0 = 20
+t=0.130 ruth     answers customer's request 1 after 120 ms
+t=0.130 ruth     to customer: written
+t=0.130 ruth     message 12 to alan: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.130 sim      message 12 lost: ruth cannot reach alan
+t=0.130 ruth     message 13 to depot: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.130 ruth     message 14 to jess: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.130 ruth     message 15 to tom: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.190 depot    message 13 from ruth: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.190 depot    executes ruth.1: write key 0 = 20
+t=0.190 jess     message 14 from ruth: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.190 jess     executes ruth.1: write key 0 = 20
+t=0.190 sim      message 15 dropped: tom is down
+t=0.500 alan     tom.1: not committed in time; recovers it at ballot 1
+t=0.500 alan     message 16 to depot: Recover tom.1 at ballot 1
+t=0.500 alan     message 17 to jess: Recover tom.1 at ballot 1
+t=0.500 alan     message 18 to ruth: Recover tom.1 at ballot 1
+t=0.500 sim      message 18 lost: alan cannot reach ruth
+t=0.500 alan     message 19 to tom: Recover tom.1 at ballot 1
+t=0.560 depot    message 16 from alan: Recover tom.1 at ballot 1
+t=0.560 depot    message 20 to alan: RecoverOK tom.1 at ballot 1: initial (nothing), deps {}
+t=0.560 jess     message 17 from alan: Recover tom.1 at ballot 1
+t=0.560 jess     message 21 to alan: RecoverOK tom.1 at ballot 1: initial (nothing), deps {}
+t=0.560 sim      message 19 dropped: tom is down
+t=0.620 alan     message 20 from depot: RecoverOK tom.1 at ballot 1: initial (nothing), deps {}
+t=0.620 alan     message 21 from jess: RecoverOK tom.1 at ballot 1: initial (nothing), deps {}
+t=0.620 alan     tom.1: 1 of 3 pre-accepted it unchanged, so it may have taken the fast path; validates deps {}
+t=0.620 alan     message 22 to depot: Validate tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.620 alan     message 23 to jess: Validate tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.680 depot    message 22 from alan: Validate tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.680 depot    message 24 to alan: ValidateOK tom.1 at ballot 1, against it {ruth.1 committed}
+t=0.680 jess     message 23 from alan: Validate tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.680 jess     message 25 to alan: ValidateOK tom.1 at ballot 1, against it {ruth.1 committed}
+t=0.740 alan     message 24 from depot: ValidateOK tom.1 at ballot 1, against it {ruth.1 committed}
+t=0.740 alan     message 25 from jess: ValidateOK tom.1 at ballot 1, against it {ruth.1 committed}
+t=0.740 alan     tom.1: ruth.1 is committed without it, so tom.1 took no fast path: Nop
+t=0.740 alan     message 26 to depot: Accept tom.1 at ballot 1 (Nop), deps {}
+t=0.740 alan     message 27 to jess: Accept tom.1 at ballot 1 (Nop), deps {}
+t=0.740 alan     message 28 to ruth: Accept tom.1 at ballot 1 (Nop), deps {}
+t=0.740 sim      message 28 lost: alan cannot reach ruth
+t=0.740 alan     message 29 to tom: Accept tom.1 at ballot 1 (Nop), deps {}
+t=0.800 depot    message 26 from alan: Accept tom.1 at ballot 1 (Nop), deps {}
+t=0.800 depot    message 30 to alan: AcceptOK tom.1 at ballot 1
+t=0.800 jess     message 27 from alan: Accept tom.1 at ballot 1 (Nop), deps {}
+t=0.800 jess     message 31 to alan: AcceptOK tom.1 at ballot 1
+t=0.800 sim      message 29 dropped: tom is down
+t=0.860 alan     message 30 from depot: AcceptOK tom.1 at ballot 1
+t=0.860 alan     message 31 from jess: AcceptOK tom.1 at ballot 1
+t=0.860 alan     message 32 to depot: Commit tom.1 (Nop), deps {}
+t=0.860 alan     message 33 to jess: Commit tom.1 (Nop), deps {}
+t=0.860 alan     message 34 to ruth: Commit tom.1 (Nop), deps {}
+t=0.860 alan     message 35 to tom: Commit tom.1 (Nop), deps {}
+t=0.920 depot    message 32 from alan: Commit tom.1 (Nop), deps {}
+t=0.920 jess     message 33 from alan: Commit tom.1 (Nop), deps {}
+t=0.920 ruth     message 34 from alan: Commit tom.1 (Nop), deps {}
+t=0.920 sim      message 35 dropped: tom is down
+t=1.000 jess     customer: read key 0
+t=1.000 jess     takes read key 0 as jess.1, deps {ruth.1, tom.1}
+t=1.000 jess     message 36 to alan: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.000 jess     message 37 to depot: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.000 jess     message 38 to ruth: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.000 jess     message 39 to tom: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.060 alan     message 36 from jess: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.060 alan     message 40 to jess: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.060 depot    message 37 from jess: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.060 depot    message 41 to jess: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.060 ruth     message 38 from jess: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.060 ruth     message 42 to jess: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.060 sim      message 39 dropped: tom is down
+t=1.120 jess     message 40 from alan: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.120 jess     message 41 from depot: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.120 jess     jess.1: fast path, 3 of 5 agree on deps {ruth.1, tom.1}
+t=1.120 jess     executes jess.1: read key 0
+t=1.120 jess     answers customer's request 1 after 120 ms
+t=1.120 jess     to customer: it is 20
+t=1.120 jess     message 43 to alan: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.120 jess     message 44 to depot: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.120 jess     message 45 to ruth: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.120 jess     message 46 to tom: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.120 jess     message 42 from ruth: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.180 alan     message 43 from jess: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.180 depot    message 44 from jess: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.180 depot    executes jess.1: read key 0
+t=1.180 ruth     message 45 from jess: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.180 ruth     executes jess.1: read key 0
+t=1.180 sim      message 46 dropped: tom is down
+t=1.650 alan     ruth.1: not committed in time; recovers it at ballot 1
+t=1.650 alan     message 47 to depot: Recover ruth.1 at ballot 1
+t=1.650 alan     message 48 to jess: Recover ruth.1 at ballot 1
+t=1.650 alan     message 49 to ruth: Recover ruth.1 at ballot 1
+t=1.650 alan     message 50 to tom: Recover ruth.1 at ballot 1
+t=1.710 depot    message 47 from alan: Recover ruth.1 at ballot 1
+t=1.710 depot    message 51 to alan: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.710 jess     message 48 from alan: Recover ruth.1 at ballot 1
+t=1.710 jess     message 52 to alan: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.710 ruth     message 49 from alan: Recover ruth.1 at ballot 1
+t=1.710 ruth     message 53 to alan: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.710 sim      message 50 dropped: tom is down
+t=1.770 alan     message 51 from depot: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.770 alan     message 52 from jess: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.770 alan     ruth.1: a shop has it committed
+t=1.770 alan     executes ruth.1: write key 0 = 20
+t=1.770 alan     executes jess.1: read key 0
+t=1.770 alan     message 54 to depot: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.770 alan     message 55 to jess: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.770 alan     message 56 to ruth: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.770 alan     message 57 to tom: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.770 alan     message 53 from ruth: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.830 depot    message 54 from alan: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.830 jess     message 55 from alan: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.830 ruth     message 56 from alan: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.830 sim      message 57 dropped: tom is down
+t=2.000 alan     customer: read key 0
+t=2.000 alan     takes read key 0 as alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.000 alan     message 58 to depot: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.000 alan     message 59 to jess: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.000 alan     message 60 to ruth: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.000 alan     message 61 to tom: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.060 depot    message 58 from alan: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.060 depot    message 62 to alan: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.060 jess     message 59 from alan: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.060 jess     message 63 to alan: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.060 ruth     message 60 from alan: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.060 ruth     message 64 to alan: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.060 sim      message 61 dropped: tom is down
+t=2.120 alan     message 62 from depot: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 63 from jess: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     alan.1: fast path, 3 of 5 agree on deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     executes alan.1: read key 0
+t=2.120 alan     answers customer's request 1 after 120 ms
+t=2.120 alan     to customer: it is 20
+t=2.120 alan     message 65 to depot: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 66 to jess: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 67 to ruth: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 68 to tom: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 64 from ruth: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.180 depot    message 65 from alan: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.180 depot    executes alan.1: read key 0
+t=2.180 jess     message 66 from alan: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.180 jess     executes alan.1: read key 0
+t=2.180 ruth     message 67 from alan: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.180 ruth     executes alan.1: read key 0
+t=2.180 sim      message 68 dropped: tom is down
+at the end (t=3.000):
+  alan     4 committed, 3 executed; store key 0 = 20
+  depot    4 committed, 3 executed; store key 0 = 20
+  jess     4 committed, 3 executed; store key 0 = 20
+  ruth     4 committed, 3 executed; store key 0 = 20
+  tom      0 committed, 0 executed; store empty
+each shop's order of execution:
+  ruth     ruth.1, jess.1, alan.1
+  tom      
+  alan     ruth.1, jess.1, alan.1
+  jess     ruth.1, jess.1, alan.1
+  depot    ruth.1, jess.1, alan.1
+the checker, on the customers' requests and answers:
+  history: 4 operations (1 never answered) on 1 key(s)
+  key 0: linearizable: 4 operations, 4 steps
+  verdict: linearizable
+scenario market-recover: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+the same, but every ValidateOK sent says nothing stands against (the hunt's planted bug no-validation)
+customers: tom writes key 0 = 10 at t=0.000, ruth writes key 0 = 20 at t=0.010, jess reads key 0 at t=1.000, alan at t=2.000; tom's messages to ruth, jess and depot are lost until t=0.100; tom crashes at t=0.050 and stays down; alan and ruth cannot reach each other until t=0.800
+t=0.000 tom      customer: write key 0 = 10
+t=0.000 tom      takes write key 0 = 10 as tom.1, deps {}
+t=0.000 tom      message 1 to alan: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.000 tom      message 2 to depot: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.000 sim      message 2 lost: tom cannot reach depot
+t=0.000 tom      message 3 to jess: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.000 sim      message 3 lost: tom cannot reach jess
+t=0.000 tom      message 4 to ruth: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.000 sim      message 4 lost: tom cannot reach ruth
+t=0.010 ruth     customer: write key 0 = 20
+t=0.010 ruth     takes write key 0 = 20 as ruth.1, deps {}
+t=0.010 ruth     message 5 to alan: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.010 sim      message 5 lost: ruth cannot reach alan
+t=0.010 ruth     message 6 to depot: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.010 ruth     message 7 to jess: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.010 ruth     message 8 to tom: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.050 sim      tom crashes
+t=0.060 alan     message 1 from tom: PreAccept tom.1 (write key 0 = 10), deps {}
+t=0.060 alan     message 9 to tom: PreAcceptOK tom.1, deps {}
+t=0.070 depot    message 6 from ruth: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.070 depot    message 10 to ruth: PreAcceptOK ruth.1, deps {}
+t=0.070 jess     message 7 from ruth: PreAccept ruth.1 (write key 0 = 20), deps {}
+t=0.070 jess     message 11 to ruth: PreAcceptOK ruth.1, deps {}
+t=0.070 sim      message 8 dropped: tom is down
+t=0.120 sim      message 9 dropped: tom is down
+t=0.130 ruth     message 10 from depot: PreAcceptOK ruth.1, deps {}
+t=0.130 ruth     message 11 from jess: PreAcceptOK ruth.1, deps {}
+t=0.130 ruth     ruth.1: fast path, 3 of 5 agree on deps {}
+t=0.130 ruth     executes ruth.1: write key 0 = 20
+t=0.130 ruth     answers customer's request 1 after 120 ms
+t=0.130 ruth     to customer: written
+t=0.130 ruth     message 12 to alan: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.130 sim      message 12 lost: ruth cannot reach alan
+t=0.130 ruth     message 13 to depot: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.130 ruth     message 14 to jess: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.130 ruth     message 15 to tom: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.190 depot    message 13 from ruth: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.190 depot    executes ruth.1: write key 0 = 20
+t=0.190 jess     message 14 from ruth: Commit ruth.1 (write key 0 = 20), deps {}
+t=0.190 jess     executes ruth.1: write key 0 = 20
+t=0.190 sim      message 15 dropped: tom is down
+t=0.500 alan     tom.1: not committed in time; recovers it at ballot 1
+t=0.500 alan     message 16 to depot: Recover tom.1 at ballot 1
+t=0.500 alan     message 17 to jess: Recover tom.1 at ballot 1
+t=0.500 alan     message 18 to ruth: Recover tom.1 at ballot 1
+t=0.500 sim      message 18 lost: alan cannot reach ruth
+t=0.500 alan     message 19 to tom: Recover tom.1 at ballot 1
+t=0.560 depot    message 16 from alan: Recover tom.1 at ballot 1
+t=0.560 depot    message 20 to alan: RecoverOK tom.1 at ballot 1: initial (nothing), deps {}
+t=0.560 jess     message 17 from alan: Recover tom.1 at ballot 1
+t=0.560 jess     message 21 to alan: RecoverOK tom.1 at ballot 1: initial (nothing), deps {}
+t=0.560 sim      message 19 dropped: tom is down
+t=0.620 alan     message 20 from depot: RecoverOK tom.1 at ballot 1: initial (nothing), deps {}
+t=0.620 alan     message 21 from jess: RecoverOK tom.1 at ballot 1: initial (nothing), deps {}
+t=0.620 alan     tom.1: 1 of 3 pre-accepted it unchanged, so it may have taken the fast path; validates deps {}
+t=0.620 alan     message 22 to depot: Validate tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.620 alan     message 23 to jess: Validate tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.680 depot    message 22 from alan: Validate tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.680 depot    message 24 to alan: ValidateOK tom.1 at ballot 1, against it {}
+t=0.680 jess     message 23 from alan: Validate tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.680 jess     message 25 to alan: ValidateOK tom.1 at ballot 1, against it {}
+t=0.740 alan     message 24 from depot: ValidateOK tom.1 at ballot 1, against it {}
+t=0.740 alan     message 25 from jess: ValidateOK tom.1 at ballot 1, against it {}
+t=0.740 alan     tom.1: nothing stands against it; accepts it with deps {}
+t=0.740 alan     message 26 to depot: Accept tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.740 alan     message 27 to jess: Accept tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.740 alan     message 28 to ruth: Accept tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.740 sim      message 28 lost: alan cannot reach ruth
+t=0.740 alan     message 29 to tom: Accept tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.800 depot    message 26 from alan: Accept tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.800 depot    message 30 to alan: AcceptOK tom.1 at ballot 1
+t=0.800 jess     message 27 from alan: Accept tom.1 at ballot 1 (write key 0 = 10), deps {}
+t=0.800 jess     message 31 to alan: AcceptOK tom.1 at ballot 1
+t=0.800 sim      message 29 dropped: tom is down
+t=0.860 alan     message 30 from depot: AcceptOK tom.1 at ballot 1
+t=0.860 alan     message 31 from jess: AcceptOK tom.1 at ballot 1
+t=0.860 alan     executes tom.1: write key 0 = 10
+t=0.860 alan     message 32 to depot: Commit tom.1 (write key 0 = 10), deps {}
+t=0.860 alan     message 33 to jess: Commit tom.1 (write key 0 = 10), deps {}
+t=0.860 alan     message 34 to ruth: Commit tom.1 (write key 0 = 10), deps {}
+t=0.860 alan     message 35 to tom: Commit tom.1 (write key 0 = 10), deps {}
+t=0.920 depot    message 32 from alan: Commit tom.1 (write key 0 = 10), deps {}
+t=0.920 depot    executes tom.1: write key 0 = 10
+t=0.920 jess     message 33 from alan: Commit tom.1 (write key 0 = 10), deps {}
+t=0.920 jess     executes tom.1: write key 0 = 10
+t=0.920 ruth     message 34 from alan: Commit tom.1 (write key 0 = 10), deps {}
+t=0.920 ruth     executes tom.1: write key 0 = 10
+t=0.920 sim      message 35 dropped: tom is down
+t=1.000 jess     customer: read key 0
+t=1.000 jess     takes read key 0 as jess.1, deps {ruth.1, tom.1}
+t=1.000 jess     message 36 to alan: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.000 jess     message 37 to depot: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.000 jess     message 38 to ruth: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.000 jess     message 39 to tom: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.060 alan     message 36 from jess: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.060 alan     message 40 to jess: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.060 depot    message 37 from jess: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.060 depot    message 41 to jess: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.060 ruth     message 38 from jess: PreAccept jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.060 ruth     message 42 to jess: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.060 sim      message 39 dropped: tom is down
+t=1.120 jess     message 40 from alan: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.120 jess     message 41 from depot: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.120 jess     jess.1: fast path, 3 of 5 agree on deps {ruth.1, tom.1}
+t=1.120 jess     executes jess.1: read key 0
+t=1.120 jess     answers customer's request 1 after 120 ms
+t=1.120 jess     to customer: it is 10
+t=1.120 jess     message 43 to alan: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.120 jess     message 44 to depot: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.120 jess     message 45 to ruth: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.120 jess     message 46 to tom: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.120 jess     message 42 from ruth: PreAcceptOK jess.1, deps {ruth.1, tom.1}
+t=1.180 alan     message 43 from jess: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.180 depot    message 44 from jess: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.180 depot    executes jess.1: read key 0
+t=1.180 ruth     message 45 from jess: Commit jess.1 (read key 0), deps {ruth.1, tom.1}
+t=1.180 ruth     executes jess.1: read key 0
+t=1.180 sim      message 46 dropped: tom is down
+t=1.650 alan     ruth.1: not committed in time; recovers it at ballot 1
+t=1.650 alan     message 47 to depot: Recover ruth.1 at ballot 1
+t=1.650 alan     message 48 to jess: Recover ruth.1 at ballot 1
+t=1.650 alan     message 49 to ruth: Recover ruth.1 at ballot 1
+t=1.650 alan     message 50 to tom: Recover ruth.1 at ballot 1
+t=1.710 depot    message 47 from alan: Recover ruth.1 at ballot 1
+t=1.710 depot    message 51 to alan: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.710 jess     message 48 from alan: Recover ruth.1 at ballot 1
+t=1.710 jess     message 52 to alan: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.710 ruth     message 49 from alan: Recover ruth.1 at ballot 1
+t=1.710 ruth     message 53 to alan: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.710 sim      message 50 dropped: tom is down
+t=1.770 alan     message 51 from depot: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.770 alan     message 52 from jess: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.770 alan     ruth.1: a shop has it committed
+t=1.770 alan     executes ruth.1: write key 0 = 20
+t=1.770 alan     executes jess.1: read key 0
+t=1.770 alan     message 54 to depot: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.770 alan     message 55 to jess: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.770 alan     message 56 to ruth: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.770 alan     message 57 to tom: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.770 alan     message 53 from ruth: RecoverOK ruth.1 at ballot 1: committed (write key 0 = 20), deps {}, accepted at ballot 0
+t=1.830 depot    message 54 from alan: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.830 jess     message 55 from alan: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.830 ruth     message 56 from alan: Commit ruth.1 (write key 0 = 20), deps {}
+t=1.830 sim      message 57 dropped: tom is down
+t=2.000 alan     customer: read key 0
+t=2.000 alan     takes read key 0 as alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.000 alan     message 58 to depot: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.000 alan     message 59 to jess: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.000 alan     message 60 to ruth: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.000 alan     message 61 to tom: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.060 depot    message 58 from alan: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.060 depot    message 62 to alan: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.060 jess     message 59 from alan: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.060 jess     message 63 to alan: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.060 ruth     message 60 from alan: PreAccept alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.060 ruth     message 64 to alan: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.060 sim      message 61 dropped: tom is down
+t=2.120 alan     message 62 from depot: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 63 from jess: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     alan.1: fast path, 3 of 5 agree on deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     executes alan.1: read key 0
+t=2.120 alan     answers customer's request 1 after 120 ms
+t=2.120 alan     to customer: it is 20
+t=2.120 alan     message 65 to depot: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 66 to jess: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 67 to ruth: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 68 to tom: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.120 alan     message 64 from ruth: PreAcceptOK alan.1, deps {jess.1, ruth.1, tom.1}
+t=2.180 depot    message 65 from alan: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.180 depot    executes alan.1: read key 0
+t=2.180 jess     message 66 from alan: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.180 jess     executes alan.1: read key 0
+t=2.180 ruth     message 67 from alan: Commit alan.1 (read key 0), deps {jess.1, ruth.1, tom.1}
+t=2.180 ruth     executes alan.1: read key 0
+t=2.180 sim      message 68 dropped: tom is down
+at the end (t=3.000):
+  alan     4 committed, 4 executed; store key 0 = 20
+  depot    4 committed, 4 executed; store key 0 = 10
+  jess     4 committed, 4 executed; store key 0 = 10
+  ruth     4 committed, 4 executed; store key 0 = 10
+  tom      0 committed, 0 executed; store empty
+each shop's order of execution:
+  ruth     ruth.1, tom.1, jess.1, alan.1
+  tom      
+  alan     tom.1, ruth.1, jess.1, alan.1
+  jess     ruth.1, tom.1, jess.1, alan.1
+  depot    ruth.1, tom.1, jess.1, alan.1
+the checker, on the customers' requests and answers:
+  history: 4 operations (1 never answered) on 1 key(s)
+  key 0: not linearizable: 4 operations, 8 steps; the longest order places 3, then nothing explains request 1 at alan (t=2.000): read key 0, told 20 (t=2.120)
+  verdict: not linearizable (1 of 1 keys)
