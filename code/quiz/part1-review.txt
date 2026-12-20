@@ -1,0 +1,42 @@
+# Before Part 1: a short warm-up (part1-opener.md). Only what the reader
+# brings to the book: counting, more than half, a late text, numbered slips.
+
+id: p1-1
+ask: Ruth's shop opens with 12 sacks of flour. It sells 5, a pallet brings
+  10 more, and it sells 8. How many sacks are on the shelf now?
+hint: Take each step in order: sales take away, the pallet adds.
+hint: 12 − 5 = 7; 7 + 10 = 17; then take away 8.
+answer: 9 sacks: 12 − 5 = 7, 7 + 10 = 17, 17 − 8 = 9.
+accept: number 9
+skill: I can keep a running stock count through sales and a delivery.
+
+id: p1-2
+ask: Seven shops vote on a new opening time, and the change needs more
+  than half of them. What is the smallest number of shops that can carry
+  it?
+hint: Half of 7 is 3.5.
+hint: More than half is the next whole number above 3.5.
+answer: 4 shops: half of 7 is 3.5, and the next whole number above it is
+  4. Three shops are not enough.
+accept: number 4
+skill: I can work out "more than half" of a small number.
+
+id: p1-3
+ask: Tom's count of sacks is 10. Ruth texts "sold 1" and, five minutes
+  later, "sold 2". Tom's phone gets the second text first. If Tom takes
+  each number off his count as its text arrives, what does his count say
+  once both have come?
+hint: Taking away 2 then 1 ends in the same place as taking away 1 then 2.
+answer: 7 sacks: 10 − 2 = 8, then 8 − 1 = 7. The order of the two texts
+  does not change the end, only what the count said in between (8, not 9).
+accept: number 7
+skill: I can say when the order of two updates changes the result and when it does not.
+
+id: p1-4
+ask: Alan numbers every slip from 1. On his desk are slips 1, 2, 4 and 5.
+  In one line: what does the numbering tell him?
+hint: Which number is not on the desk?
+answer: Slip 3 is missing: it was lost or has not come yet, and without
+  the numbers he could not tell anything was missing.
+accept: words 3 is missing|slip 3|number 3|three is missing|missing 3|missing three|3 missing|3 lost|3 has not|3 hasn't
+skill: I can use numbered slips to see that one is missing.

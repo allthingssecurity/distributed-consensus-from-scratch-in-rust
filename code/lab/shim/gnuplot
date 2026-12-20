@@ -1,0 +1,9 @@
+#!/bin/sh
+# A no-op stand-in for gnuplot. Maelstrom draws its latency and rate graphs
+# with gnuplot; on a Mac without gnuplot that step fails and every verdict
+# becomes ":valid? :unknown" (exit 2), even when every operation was right.
+# This reads the plot script, draws nothing and succeeds, so the verdict is
+# Maelstrom's own. Only the two graph images are missing from a run's
+# store/ folder. env.sh puts this folder first on PATH for the lab scripts.
+cat >/dev/null
+exit 0

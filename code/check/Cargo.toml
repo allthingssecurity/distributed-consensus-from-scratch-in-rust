@@ -1,0 +1,18 @@
+# check: the book's second calculator. A separate Cargo workspace, not a
+# member of code/Cargo.toml's, and it never imports quorate: every number a
+# chapter works by hand is computed here again, apart from quorate, so a bug
+# in quorate cannot both make a number and confirm it. std only, like
+# quorate: no crate, so it builds offline. Build once with
+# `cargo build --release --locked` in code/check.
+[workspace]
+
+[package]
+name = "check"
+version = "0.1.0"
+description = "The by-hand calculator for the book \"Distributed Consensus from Scratch in Rust\""
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[dependencies]

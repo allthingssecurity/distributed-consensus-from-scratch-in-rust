@@ -1,0 +1,21 @@
+# command: sh code/lab/fetch.sh (in the top folder of a fresh clone, empty code/lab/cache; took 5 min 35 s, most of it downloading)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+fetch: downloading maelstrom.tar.bz2 (67 MB)
+fetch: maelstrom.tar.bz2: SHA-256 ok
+fetch: downloading tla2tools.jar (4 MB)
+fetch: tla2tools.jar: SHA-256 ok
+fetch: downloading OpenJDK25U-jre_aarch64_mac_hotspot_25.0.5.1_2.tar.gz (56 MB)
+fetch: OpenJDK25U-jre_aarch64_mac_hotspot_25.0.5.1_2.tar.gz: SHA-256 ok
+fetch: downloading etcd-v3.7.5-darwin-arm64.zip (22 MB)
+fetch: etcd-v3.7.5-darwin-arm64.zip: SHA-256 ok
+fetch: unpacked into code/lab/bin:
+  OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)
+  Maelstrom 0.2.4 (75 MB jar)
+  TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+  etcd Version: 3.7.5
+fetch: done; 146M in code/lab/cache, 327M in code/lab/bin

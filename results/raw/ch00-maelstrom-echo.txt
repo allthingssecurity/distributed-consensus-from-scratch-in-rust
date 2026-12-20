@@ -1,0 +1,40 @@
+# command: sh lab/maelstrom.sh test -w echo --bin ../target/release/quorate-echo --node-count 1 --time-limit 10 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# shown: Maelstrom's standard output from its results map to the end; exit status 0
+INFO [2026-12-20 03:59:30,543] jepsen test runner - jepsen.core {:perf {:latency-graph {:valid? true},
+        :rate-graph {:valid? true},
+        :valid? true},
+ :timeline {:valid? true},
+ :exceptions {:valid? true},
+ :stats {:valid? true,
+         :count 25,
+         :ok-count 25,
+         :fail-count 0,
+         :info-count 0,
+         :by-f {:echo {:valid? true,
+                       :count 25,
+                       :ok-count 25,
+                       :fail-count 0,
+                       :info-count 0}}},
+ :availability {:valid? true, :ok-fraction 1.0},
+ :net {:all {:send-count 52,
+             :recv-count 52,
+             :msg-count 52,
+             :msgs-per-op 2.08},
+       :clients {:send-count 52, :recv-count 52, :msg-count 52},
+       :servers {:send-count 0,
+                 :recv-count 0,
+                 :msg-count 0,
+                 :msgs-per-op 0.0},
+       :valid? true},
+ :workload {:valid? true, :errors ()},
+ :valid? true}
+
+
+Everything looks good! ヽ(‘ー`)ノ

@@ -1,0 +1,49 @@
+# A sample bank: it shows every kind of question the tutor knows.
+# Try it: cargo run -q --release -- quiz ch00-sample   (in code/)
+# Its numbers come from `check byhand ch00` (the four shops' small
+# numbers); a chapter's own bank quotes the chapter's own results files and
+# `check byhand chNN`.
+
+id: ch00-1
+ask: Five village shops keep copies of one stock ledger. A change counts
+  once a majority of the shops have written it down. How many shops is a
+  majority of five?
+hint: A majority is more than half.
+hint: Half of 5 is 2.5, so more than half is the next whole number up.
+answer: 3 shops: 5 / 2 rounded down is 2, plus 1 is 3 (check byhand
+  ch00, §0.1).
+accept: number 3
+from: check byhand ch00
+skill: I can work out a majority of a small number of shops.
+
+id: ch00-2
+ask: Ruth asks two of the three shops for the stock count, and the last
+  sale was written at two of the three shops. In one line: why is the
+  latest sale always in the answers she gets?
+hint: Count the shops: 2 asked, 2 written, 3 in all.
+answer: Two groups of 2 out of 3 always overlap: at least one shop is in
+  both, so one of her answers has the sale (R + W = 4 > N = 3).
+accept: words overlap|in common|in both|share a shop|shares a shop|same shop|at least one shop
+skill: I can say why two majorities of the same shops always share one.
+
+id: ch00-3
+ask: Five shops share the ledger, and a flood cuts two of them off. Can the
+  other three still add a line?
+  (a) yes, three is a majority of five
+  (b) no, every shop must answer
+  (c) only if Ruth's shop is among them
+hint: How many shops make a majority of five?
+answer: (a): three of five is a majority, so the three can go on; the two
+  cut off catch up when the water goes down.
+accept: choice a
+
+id: ch00-4
+ask: One shopkeeper may tell different shops different stock counts. How
+  many shops must share the ledger so that the ones that keep to the rules always
+  outvote one liar?
+hint: The rule is n = 3f + 1, where f is the number of liars.
+hint: Here f = 1.
+answer: 4 shops: 3 × 1 + 1 (check byhand ch00, §0.3). A count, the same
+  for everyone; a time never appears in a bank.
+accept: number 4
+from: check byhand ch00

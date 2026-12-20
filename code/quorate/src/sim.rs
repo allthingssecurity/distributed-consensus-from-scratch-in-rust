@@ -1,0 +1,486 @@
+//! The seeded simulator: many nodes, one pretend clock, one event queue.
+//!
+//! The simulator is a driver: it hands each node its inputs and carries out
+//! its effects. Nothing in it waits for real time. The event queue holds
+//! every event still to happen, in time order; the simulator takes the
+//! earliest, moves its clock to that event's time, hands it to its node,
+//! and queues whatever the node's effects make happen next. Every choice
+//! the network makes (lose a message, copy it, how long it takes) and every
+//! crash it plants comes from the seed, so a run replays exactly.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+
+use crate::node::{Effect, Input, Millis, Node, NodeId};
+use crate::rng::Stream;
+
+/// The faults the simulator makes, as rates. Each message draws its own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Faults {
+    /// percent of messages lost on the way
+    pub lose: u64,
+    /// percent of messages that arrive twice
+    pub duplicate: u64,
+    /// each copy takes from `delay.0` to `delay.1` milliseconds
+    pub delay: (Millis, Millis),
+    /// percent chance that a node crashes during the run ...
+    pub crash: u64,
+    /// ... at a time from 0 to `crash_within` milliseconds
+    pub crash_within: Millis,
+}
+
+impl Faults {
+    /// A network that loses nothing and takes `delay` every time.
+    pub fn none(delay: Millis) -> Faults {
+        Faults {
+            lose: 0,
+            duplicate: 0,
+            delay: (delay, delay),
+            crash: 0,
+            crash_within: 0,
+        }
+    }
+}
+
+impl fmt::Display for Faults {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(
+            f,
+            "lose {}%, duplicate {}%, delay {}..{} ms, crash {}%",
+            self.lose, self.duplicate, self.delay.0, self.delay.1, self.crash
+        )?;
+        if self.crash > 0 {
+            write!(f, " within {} ms", self.crash_within)?;
+        }
+        Ok(())
+    }
+}
+
+/// Two groups that cannot reach each other: every message sent from a
+/// node in `side` to one outside it, or back, from `from` until just
+/// before `until` (milliseconds), is lost.
+#[derive(Clone, Debug)]
+pub struct Cut {
+    pub side: Vec<NodeId>,
+    pub from: Millis,
+    pub until: Millis,
+}
+
+/// Something that will happen to one node.
+#[derive(Clone, Debug)]
+enum Event<M> {
+    Start,
+    /// a message arrives: `number` is the simulator's count of messages
+    /// sent, or None for a message from a customer, which has no network
+    /// to cross
+    Arrive {
+        number: Option<u64>,
+        from: NodeId,
+        msg: M,
+    },
+    Timer(u64),
+    Crash,
+}
+
+/// The event queue: (time, order queued) -> (node, event). A BTreeMap
+/// keeps its keys sorted, so the first entry is the earliest event, and
+/// two events at one time keep the order they were queued in.
+type Queue<M> = BTreeMap<(Millis, u64), (NodeId, Event<M>)>;
+
+/// The simulator, running nodes of one kind, `N`.
+pub struct Sim<N: Node> {
+    /// the pretend clock, in milliseconds
+    pub now: Millis,
+    /// every line printed so far
+    pub trace: Vec<String>,
+    seed: String,
+    faults: Faults,
+    nodes: BTreeMap<NodeId, N>,
+    queue: Queue<N::Msg>,
+    queued: u64,
+    sent: u64,
+    cuts: Vec<Cut>,
+    crashed: BTreeSet<NodeId>,
+    lose: Stream,
+    copy: Stream,
+    delay: Stream,
+    crash: Stream,
+}
+
+/// t=1.204: milliseconds as seconds, three decimals.
+pub fn secs(ms: Millis) -> String {
+    format!("{}.{:03}", ms / 1000, ms % 1000)
+}
+
+impl<N: Node> Sim<N> {
+    pub fn new(seed: &str, faults: Faults) -> Sim<N> {
+        Sim {
+            now: 0,
+            trace: Vec::new(),
+            seed: seed.to_string(),
+            faults,
+            nodes: BTreeMap::new(),
+            queue: BTreeMap::new(),
+            queued: 0,
+            sent: 0,
+            cuts: Vec::new(),
+            crashed: BTreeSet::new(),
+            lose: Stream::new(seed, "lose"),
+            copy: Stream::new(seed, "duplicate"),
+            delay: Stream::new(seed, "delay"),
+            crash: Stream::new(seed, "crash"),
+        }
+    }
+
+    /// The seed word and the fault rates, for a run's first line.
+    pub fn describe(&self) -> String {
+        format!("seed {}; faults: {}", self.seed, self.faults)
+    }
+
+    /// Add a node. It starts at time 0; the seed says if it crashes.
+    pub fn add(&mut self, name: &str, node: N) {
+        self.nodes.insert(name.to_string(), node);
+        self.push(0, name, Event::Start);
+        // both draws for every node, whatever the first says
+        let crashes = self.crash.chance(self.faults.crash);
+        let at = self.crash.between(0, self.faults.crash_within);
+        if crashes {
+            self.push(at, name, Event::Crash);
+        }
+    }
+
+    /// A customer at `node`'s till at time `at`, saying `msg`.
+    pub fn customer(&mut self, at: Millis, node: &str, msg: N::Msg) {
+        let from = "customer".to_string();
+        let event = Event::Arrive {
+            number: None,
+            from,
+            msg,
+        };
+        self.push(at, node, event);
+    }
+
+    /// Cut the network in two for a while.
+    pub fn cut(&mut self, cut: Cut) {
+        self.cuts.push(cut);
+    }
+
+    /// Crash `node` at time `at`: from then on it takes no input.
+    pub fn crash_at(&mut self, at: Millis, node: &str) {
+        self.push(at, node, Event::Crash);
+    }
+
+    pub fn node(&self, name: &str) -> Option<&N> {
+        self.nodes.get(name)
+    }
+
+    pub fn nodes(&self) -> impl Iterator<Item = (&NodeId, &N)> {
+        self.nodes.iter()
+    }
+
+    fn push(&mut self, at: Millis, node: &str, event: Event<N::Msg>) {
+        self.queued += 1;
+        self.queue
+            .insert((at, self.queued), (node.to_string(), event));
+    }
+
+    fn log(&mut self, who: &str, what: String) {
+        let line = format!("t={} {who:<8} {what}", secs(self.now));
+        self.trace.push(line);
+    }
+
+    /// Take events, earliest first, until the queue is empty or the next
+    /// one is later than `until` milliseconds.
+    pub fn run(&mut self, until: Millis) {
+        while let Some(entry) = self.queue.first_entry() {
+            if entry.key().0 > until {
+                break;
+            }
+            let ((at, _), (node, event)) = entry.remove_entry();
+            self.now = at;
+            self.step(node, event);
+        }
+    }
+
+    /// One event: turn it into the node's input, hand it over, and carry
+    /// out the effects the node gives back.
+    fn step(&mut self, node: NodeId, event: Event<N::Msg>) {
+        if self.crashed.contains(&node) {
+            if let Event::Arrive { number, .. } = event {
+                let what = match number {
+                    Some(n) => format!("message {n}"),
+                    None => "the customer".to_string(),
+                };
+                self.log("sim", format!("{what} dropped: {node} is down"));
+            }
+            return;
+        }
+        let input = match event {
+            Event::Start => Input::Start,
+            Event::Arrive { number, from, msg } => {
+                let what = match number {
+                    Some(n) => format!("message {n} from {from}: {msg}"),
+                    None => format!("{from}: {msg}"),
+                };
+                self.log(&node, what);
+                Input::Message { from, msg }
+            }
+            Event::Timer(id) => {
+                self.log(&node, format!("timer {id} fires"));
+                Input::Timer(id)
+            }
+            Event::Crash => {
+                self.crashed.insert(node.clone());
+                self.log("sim", format!("{node} crashes"));
+                return;
+            }
+        };
+        let Some(n) = self.nodes.get_mut(&node) else {
+            return;
+        };
+        for effect in n.handle(self.now, input) {
+            self.apply(&node, effect);
+        }
+    }
+
+    fn apply(&mut self, node: &str, effect: Effect<N::Msg>) {
+        match effect {
+            Effect::Send { to, msg } if !self.nodes.contains_key(&to) => {
+                // a customer at the counter: no network to cross
+                self.log(node, format!("to {to}: {msg}"));
+            }
+            Effect::Send { to, msg } => self.send(node, &to, msg),
+            Effect::SetTimer { id, after } => {
+                let at = self.now + after;
+                self.log(node, format!("timer {id} set for t={}", secs(at)));
+                self.push(at, node, Event::Timer(id));
+            }
+            Effect::Note(text) => self.log(node, text),
+        }
+    }
+
+    /// The network: number the message, then let the seed say whether it
+    /// is lost, whether it is copied, and how long each copy takes.
+    fn send(&mut self, from: &str, to: &str, msg: N::Msg) {
+        self.sent += 1;
+        let n = self.sent;
+        // every draw for every message, so that one kind of fault never
+        // moves another kind's numbers
+        let lost = self.lose.chance(self.faults.lose);
+        let copied = self.copy.chance(self.faults.duplicate);
+        let (lo, hi) = self.faults.delay;
+        let first = self.delay.between(lo, hi);
+        let second = self.delay.between(lo, hi);
+        self.log(from, format!("message {n} to {to}: {msg}"));
+        if self.cut_between(from, to) {
+            let why = format!("message {n} lost: {from} and {to} are cut off");
+            self.log("sim", why);
+            return;
+        }
+        if lost {
+            self.log("sim", format!("message {n} lost"));
+            return;
+        }
+        let event = |m| Event::Arrive {
+            number: Some(n),
+            from: from.to_string(),
+            msg: m,
+        };
+        self.push(self.now + first, to, event(msg.clone()));
+        if copied {
+            self.log("sim", format!("message {n} duplicated"));
+            self.push(self.now + second, to, event(msg));
+        }
+    }
+
+    fn cut_between(&self, a: &str, b: &str) -> bool {
+        self.cuts.iter().any(|c| {
+            let inside = |x: &str| c.side.iter().any(|s| s == x);
+            inside(a) != inside(b) && c.from <= self.now && self.now < c.until
+        })
+    }
+
+    /// The last lines of a run: the time, then each node's status.
+    pub fn finish(&mut self) -> Vec<String> {
+        let mut out = vec![format!("at the end (t={}):", secs(self.now))];
+        for (name, node) in &self.nodes {
+            out.push(format!("  {name:<8} {}", node.status()));
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A node for the tests: on "ping" from anyone it answers "pong".
+    struct Echo {
+        pongs: u32,
+    }
+
+    impl Node for Echo {
+        type Msg = &'static str;
+        fn handle(
+            &mut self,
+            _: Millis,
+            input: Input<&'static str>,
+        ) -> Vec<Effect<&'static str>> {
+            match input {
+                Input::Message { from, msg: "ping" } => {
+                    vec![Effect::Send {
+                        to: from,
+                        msg: "pong",
+                    }]
+                }
+                Input::Message { msg: "pong", .. } => {
+                    self.pongs += 1;
+                    vec![]
+                }
+                _ => vec![],
+            }
+        }
+        fn status(&self) -> String {
+            format!("{} pongs", self.pongs)
+        }
+    }
+
+    /// 20 pings from a to b, at 10 ms apart, through a pinger node.
+    fn run(seed: &str, faults: Faults) -> Sim<Echo> {
+        let mut sim = Sim::new(seed, faults);
+        sim.add("a", Echo { pongs: 0 });
+        sim.add("b", Echo { pongs: 0 });
+        for i in 0..20 {
+            // b's customer says "ping": b pings a, and a answers b
+            sim.push(
+                i * 10,
+                "a",
+                Event::Arrive {
+                    number: None,
+                    from: "b".into(),
+                    msg: "ping",
+                },
+            );
+        }
+        sim.run(10_000);
+        sim
+    }
+
+    #[test]
+    fn no_faults_every_message_arrives_on_time() {
+        let sim = run("swaledale", Faults::none(60));
+        assert_eq!(sim.node("b").map(|n| n.pongs), Some(20));
+        // the last ping is at 190 ms; its pong takes 60 ms
+        assert_eq!(sim.now, 250);
+    }
+
+    #[test]
+    fn same_seed_same_trace() {
+        let faults = Faults {
+            lose: 20,
+            duplicate: 10,
+            delay: (20, 300),
+            crash: 0,
+            crash_within: 0,
+        };
+        let one = run("swaledale", faults.clone()).trace;
+        let two = run("swaledale", faults.clone()).trace;
+        assert_eq!(one, two);
+        assert_ne!(one, run("heather", faults).trace);
+    }
+
+    #[test]
+    fn losses_and_copies_show_in_the_trace() {
+        let faults = Faults {
+            lose: 30,
+            duplicate: 30,
+            delay: (20, 300),
+            crash: 0,
+            crash_within: 0,
+        };
+        let sim = run("swaledale", faults);
+        let count =
+            |w: &str| sim.trace.iter().filter(|l| l.contains(w)).count();
+        assert!(count(" lost") > 0);
+        assert!(count(" duplicated") > 0);
+        let pongs = sim.node("b").map(|n| n.pongs).unwrap_or(0);
+        assert_eq!(pongs as usize, 20 - count(" lost") + count(" duplicated"));
+    }
+
+    #[test]
+    fn delays_can_reorder() {
+        let faults = Faults {
+            delay: (20, 300),
+            ..Faults::none(0)
+        };
+        let sim = run("swaledale", faults);
+        let arrived: Vec<u64> = sim
+            .trace
+            .iter()
+            .filter(|l| l.contains(" from a: pong"))
+            .filter_map(|l| l.split("message ").nth(1)?.split(' ').next())
+            .filter_map(|n| n.parse().ok())
+            .collect();
+        let mut sorted = arrived.clone();
+        sorted.sort();
+        assert_eq!(arrived.len(), 20);
+        assert_ne!(arrived, sorted, "some message overtook an earlier one");
+    }
+
+    #[test]
+    fn a_cut_loses_messages_across_it() {
+        let mut sim = Sim::new("swaledale", Faults::none(60));
+        sim.add("a", Echo { pongs: 0 });
+        sim.add("b", Echo { pongs: 0 });
+        sim.cut(Cut {
+            side: vec!["a".into()],
+            from: 0,
+            until: 100,
+        });
+        for at in [0, 200] {
+            // b says "ping" to a at 0 ms (inside the cut) and 200 ms
+            let ping = Event::Arrive {
+                number: None,
+                from: "b".into(),
+                msg: "ping",
+            };
+            sim.push(at, "a", ping);
+        }
+        sim.run(1_000);
+        assert!(sim.trace.iter().any(|l| l.ends_with("are cut off")));
+        assert_eq!(sim.node("b").map(|n| n.pongs), Some(1));
+    }
+
+    #[test]
+    fn a_crashed_node_takes_nothing() {
+        let mut sim = Sim::new("swaledale", Faults::none(60));
+        sim.add("a", Echo { pongs: 0 });
+        sim.add("b", Echo { pongs: 0 });
+        sim.crash_at(0, "b");
+        sim.push(
+            10,
+            "a",
+            Event::Arrive {
+                number: None,
+                from: "b".into(),
+                msg: "ping",
+            },
+        );
+        sim.run(1_000);
+        assert!(sim.trace.iter().any(|l| l.ends_with("b is down")));
+        assert_eq!(sim.node("b").map(|n| n.pongs), Some(0));
+    }
+
+    #[test]
+    fn seeded_crashes_follow_the_rate() {
+        let faults = Faults {
+            crash: 100,
+            crash_within: 500,
+            ..Faults::none(60)
+        };
+        let sim = run("swaledale", faults);
+        assert_eq!(sim.crashed.len(), 2);
+        let none = run("swaledale", Faults::none(60));
+        assert!(none.crashed.is_empty());
+    }
+}

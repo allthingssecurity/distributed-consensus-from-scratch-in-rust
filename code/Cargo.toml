@@ -1,0 +1,24 @@
+# quorate ("having a quorum present"): the one crate the book "Distributed
+# Consensus from Scratch in Rust" builds, chapter by chapter. std only: no
+# crate from outside this workspace (OUTLINE.md, The program).
+# code/tools/quorate-check.sh fails if quorate uses any other package. The
+# by-hand calculator is in code/check, a workspace of its own.
+#   quorate  a library (the seeded simulator, clocks, gossip and CRDTs,
+#            Raft, reads and leases, leaderless and Byzantine agreement:
+#            each a sans-I/O node that the simulator, the Maelstrom adapter
+#            and the TCP driver all run) and the binary `quorate`, whose
+#            subcommands the chapters add one at a time. Each chapter's
+#            own scripts live in code/chNN-slug/.
+# Builds go to this checkout's own target/ folder (.cargo/config.toml).
+[workspace]
+resolver = "3"
+members = ["quorate"]
+exclude = ["check", "lab"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[profile.release]
+debug = "line-tables-only"

@@ -1,0 +1,29 @@
+//! quorate: "having a quorum present", the condition every decision in
+//! this book waits for.
+//!
+//! The library the book "Distributed Consensus from Scratch in Rust" builds,
+//! one chapter at a time: a seeded simulator on a pretend clock, clocks
+//! that do not agree, gossip and CRDTs, Raft (elections, the log, crash
+//! recovery, snapshots, membership change, reads and leases), leaderless
+//! agreement and Byzantine agreement. Each protocol is a sans-I/O node: it
+//! takes messages and clock ticks in and gives messages and effects out,
+//! and never touches a socket or a clock itself. The same node code runs in
+//! the simulator, under Maelstrom and over TCP. The standard library only,
+//! no other crate, not even behind a feature.
+//!
+//! Each chapter adds its own modules here. It is learning code: not
+//! audited, and never to be used to keep real data.
+
+#![forbid(unsafe_code)]
+
+// chapter 1: the node trait, the seeded simulator and the shops' tills
+pub mod node;
+pub mod rng;
+pub mod scenario;
+pub mod sim;
+pub mod till;
+
+pub mod quiz;
+
+/// The version `quorate --version` prints: 0.N.0 at tag chNN.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");

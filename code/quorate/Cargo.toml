@@ -1,0 +1,28 @@
+[package]
+name = "quorate"
+version = "0.1.0"
+description = "Distributed consensus built from scratch for the book \"Distributed Consensus from Scratch in Rust\""
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+# `cargo run` runs quorate itself, not the scaffold's Maelstrom echo node
+default-run = "quorate"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "quorate"
+path = "src/main.rs"
+
+# The scaffold's smallest Maelstrom node, for the lab's first check ("Before
+# you start"). Maelstrom starts a node binary with no arguments, so it is a
+# program of its own, not a subcommand. Chapter 3 builds the real adapter.
+[[bin]]
+name = "quorate-echo"
+path = "src/bin/quorate-echo.rs"
+
+# No dependencies, on purpose: the standard library only (OUTLINE.md).
+# Nothing is ever added here, not even behind a feature.
+[dependencies]

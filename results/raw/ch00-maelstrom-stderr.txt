@@ -1,0 +1,12 @@
+# command: the same run's standard error (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+Picked up JAVA_TOOL_OPTIONS: -Xmx512m -XX:+UseSerialGC
+Warning: protocol #'clojure.core.matrix.protocols/PMathsFunctions is overwriting function abs
+WARNING: abs already refers to: #'clojure.core/abs in namespace: clojure.core.matrix.protocols, being replaced by: #'clojure.core.matrix.protocols/abs
+WARNING: abs already refers to: #'clojure.core/abs in namespace: clojure.core.matrix.dataset, being replaced by: #'clojure.core.matrix/abs
+WARNING: abs already refers to: #'clojure.core.matrix/abs in namespace: mikera.vectorz.matrix-api, being replaced by: #'clojure.core/abs

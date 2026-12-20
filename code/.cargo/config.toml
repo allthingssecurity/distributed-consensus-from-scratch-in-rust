@@ -1,0 +1,5 @@
+# The build folder: target/ at the root of this checkout. A writer's git
+# worktree is a checkout of its own, so it builds into its own target/ and
+# two chapters built side by side never overwrite each other's quorate.
+[build]
+target-dir = "../target"

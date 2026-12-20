@@ -1,0 +1,43 @@
+# command: sh lab/tlc.sh -config lab/smoke/Sacks.cfg lab/smoke/Sacks.tla (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# input: code/lab/smoke/Sacks.tla (508 bytes, sha256 b1e6910606ef)
+# input: code/lab/smoke/Sacks.cfg (44 bytes, sha256 9aa5249d045a)
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# exit status 0; paths through strip_paths
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 79 and seed 3408143317875360657 with 2 workers on 12 cores with 1820MB heap and 64MB offheap memory [pid: 73564] (Mac OS X 27.2.1 aarch64, Eclipse Adoptium 25.0.5.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file code/lab/out/ch00/tlc/spec/Sacks.tla
+Parsing file code/lab/out/ch00/tlc/tmp/tlc-16584810012140493958/Naturals.tla (jar:file:code/lab/bin/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file code/lab/out/ch00/tlc/tmp/tlc-16584810012140493958/_TLCTrace.tla (jar:file:code/lab/bin/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file code/lab/out/ch00/tlc/tmp/tlc-16584810012140493958/TLC.tla (jar:file:code/lab/bin/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file code/lab/out/ch00/tlc/tmp/tlc-16584810012140493958/TLCExt.tla (jar:file:code/lab/bin/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file code/lab/out/ch00/tlc/tmp/tlc-16584810012140493958/Sequences.tla (jar:file:code/lab/bin/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file code/lab/out/ch00/tlc/tmp/tlc-16584810012140493958/FiniteSets.tla (jar:file:code/lab/bin/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file code/lab/out/ch00/tlc/tmp/tlc-16584810012140493958/Integers.tla (jar:file:code/lab/bin/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module Sacks
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module Sacks
+Starting... (2026-12-20 03:59:32)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-20 03:59:33.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 8.7E-19
+8 states generated, 4 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 4.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 1 and the 95th percentile is 1).
+Finished in 02s at (2026-12-20 03:59:33)

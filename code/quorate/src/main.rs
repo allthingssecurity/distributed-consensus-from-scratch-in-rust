@@ -1,0 +1,65 @@
+//! quorate: one program, one subcommand per idea. A chapter adds its
+//! command as one more row of COMMANDS; nothing else here changes.
+
+#![forbid(unsafe_code)]
+
+use std::process::ExitCode;
+
+/// A subcommand: it gets the words after its name and returns a message
+/// for the reader if it fails.
+type Run = fn(&[String]) -> Result<(), String>;
+
+/// (name, one line of help, the function). Chapters add rows here.
+const COMMANDS: &[(&str, &str, Run)] = &[
+    (
+        "sim",
+        "run the shops in the seeded simulator: quorate sim --list",
+        quorate::scenario::main,
+    ),
+    (
+        "quiz",
+        "the chapter's questions, offline: quorate quiz ch01",
+        quorate::quiz::main,
+    ),
+];
+
+fn usage() {
+    println!(
+        "quorate {}: distributed consensus, from scratch",
+        quorate::VERSION
+    );
+    println!();
+    println!("usage: quorate COMMAND [ARGS...]");
+    println!();
+    for (name, help, _) in COMMANDS {
+        println!("  {name:<10} {help}");
+    }
+    println!("  {:<10} print the version", "--version");
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        None | Some("help" | "-h" | "--help") => {
+            usage();
+            ExitCode::SUCCESS
+        }
+        Some("--version" | "-V" | "version") => {
+            println!("quorate {}", quorate::VERSION);
+            ExitCode::SUCCESS
+        }
+        Some(name) => match COMMANDS.iter().find(|c| c.0 == name) {
+            Some((_, _, run)) => match run(&args[1..]) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("quorate {name}: {e}");
+                    ExitCode::from(1)
+                }
+            },
+            None => {
+                eprintln!("quorate: no command {name:?} (try: quorate help)");
+                ExitCode::from(2)
+            }
+        },
+    }
+}

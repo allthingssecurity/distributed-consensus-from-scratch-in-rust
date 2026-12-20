@@ -1,0 +1,106 @@
+# Chapter 1, "Two tills, one sack of flour".
+# Numbers come from `check byhand ch01 --answers` and results/raw/ch01-*.txt.
+# No question asks for a time, pretend or real.
+# No `from:` lines: the quiz prints one as "measured", and every answer
+# here is exact (a sum or the seed's trace); each answer names its source.
+
+id: ch01-1
+ask: Ruth's book says 1 sack is left. Tom's till asks "any flour left?",
+  Ruth's shop answers "1 left", Ruth sells the sack at her own till, and
+  then Tom's "sold 1" arrives. What does the book say at the end, in sacks?
+hint: Each sale takes one off the book, wherever it happened.
+hint: The book starts at 1; Ruth's own sale takes it to 0.
+hint: Tom's "sold 1" then takes one more off: 0 − 1.
+answer: −1 sacks: 1 − 1 = 0 after Ruth's sale, then 0 − 1 = −1 when
+  Tom's "sold 1" arrives. Two sacks went to customers; there was one
+  (check byhand ch01, §1.2).
+accept: number -1
+skill: I can work a short run of the event queue by hand, step by step.
+
+id: ch01-2
+ask: Under the shops' first rule, a customer at Tom's till buys a sack and
+  everything arrives. How many messages cross between the shops for that
+  one sale?
+hint: Count what Tom's till sends, and what Ruth's shop sends back.
+hint: A question, an answer, and one more after the sale.
+answer: 3 messages: "any flour left?", the answer ("1 left"), and
+  "sold 1" (check byhand ch01, §1.2).
+accept: number 3
+skill: I can count the messages one sale needs under the shops' rule.
+
+id: ch01-3
+ask: The simulator loses 20 messages in 100. Out of 100 questions from
+  Tom's till, about how many times do both the question and its answer
+  arrive?
+hint: The question arrives 80 times in 100.
+hint: Of those 80, the answer arrives 80 times in 100 as well.
+hint: 80 × 80 / 100.
+answer: 64 times in 100: 80 × 80 / 100 = 64 (check byhand ch01, §1.5).
+accept: number 64
+skill: I can work out how often a question and its answer both arrive.
+
+id: ch01-4
+ask: You run the saturday scenario twice with QUORATE_SEED=swaledale.
+  What does the second run print?
+  (a) the same lines as the first
+  (b) other losses, because the losses are random
+  (c) the same losses, at other times
+hint: Where does every choice the simulator makes come from?
+answer: (a): every loss, copy and delay is drawn from the seed, so one
+  seed gives one run, line for line, on any machine.
+accept: choice a
+skill: I can say why a seed makes a run repeat exactly.
+
+id: ch01-5
+ask: Tom's till asked Ruth's shop "any flour left?" and no answer has come
+  after 300 milliseconds. In one line: why can't the till tell whether
+  the message was lost, the answer is slow, or Ruth's shop has crashed?
+hint: Look at what reaches Tom's till in each of the three cases.
+answer: In all three cases nothing arrives: the till sees the same
+  silence, so its inputs are the same and nothing tells them apart.
+accept: words nothing arrives|nothing arrived|nothing comes|nothing came|no answer|same silence|silence|same input|same inputs|looks the same|look the same|the same|no reply|cannot see|can't see|nothing tells
+skill: I can explain why a node cannot tell a lost message from a slow one or a crash.
+
+id: ch01-6
+ask: The phone line between Ruth's shop and the two shops up the dale is
+  cut. A customer at Alan's till asks for flour, and Alan's till cannot
+  reach the book. Under the rule Alan's shop chose, what happens?
+  (a) the till sells from the count it last heard
+  (b) the till turns the customer away
+  (c) the till waits until the line comes back
+hint: Alan's till was set to turn customers away when no answer comes.
+answer: (b): after 300 ms with no answer, Alan's till said "sorry, no
+  answer from the book" (results/raw/ch01-cut-off.txt). It gave up
+  answering yes to stay right; Tom's till sold and was wrong.
+accept: choice b
+skill: I can say which choice CAP leaves a shop that is cut off.
+
+id: ch01-7
+ask: In one line: while the shops are cut apart, what must each till
+  choose between, by CAP?
+hint: Think of Tom's till and Alan's till in the cut-off run.
+answer: Answer anyway and maybe be wrong (available), or refuse or wait
+  so as never to be wrong (consistent): not both while the line is cut.
+accept: words available|availability|consistent|consistency|wrong|turn away|turn the customer away|refuse|wait
+skill: I can say CAP's choice in plain words.
+
+id: ch01-8
+ask: On Saturday the book started at 2 sacks, customers bought 2, and the
+  book ended at −1. How many sacks were left in the store room?
+hint: Count the sacks, not the book's lines.
+hint: 2 sacks − 2 sold.
+answer: 0 sacks: 2 − 2 = 0. The book says −1 because message 10, "sold
+  1", arrived twice (check byhand ch01, §1.5; results/raw/ch01-saturday.txt).
+accept: number 0
+skill: I can read a simulated run and find where its count went wrong.
+
+id: ch01-9
+ask: A node in this book is sans-I/O. Which of these may a node do?
+  (a) read the computer's clock to see how long it has waited
+  (b) send a message over the network itself
+  (c) give back an effect asking its driver to wake it in 300 ms
+hint: Everything the node does goes out as an effect.
+answer: (c): a node never touches the network or a clock; it gives back
+  effects (send this, set this timer) and its driver carries them out.
+accept: choice c
+skill: I can say what a sans-I/O node takes in and gives back.

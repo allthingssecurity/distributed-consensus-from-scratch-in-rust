@@ -1,0 +1,48 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario cannot-tell (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario cannot-tell, lost: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+t=0.000 tom      customer: a sack of flour, please
+t=0.000 tom      message 1 to ruth: any flour left?
+t=0.000 sim      message 1 lost: tom and ruth are cut off
+t=0.000 tom      timer 1 set for t=0.300
+t=0.300 tom      timer 1 fires
+t=0.300 tom      to customer: sorry, no answer from the book
+at the end (t=0.300):
+  alan     sold 0
+  ruth     book says 1 left; sold 0
+  tom      sold 0
+customers bought 0 sacks; there was 1
+
+scenario cannot-tell, slow: seed swaledale; faults: lose 0%, duplicate 0%, delay 400..400 ms, crash 0%
+t=0.000 tom      customer: a sack of flour, please
+t=0.000 tom      message 1 to ruth: any flour left?
+t=0.000 tom      timer 1 set for t=0.300
+t=0.300 tom      timer 1 fires
+t=0.300 tom      to customer: sorry, no answer from the book
+t=0.400 ruth     message 1 from tom: any flour left?
+t=0.400 ruth     message 2 to tom: 1 left
+t=0.800 tom      message 2 from ruth: 1 left
+t=0.800 tom      nobody waiting: the answer came too late
+at the end (t=0.800):
+  alan     sold 0
+  ruth     book says 1 left; sold 0
+  tom      sold 0
+customers bought 0 sacks; there was 1
+
+scenario cannot-tell, crashed: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+t=0.000 sim      ruth crashes
+t=0.000 tom      customer: a sack of flour, please
+t=0.000 tom      message 1 to ruth: any flour left?
+t=0.000 tom      timer 1 set for t=0.300
+t=0.060 sim      message 1 dropped: ruth is down
+t=0.300 tom      timer 1 fires
+t=0.300 tom      to customer: sorry, no answer from the book
+at the end (t=0.300):
+  alan     sold 0
+  ruth     book says 1 left; sold 0
+  tom      sold 0
+customers bought 0 sacks; there was 1

@@ -1,0 +1,5 @@
+# check builds into its own target/ folder (code/check/target), whether
+# cargo is started here or with --manifest-path from the top folder, so it
+# never shares a build folder with quorate (code/.cargo/config.toml).
+[build]
+target-dir = "target"

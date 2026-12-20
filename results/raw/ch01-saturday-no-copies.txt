@@ -1,0 +1,54 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --duplicate 0 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario saturday: seed swaledale; faults: lose 20%, duplicate 0%, delay 20..300 ms, crash 0%
+t=0.000 tom      customer: a sack of flour, please
+t=0.000 tom      message 1 to ruth: any flour left?
+t=0.000 tom      timer 1 set for t=0.300
+t=0.100 alan     customer: a sack of flour, please
+t=0.100 alan     message 2 to ruth: any flour left?
+t=0.100 alan     timer 1 set for t=0.400
+t=0.130 ruth     message 1 from tom: any flour left?
+t=0.130 ruth     message 3 to tom: 2 left
+t=0.175 tom      message 3 from ruth: 2 left
+t=0.175 tom      to customer: one sack is yours
+t=0.175 tom      message 4 to ruth: sold 1
+t=0.278 ruth     message 4 from tom: sold 1
+t=0.278 ruth     book: 1 left
+t=0.300 tom      timer 1 fires
+t=0.336 ruth     message 2 from alan: any flour left?
+t=0.336 ruth     message 5 to alan: 1 left
+t=0.336 sim      message 5 lost
+t=0.400 alan     timer 1 fires
+t=0.400 alan     to customer: sorry, no answer from the book
+t=0.500 tom      customer: a sack of flour, please
+t=0.500 tom      message 6 to ruth: any flour left?
+t=0.500 tom      timer 2 set for t=0.800
+t=0.700 alan     customer: a sack of flour, please
+t=0.700 alan     message 7 to ruth: any flour left?
+t=0.700 sim      message 7 lost
+t=0.700 alan     timer 2 set for t=1.000
+t=0.725 ruth     message 6 from tom: any flour left?
+t=0.725 ruth     message 8 to tom: 1 left
+t=0.800 tom      timer 2 fires
+t=0.800 tom      to customer: sorry, no answer from the book
+t=0.900 tom      customer: a sack of flour, please
+t=0.900 tom      message 9 to ruth: any flour left?
+t=0.900 sim      message 9 lost
+t=0.900 tom      timer 3 set for t=1.200
+t=0.922 tom      message 8 from ruth: 1 left
+t=0.922 tom      to customer: one sack is yours
+t=0.922 tom      message 10 to ruth: sold 1
+t=1.000 alan     timer 2 fires
+t=1.000 alan     to customer: sorry, no answer from the book
+t=1.008 ruth     message 10 from tom: sold 1
+t=1.008 ruth     book: 0 left
+t=1.200 tom      timer 3 fires
+at the end (t=1.200):
+  alan     sold 0
+  ruth     book says 0 left; sold 0
+  tom      sold 2
+customers bought 2 sacks; there were 2

@@ -1,0 +1,26 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario last-sack (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario last-sack: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+t=0.000 tom      customer: a sack of flour, please
+t=0.000 tom      message 1 to ruth: any flour left?
+t=0.000 tom      timer 1 set for t=0.300
+t=0.060 ruth     message 1 from tom: any flour left?
+t=0.060 ruth     message 2 to tom: 1 left
+t=0.090 ruth     customer: a sack of flour, please
+t=0.090 ruth     to customer: one sack is yours
+t=0.090 ruth     book: 0 left
+t=0.120 tom      message 2 from ruth: 1 left
+t=0.120 tom      to customer: one sack is yours
+t=0.120 tom      message 3 to ruth: sold 1
+t=0.180 ruth     message 3 from tom: sold 1
+t=0.180 ruth     book: -1 left
+t=0.300 tom      timer 1 fires
+at the end (t=0.300):
+  alan     sold 0
+  ruth     book says -1 left; sold 1
+  tom      sold 1
+customers bought 2 sacks; there was 1

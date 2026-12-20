@@ -1,0 +1,23 @@
+target/
+build/
+code/lab/cache/
+code/lab/bin/
+code/lab/out/
+code/quiz/.progress
+code/quiz/.progress.tmp
+research/probe/servers/
+research/probe/cache/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+figures/preview/
+/*.pdf
+code/lab/certs/
+research/probe/cache/
+research/probe/tools/
+# a Maelstrom or TLC run started outside the lab's scripts
+store/
+states/
+*_TTrace_*
+code/lab/world-hosts
