@@ -1,0 +1,66 @@
+# verify: fresh-clone Mac run, ch06
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64)
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25) (from code/rust-toolchain.toml)
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0, TLC2 Version 2026.12.16.022133), etcd 3.7.5, from code/lab/fetch.sh in the clone
+# seed: QUORATE_SEED=swaledale for run.sh (code/lab/env.sh); unset for cargo test, quorate-check, quiz and check
+# date: 2026-12-20
+# how: a fresh clone of main into a scratch folder, git checkout ch06, the rebuild steps of "After each git checkout", then run.sh with RESULTS pointed at a scratch folder (the book's results/raw untouched); every command under nice -n 19, cargo -j 2, one chapter and one JVM at a time
+# timing: wall-clock, measured on one machine with other programs running; a reader's times will differ
+
+## tag ch06, commit b42fe15
+
+## cd code && cargo build -q --release; cd check && cargo build --release --locked
+exit rc=0, 9 s  (exit code, wall time; the time is for an incremental build after the previous tag)
+
+## RESULTS=<scratch>/results sh code/ch06-floods-photocopies-and-a-new-shop/run.sh
+exit rc=0, 333 s
+ch06: all runs match the book (<scratch>/results/raw/ch06-*.txt)
+
+## cd code && cargo test --release (QUORATE_SEED unset)
+test result: ok. 126 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+total: exit rc=0, 0 s; 128 passed, 0 failed, 0 ignored, 8 suites
+
+## sh code/tools/quorate-check.sh
+tests: 128 passed, 0 failed
+quorate 0.6.0: builds clean, std only, tests pass (rustc 1.100.1 (20ddd0171 2026-11-25))
+exit rc=0, 22 s
+
+## cd code && cargo run -q --release -- quiz ch06 --key
+exit rc=0, 0 s; 9 questions in the key; nothing on standard error
+
+## code/check/target/release/check byhand ch06 --answers, against the tag's results/raw/ch06-byhand.txt
+exit rc=0, 0 s; identical (header lines aside); without --answers it prints no answer section
+
+## the saved outputs against the tag's results/raw/ch06-*.txt (header lines ignored)
+11 identical after headers, 5 differ, 0 new (16 files written by run.sh)
+changed: ch06-etcd-learner.txt ch06-fsync.txt ch06-lin-kv.txt ch06-test.txt ch06-udp.txt
+after masking times, dates, ephemeral ports and pids, still different: ch06-etcd-learner.txt ch06-lin-kv.txt ch06-udp.txt
+in the tag's results/raw but not written by run.sh: ch06-world-a-clocks.txt ch06-world-a-join.txt ch06-world-a-rtt.txt ch06-world-a-session.txt ch06-world-b-clocks.txt ch06-world-b-join.txt ch06-world-b-rtt.txt ch06-world-b-session.txt
+refused runs written and checked by run.sh, identical to the book's: ch06-refused-change.txt ch06-refused-own-term-first.txt ch06-refused-second-vote.txt
+
+## after the run
+processes (quorate, quorate-*, etcd, java/maelstrom, tla2tools): none of this clone's left; fixed ports 4701-4704, 4711-4714, 4721-4725, 4731-4735, 4780, 4791-4800: free after
+
+## time
+364 s wall-clock for this chapter's commands above
+
+## notes
+- Exact outputs identical: version, tests, by-hand, fsync (after masking times), every simulated run, and the three
+  refused runs (ch06-refused-change.txt, ch06-refused-own-term-first.txt, ch06-refused-second-vote.txt).
+- ch06-etcd-learner.txt: the same steps and answers (promote refused before e4 started, promoted after it caught up,
+  four members, e4 not a learner at the end). The new member's ID differs (85bca7a3e5a6a071 here, 64c4c9079f1b944a in
+  the book; etcd makes it), and two log lines from different members arrive in another order.
+- ch06-lin-kv.txt: valid in 5 of 5 runs, as in the book; ok-fractions and WAL record counts measured.
+- ch06-udp.txt: four processes, ruth leader in term 1 at the end on every shop, all agreeing on one ledger; 71 lines
+  here, 70 in the book (writes paced by the wall clock; measured).
+- The eight ch06-world-*.txt files come from world-run.sh, not run here.
+
+## Result
+PASS: every command exited 0 at the tag as it is; every difference is a measured value (notes)

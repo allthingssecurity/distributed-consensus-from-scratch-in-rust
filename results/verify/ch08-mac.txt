@@ -1,0 +1,71 @@
+# verify: fresh-clone Mac run, ch08
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64)
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25) (from code/rust-toolchain.toml)
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0, TLC2 Version 2026.12.16.022133), etcd 3.7.5, from code/lab/fetch.sh in the clone
+# seed: QUORATE_SEED=swaledale for run.sh (code/lab/env.sh); unset for cargo test, quorate-check, quiz and check
+# date: 2026-12-20
+# how: a fresh clone of main into a scratch folder, git checkout ch08, the rebuild steps of "After each git checkout", then run.sh with RESULTS pointed at a scratch folder (the book's results/raw untouched); every command under nice -n 19, cargo -j 2, one chapter and one JVM at a time
+# timing: wall-clock, measured on one machine with other programs running; a reader's times will differ
+
+## tag ch08, commit 8ce3770
+
+## cd code && cargo build -q --release; cd check && cargo build --release --locked
+exit rc=0, 12 s  (exit code, wall time; the time is for an incremental build after the previous tag)
+
+## RESULTS=<scratch>/results sh code/ch08-finding-the-bug-before-the-customers-do/run.sh
+exit rc=0, 149 s
+ch08: all runs match the book (<scratch>/results/raw/ch08-*.txt)
+
+## cd code && cargo test --release (QUORATE_SEED unset)
+test result: ok. 141 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+total: exit rc=0, 0 s; 143 passed, 0 failed, 0 ignored, 10 suites
+
+## sh code/tools/quorate-check.sh
+tests: 143 passed, 0 failed
+quorate 0.8.0: builds clean, std only, tests pass (rustc 1.100.1 (20ddd0171 2026-11-25))
+exit rc=0, 26 s
+
+## cd code && cargo run -q --release -- quiz ch08 --key
+exit rc=0, 1 s; 8 questions in the key; nothing on standard error
+
+## code/check/target/release/check byhand ch08 --answers, against the tag's results/raw/ch08-byhand.txt
+exit rc=0, 0 s; identical (header lines aside); without --answers it prints no answer section
+
+## the saved outputs against the tag's results/raw/ch08-*.txt (header lines ignored)
+14 identical after headers, 5 differ, 0 new (19 files written by run.sh)
+changed: ch08-hunt-speed.txt ch08-raft-tla.txt ch08-test.txt ch08-tlc-election.txt ch08-tlc-vote-twice.txt
+after masking times, dates, ephemeral ports and pids, still different: ch08-raft-tla.txt ch08-tlc-election.txt ch08-tlc-vote-twice.txt
+in the tag's results/raw but not written by run.sh: none
+refused runs written and checked by run.sh, identical to the book's: none in this chapter
+
+## after the run
+processes (quorate, quorate-*, etcd, java/maelstrom, tla2tools): none of this clone's left; fixed ports 4701-4704, 4711-4714, 4721-4725, 4731-4735, 4780, 4791-4800: free after
+
+## time
+188 s wall-clock for this chapter's commands above
+
+## notes
+- Exact outputs identical: version, tests, by-hand, the hunts and seed traces (the PreVote gap at seed
+  228 and 5576, the planted vote-twice at seed 3, the fixed runs), the hunt speed file after masking times.
+- run.sh fetched Ongaro's raft.tla at pinned commit 6ecbdbc into code/lab/cache (the one network use besides fetch.sh).
+- ch08-tlc-election.txt: identical where the header says exact: "No error has been found", 243445 states generated,
+  48393 distinct, depth 19. TLC's seed, fingerprint, pid and progress lines differ (measured).
+- ch08-tlc-vote-twice.txt: the same verdict (ElectionSafety violated, exit status 12), depth 9 and the same 9-state
+  trace (ruth and tom both leader in term 1). The counts printed when the violation was found differ: 17910 generated,
+  5980 distinct, 3392 on the queue here; 17372, 5830 and 3319 in the book. With two workers, how far TLC has got when one
+  worker finds the violation depends on scheduling. The file's header line says "exact: the verdict, the state counts
+  and depth"; for this run the state counts are not exact (finding; the chapter text quotes none of them).
+- ch08-raft-tla.txt: the simulation run (seed 1, 2000 traces) identical apart from its pid; the full check stopped after
+  75 s had reached 802,543 distinct states after one minute here, 547,506 in the book (measured, as the text says).
+
+## Result
+PASS: every command exited 0 at the tag as it is; every difference is a measured value, with one labelling finding (ch08-tlc-vote-twice.txt's header calls its state counts exact; notes)

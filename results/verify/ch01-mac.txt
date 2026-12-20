@@ -1,0 +1,56 @@
+# verify: fresh-clone Mac run, ch01
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64)
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25) (from code/rust-toolchain.toml)
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0, TLC2 Version 2026.12.16.022133), etcd 3.7.5, from code/lab/fetch.sh in the clone
+# seed: QUORATE_SEED=swaledale for run.sh (code/lab/env.sh); unset for cargo test, quorate-check, quiz and check
+# date: 2026-12-20
+# how: a fresh clone of main into a scratch folder, git checkout ch01, the rebuild steps of "After each git checkout", then run.sh with RESULTS pointed at a scratch folder (the book's results/raw untouched); every command under nice -n 19, cargo -j 2, one chapter and one JVM at a time
+# timing: wall-clock, measured on one machine with other programs running; a reader's times will differ
+
+## tag ch01, commit 7a1143d
+
+## cd code && cargo build -q --release; cd check && cargo build --release --locked
+exit rc=0, 0 s  (exit code, wall time; the time is for an incremental build after the previous tag)
+
+## RESULTS=<scratch>/results sh code/ch01-two-tills-one-sack-of-flour/run.sh
+exit rc=0, 6 s
+ch01: all runs match the book (<scratch>/results/raw/ch01-*.txt)
+
+## cd code && cargo test --release (QUORATE_SEED unset)
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+total: exit rc=0, 0 s; 42 passed, 0 failed, 0 ignored, 4 suites
+
+## sh code/tools/quorate-check.sh
+tests: 42 passed, 0 failed
+quorate 0.1.0: builds clean, std only, tests pass (rustc 1.100.1 (20ddd0171 2026-11-25))
+exit rc=0, 6 s
+
+## cd code && cargo run -q --release -- quiz ch01 --key
+exit rc=0, 0 s; 9 questions in the key; nothing on standard error
+
+## code/check/target/release/check byhand ch01 --answers, against the tag's results/raw/ch01-byhand.txt
+exit rc=0, 0 s; identical (header lines aside); without --answers it prints no answer section
+
+## the saved outputs against the tag's results/raw/ch01-*.txt (header lines ignored)
+7 identical after headers, 1 differ, 0 new (8 files written by run.sh)
+changed: ch01-test.txt
+after masking times, dates, ephemeral ports and pids, still different: none
+in the tag's results/raw but not written by run.sh: none
+refused runs written and checked by run.sh, identical to the book's: none in this chapter
+
+## after the run
+processes (quorate, quorate-*, etcd, java/maelstrom, tla2tools): none of this clone's left; fixed ports 4701-4704, 4711-4714, 4721-4725, 4731-4735, 4780, 4791-4800: free after
+
+## time
+12 s wall-clock for this chapter's commands above
+
+## notes
+- Only ch01-test.txt changed, and only in cargo's "finished in" time. Every simulated trace (last-sack, saturday,
+  saturday-no-copies, cannot-tell, cut-off) is identical to the book's for QUORATE_SEED=swaledale, as is
+  `quorate --version` (quorate 0.1.0) and the by-hand file.
+
+## Result
+PASS: every command exited 0 at the tag as it is; every difference is a measured value (notes)

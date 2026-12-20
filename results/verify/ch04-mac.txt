@@ -1,0 +1,66 @@
+# verify: fresh-clone Mac run, ch04
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64)
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25) (from code/rust-toolchain.toml)
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0, TLC2 Version 2026.12.16.022133), etcd 3.7.5, from code/lab/fetch.sh in the clone
+# seed: QUORATE_SEED=swaledale for run.sh (code/lab/env.sh); unset for cargo test, quorate-check, quiz and check
+# date: 2026-12-20
+# how: a fresh clone of main into a scratch folder, git checkout ch04, the rebuild steps of "After each git checkout", then run.sh with RESULTS pointed at a scratch folder (the book's results/raw untouched); every command under nice -n 19, cargo -j 2, one chapter and one JVM at a time
+# timing: wall-clock, measured on one machine with other programs running; a reader's times will differ
+
+## tag ch04, commit 6dc96c7
+
+## cd code && cargo build -q --release; cd check && cargo build --release --locked
+exit rc=0, 6 s  (exit code, wall time; the time is for an incremental build after the previous tag)
+
+## RESULTS=<scratch>/results sh code/ch04-electing-a-book-keeper/run.sh
+exit rc=0, 123 s
+ch04: all runs match the book (<scratch>/results/raw/ch04-*.txt)
+
+## cd code && cargo test --release (QUORATE_SEED unset)
+test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+total: exit rc=0, 0 s; 106 passed, 0 failed, 0 ignored, 7 suites
+
+## sh code/tools/quorate-check.sh
+tests: 106 passed, 0 failed
+quorate 0.4.0: builds clean, std only, tests pass (rustc 1.100.1 (20ddd0171 2026-11-25))
+exit rc=0, 17 s
+
+## cd code && cargo run -q --release -- quiz ch04 --key
+exit rc=0, 0 s; 9 questions in the key; nothing on standard error
+
+## code/check/target/release/check byhand ch04 --answers, against the tag's results/raw/ch04-byhand.txt
+exit rc=0, 0 s; identical (header lines aside); without --answers it prints no answer section
+
+## the saved outputs against the tag's results/raw/ch04-*.txt (header lines ignored)
+12 identical after headers, 4 differ, 0 new (16 files written by run.sh)
+changed: ch04-etcd.txt ch04-test.txt ch04-udp-paper.txt ch04-udp.txt
+after masking times, dates, ephemeral ports and pids, still different: ch04-etcd.txt ch04-udp-paper.txt ch04-udp.txt
+in the tag's results/raw but not written by run.sh: ch04-world-clocks.txt ch04-world-far-long.txt ch04-world-far-short.txt ch04-world-kill.txt ch04-world-rtt.txt ch04-world-session.txt
+refused runs written and checked by run.sh, identical to the book's: ch04-refused-behind.txt ch04-refused-old-term.txt ch04-refused-second-vote.txt
+
+## after the run
+processes (quorate, quorate-*, etcd, java/maelstrom, tla2tools): none of this clone's left; fixed ports 4701-4704, 4711-4714, 4721-4725, 4731-4735, 4780, 4791-4800: free after
+
+## time
+146 s wall-clock for this chapter's commands above
+
+## notes
+- Exact outputs identical: version, tests, by-hand, every simulated run, and the three refused runs
+  (ch04-refused-old-term.txt, ch04-refused-second-vote.txt, ch04-refused-behind.txt).
+- ch04-etcd.txt (etcd 3.7.5, five rounds of killing the leader): every round elected a new leader. Which member led
+  in rounds 2, 3 and 5 (e1, e3, e3 here; e3, e2, e2 in the book) and the re-election times (932 to 1616 ms here) are
+  measured; etcd picks its own leader.
+- ch04-udp.txt and ch04-udp-paper.txt: three `quorate raft` processes on 127.0.0.1. The first leader of each of the five
+  rounds is the same as the book's (seeded election timeouts: ruth, alan, alan, alan, alan; and alan, tom, alan, ruth,
+  ruth); the leader after the kill differs in some rounds (udp: rounds 3 and 5; udp-paper: rounds 2, 3 and 4) and every
+  time differs. Both files carry the `# measured:` line; the chapter quotes them as measured.
+- The six ch04-world-*.txt files come from world-run.sh, not run here.
+
+## Result
+PASS: every command exited 0 at the tag as it is; every difference is a measured value (notes)

@@ -1,0 +1,63 @@
+# verify: fresh-clone Mac run, ch10
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64)
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25) (from code/rust-toolchain.toml)
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0, TLC2 Version 2026.12.16.022133), etcd 3.7.5, from code/lab/fetch.sh in the clone
+# seed: QUORATE_SEED=swaledale for run.sh (code/lab/env.sh); unset for cargo test, quorate-check, quiz and check
+# date: 2026-12-20
+# how: a fresh clone of main into a scratch folder, git checkout ch10, the rebuild steps of "After each git checkout", then run.sh with RESULTS pointed at a scratch folder (the book's results/raw untouched); every command under nice -n 19, cargo -j 2, one chapter and one JVM at a time
+# timing: wall-clock, measured on one machine with other programs running; a reader's times will differ
+
+## tag ch10, commit fa0d85f
+
+## cd code && cargo build -q --release; cd check && cargo build --release --locked
+exit rc=0, 19 s  (exit code, wall time; the time is for an incremental build after the previous tag)
+
+## RESULTS=<scratch>/results sh code/ch10-gary-fiddles-the-ledger/run.sh
+exit rc=0, 54 s
+ch10: all runs match the book (<scratch>/results/raw/ch10-*.txt)
+
+## cd code && cargo test --release (QUORATE_SEED unset)
+test result: ok. 195 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+total: exit rc=0, 0 s; 197 passed, 0 failed, 0 ignored, 11 suites
+
+## sh code/tools/quorate-check.sh
+tests: 197 passed, 0 failed
+quorate 0.10.0: builds clean, std only, tests pass (rustc 1.100.1 (20ddd0171 2026-11-25))
+exit rc=0, 43 s
+
+## cd code && cargo run -q --release -- quiz ch10 --key
+exit rc=0, 1 s; 9 questions in the key; nothing on standard error
+
+## code/check/target/release/check byhand ch10 --answers, against the tag's results/raw/ch10-byhand.txt
+exit rc=0, 0 s; identical (header lines aside); without --answers it prints no answer section
+
+## the saved outputs against the tag's results/raw/ch10-*.txt (header lines ignored)
+14 identical after headers, 2 differ, 0 new (16 files written by run.sh)
+changed: ch10-hunt-speed.txt ch10-test.txt
+after masking times, dates, ephemeral ports and pids, still different: none
+in the tag's results/raw but not written by run.sh: none
+refused runs written and checked by run.sh, identical to the book's: ch10-refused-second.txt ch10-refused-tag.txt
+
+## after the run
+processes (quorate, quorate-*, etcd, java/maelstrom, tla2tools): none of this clone's left; fixed ports 4701-4704, 4711-4714, 4721-4725, 4731-4735, 4780, 4791-4800: free after
+
+## time
+117 s wall-clock for this chapter's commands above
+
+## notes
+- Only ch10-test.txt and ch10-hunt-speed.txt changed, in their times. Every other file is identical to the
+  book's: the ledger, gary-lies, chain and dag runs, the hunts (hunt, hunt-2f, hunt-2f-100, seed-1-2f and its trace),
+  the list of named tests, and both refused runs (ch10-refused-tag.txt, ch10-refused-second.txt).
+
+## Result
+PASS: every command exited 0 at the tag as it is; every difference is a measured value (notes)
