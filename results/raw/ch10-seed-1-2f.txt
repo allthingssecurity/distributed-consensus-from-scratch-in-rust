@@ -1,0 +1,15 @@
+# command: cargo run -q --release -- hunt --protocol pbft --seed 1 --plant quorum-2f (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 1: 4 shops (ruth alan jess gary), PBFT, f = 1: gary lies until t=6.000; 40 customer counts; network faults until t=6.000, then calm until t=12.000; planted bug: a quorum of 2f, not 2f + 1
+view 3, the primary is gary; gary tells jess his counts +3; of each message: 15% kept back, 3% another count, 10% changed after tagging, 9% a second pre-prepare
+the seed's network faults, 1:
+   1  gary cut off from t=1.317 to t=3.857
+1812 events; gary lied in 154 messages
+agreement broken: line 4: alan wrote eggs = 64 (gary), jess wrote eggs = 67 (gary)
+shrunk in 1 runs: 0 of 1 network fault(s) still break agreement
+replay: cargo run -q --release -- hunt --protocol pbft --seed 1 --keep '' --plant quorum-2f

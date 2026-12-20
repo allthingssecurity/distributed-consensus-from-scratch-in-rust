@@ -223,6 +223,26 @@ pub const SCENARIOS: &[(&str, &str, Scenario)] = &[
         "five places: Raft, EPaxos* and Accord-style, waits at each shop",
         crate::leaderless::scenarios::market_far,
     ),
+    (
+        "ledger",
+        "PBFT's normal case: pre-prepare, prepare, commit on four shops",
+        crate::bft::scenarios::ledger,
+    ),
+    (
+        "gary-lies",
+        "PBFT with Gary the primary, telling shops different counts",
+        crate::bft::scenarios::gary_lies,
+    ),
+    (
+        "chain",
+        "chained HotStuff: a block a view, Gary silent in view 4",
+        crate::bft::scenarios::chain,
+    ),
+    (
+        "dag",
+        "a DAG of blocks, Bullshark's commit rule, Gary two-faced in round 1",
+        crate::bft::scenarios::dag,
+    ),
 ];
 
 /// The three shops: ruth keeps the book, which starts at `sacks`.

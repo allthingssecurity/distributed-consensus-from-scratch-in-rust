@@ -1,0 +1,25 @@
+# command: cargo run -q --release -- hunt --protocol pbft --seeds 1..100 --plant quorum-2f (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+hunting seeds 1 to 100: 4 shops (ruth alan jess gary), PBFT, f = 1: gary lies until t=6.000; 40 customer counts; network faults until t=6.000, then calm until t=12.000; planted bug: a quorum of 2f, not 2f + 1
+seed 1: agreement broken: line 4: alan wrote eggs = 64 (gary), jess wrote eggs = 67 (gary)
+seed 2: agreement broken: line 5: alan wrote eggs = 88 (gary), jess wrote eggs = 92 (gary)
+seed 14: agreement broken: line 4: alan wrote oats = 84 (gary), jess wrote oats = 81 (gary)
+seed 16: agreement broken: line 20: alan wrote flour = 22 (gary), ruth wrote flour = 21 (gary)
+seed 44: agreement broken: line 2: jess wrote flour = 19 (gary), ruth wrote flour = 14 (gary)
+seed 45: agreement broken: line 20: alan wrote oats = 48 (gary), ruth wrote oats = 46 (gary)
+seed 58: agreement broken: line 21: alan wrote oats = 9 (gary), ruth wrote oats = 5 (gary)
+seed 73: agreement broken: line 16: alan wrote flour = 26 (gary), jess wrote flour = 31 (gary)
+seed 76: agreement broken: line 2: alan wrote eggs = 7 (gary), ruth wrote eggs = 9 (gary)
+seed 83: agreement broken: line 26: alan wrote flour = 83 (gary), jess wrote flour = 88 (gary)
+seed 92: agreement broken: line 13: alan wrote oats = 55 (gary), jess wrote oats = 50 (gary)
+seed 99: agreement broken: line 17: alan wrote eggs = 87 (gary), ruth wrote eggs = 85 (gary)
+100 seeds, 137934 events: 88 passed, 12 broke a rule
+gary was the primary in 28 seeds and lied in 5264 messages; 12 of the seeds that broke a rule had him as the primary
+the correct shops refused: second pre-prepare 2770, second vote 2741, tag 478
+  agreement  12 (first: seed 1)
+  liveness   0

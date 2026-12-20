@@ -1,0 +1,16 @@
+# command: cargo run -q --release -- hunt --protocol pbft --seeds 1..200 (in code/), timed
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# runs: 5 (wall time: the median, and the fastest and slowest)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+hunting seeds 1 to 200: 4 shops (ruth alan jess gary), PBFT, f = 1: gary lies until t=6.000; 40 customer counts; network faults until t=6.000, then calm until t=12.000
+200 seeds, 406435 events: 200 passed, 0 broke a rule
+gary was the primary in 54 seeds and lied in 16667 messages; 0 of the seeds that broke a rule had him as the primary
+the correct shops refused: second pre-prepare 11646, second vote 4251, tag 1289
+  agreement  0
+  liveness   0
+# wall: median 1.91 s, min 1.89 s, max 1.98 s, 5 runs

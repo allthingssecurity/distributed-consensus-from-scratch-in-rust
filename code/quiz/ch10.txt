@@ -1,0 +1,136 @@
+# Chapter 10, "Gary fiddles the ledger".
+# Numbers come from `check byhand ch10 --answers` and the simulator's exact
+# runs in results/raw/ch10-*.txt. No question asks for a measured number,
+# so no `from:` lines.
+
+id: ch10-1
+ask: The shops want to survive f = 2 shops that lie. How many shops do
+  they need at least?
+hint: Each shop can wait only for the answers of n - f shops: the liars
+  may keep quiet.
+hint: Two such groups must share more than f shops, so that a correct
+  shop is in both: n - 2f > f.
+answer: 7 shops: n = 3f + 1 = 3 × 2 + 1 = 7 (check byhand ch10, §10.1).
+accept: number 7
+skill: I can work out how many shops it takes to survive f that lie.
+
+id: ch10-2
+ask: Four shops, and each waits for 3 answers. Two different groups of 3
+  answered two different questions. At least how many shops are in both
+  groups?
+hint: Count the places: 3 + 3 names, but only 4 shops.
+hint: The extra names must be shops counted twice.
+answer: 2 shops: 3 + 3 - 4 = 2. At most 1 of them is Gary, so at least 1
+  correct shop is in both (check byhand ch10, §10.1).
+accept: number 2
+skill: I can work out how many shops two quorums share.
+
+id: ch10-3
+ask: Ruth holds Gary's pre-prepare for view 3, slot 1: flour = 12. A
+  second pre-prepare from Gary arrives for view 3, slot 1, with flour =
+  14 and a tag that checks. What does Ruth's shop do with it?
+  (a) takes flour = 14 in place of 12
+  (b) refuses it, and keeps flour = 12
+  (c) keeps both and waits to see which gets more prepares
+hint: One rule for the slot: a shop accepts one proposal per view and
+  slot.
+hint: The first one already holds that place.
+answer: (b): "refused gary's second pre-prepare for view 3, slot 1: it
+  already holds gary.1 flour = 12" (results/raw/ch10-refused-second.txt).
+accept: choice b
+skill: I can predict what a shop does with a second, different proposal for a slot.
+
+id: ch10-4
+ask: Gary makes the tag for his commit to Alan, then changes flour = 12
+  to flour = 13 in it before it leaves. What does Alan's shop do?
+  (a) counts a commit for flour = 13
+  (b) counts a commit for flour = 12
+  (c) drops it: the tag does not check
+hint: Alan works the tag out again from the message as it arrived and
+  the key he shares with Gary.
+hint: The message changed after the tag was made.
+answer: (c): Alan's shop works out the tag for flour = 13 and gets a
+  different one: "refused gary's message: its tag does not check"
+  (results/raw/ch10-refused-tag.txt).
+accept: choice c
+skill: I can predict what a shop does with a message whose tag does not check.
+
+id: ch10-5
+ask: In the ledger scenario, a customer at Alan's till gives flour = 12,
+  and Ruth is the primary. Count every message the four shops send
+  until the count is written everywhere, Alan's request to Ruth
+  included.
+hint: One request, then a pre-prepare to each of the 3 others.
+hint: Each of the 3 backups sends a prepare to the 3 others; each of the
+  4 shops sends a commit to the 3 others.
+answer: 25 messages: 1 + 3 + 3 × 3 + 4 × 3 = 25 (check byhand ch10,
+  §10.3; results/raw/ch10-ledger.txt numbers them 1 to 25).
+accept: number 25
+skill: I can count PBFT's messages for one request.
+
+id: ch10-6
+ask: Gary tags every message he sends with the keys he shares. In one
+  line, why does that not stop him from fiddling the ledger?
+hint: Ask what a correct tag tells the shop that checks it.
+hint: Gary can make a correct tag for any count he likes.
+answer: A tag proves who sent a message and that it did not change on
+  the way; it says nothing about whether the count in it is true, and
+  Gary can tag a wrong count as easily as a right one.
+accept: words true|truth|wrong count|lie|whether the count|what is in it|content|right count
+skill: I can explain what a tag proves and what it does not.
+
+id: ch10-7
+ask: Chained HotStuff, four shops. Blocks b1, b2, b3 were certified in
+  views 1, 2 and 3, and b1 is committed. Gary proposes nothing in view 4.
+  b5 (whose parent is b3), b6 and b7 are certified in views 5, 6 and 7.
+  Which blocks does the certificate for b7 commit?
+hint: Commit needs three certified blocks, each the parent of the next,
+  from three views in a row.
+hint: Views 3 and 5 are not in a row; 5, 6 and 7 are.
+answer: b2, b3 and b5: b5, b6 and b7 make the three-chain, so b5 commits
+  with every block before it not yet committed (results/raw/ch10-chain.txt,
+  "commits b2, b3, b5").
+accept: words b2, b3, b5|b2 b3 b5|b2,b3,b5|b2, b3 and b5|b2 b3 and b5
+skill: I can predict which blocks a three-chain commits.
+
+id: ch10-8
+ask: In the DAG, an anchor commits once f + 1 = 2 blocks of the next round
+  name it. In one line, why is that enough, when every vote elsewhere in
+  this chapter needed 2f + 1?
+hint: Look at the next anchor, two rounds later: how many blocks of the
+  voting round does it name?
+hint: 3 named blocks and 2 voting blocks among 4: count the overlap.
+answer: Every later block names 2f + 1 = 3 blocks of the voting round,
+  and 3 + 2 - 4 = 1 of them is a voter, so every later anchor reaches the
+  committed one by parent links and orders it the same way (check byhand
+  ch10, §10.6).
+accept: words path|reach|overlap|share|in both|links back|points back|names a voter
+skill: I can explain why a DAG anchor needs only f + 1 votes.
+
+id: ch10-9
+ask: The planted bug makes a shop take 2f = 2 matching votes as enough,
+  with four shops. At least how many shops do two such groups of 2
+  share?
+hint: Count the places again: 2 + 2 names among 4 shops.
+answer: 0 shops: 2 + 2 - 4 = 0, so two such groups may share no shop
+  at all, or only Gary's (check byhand ch10, §10.4).
+accept: number 0
+skill: I can explain why a quorum of 2f lets two shops write different counts.
+
+id: ch10-10
+ask: In gary-lies, Jess accepted Gary's pre-prepare for flour = 14, so
+  she is not prepared for 12. Suppose three commits for flour = 12, each
+  carrying the request and a tag that checks, reach her from Ruth, Alan
+  and Gary. What does quorate's Jess do with line 1?
+  (a) writes flour = 12
+  (b) leaves it blank, since she is not prepared
+  (c) writes flour = 14, her own pre-prepare's count
+hint: §10.3: what does quorate let a shop that is not prepared do?
+hint: 2f + 1 = 3 matching commits that carry the request hold at least
+  f + 1 from correct shops, each prepared.
+answer: (a): quorate lets a shop that is not prepared write once it holds
+  2f + 1 = 3 matching commits that carry the request; at least f + 1 of
+  them come from correct shops, each prepared, which is the paper's
+  committed (the unit test a_shop_told_another_count_writes_what_2f_plus_1_commit).
+accept: choice a
+skill: I can say when a shop that is not prepared may write a line.

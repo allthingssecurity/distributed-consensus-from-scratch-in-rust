@@ -1,0 +1,75 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario ledger (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+view 0: the primary is ruth
+t=0.000 alan     customer: flour = 12
+t=0.000 alan     message 1 to ruth: request alan.1 flour = 12, tag c4a1b57d
+t=0.060 ruth     message 1 from alan: request alan.1 flour = 12, tag c4a1b57d
+t=0.060 ruth     primary of view 0: alan.1 flour = 12 goes in slot 1
+t=0.060 ruth     message 2 to alan: pre-prepare view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 8a0a1c0b
+t=0.060 ruth     message 3 to jess: pre-prepare view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag dfdf2cfb
+t=0.060 ruth     message 4 to gary: pre-prepare view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 59a9a1fb
+t=0.120 alan     message 2 from ruth: pre-prepare view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 8a0a1c0b
+t=0.120 alan     message 5 to ruth: prepare view 0, slot 1, digest 0c910b59, tag 1e99cbfb
+t=0.120 alan     message 6 to jess: prepare view 0, slot 1, digest 0c910b59, tag 6c6043b7
+t=0.120 alan     message 7 to gary: prepare view 0, slot 1, digest 0c910b59, tag 8dfd58fc
+t=0.120 jess     message 3 from ruth: pre-prepare view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag dfdf2cfb
+t=0.120 jess     message 8 to ruth: prepare view 0, slot 1, digest 0c910b59, tag 46fb045d
+t=0.120 jess     message 9 to alan: prepare view 0, slot 1, digest 0c910b59, tag 6c6043b7
+t=0.120 jess     message 10 to gary: prepare view 0, slot 1, digest 0c910b59, tag 3a9d7860
+t=0.120 gary     message 4 from ruth: pre-prepare view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 59a9a1fb
+t=0.120 gary     message 11 to ruth: prepare view 0, slot 1, digest 0c910b59, tag 5ac595e9
+t=0.120 gary     message 12 to alan: prepare view 0, slot 1, digest 0c910b59, tag 8dfd58fc
+t=0.120 gary     message 13 to jess: prepare view 0, slot 1, digest 0c910b59, tag 3a9d7860
+t=0.180 ruth     message 5 from alan: prepare view 0, slot 1, digest 0c910b59, tag 1e99cbfb
+t=0.180 jess     message 6 from alan: prepare view 0, slot 1, digest 0c910b59, tag 6c6043b7
+t=0.180 jess     prepared slot 1: the pre-prepare and 2 matching prepares, alan.1 flour = 12
+t=0.180 jess     message 14 to ruth: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 39499327
+t=0.180 jess     message 15 to alan: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag e1321a79
+t=0.180 jess     message 16 to gary: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 7da3a89b
+t=0.180 gary     message 7 from alan: prepare view 0, slot 1, digest 0c910b59, tag 8dfd58fc
+t=0.180 gary     prepared slot 1: the pre-prepare and 2 matching prepares, alan.1 flour = 12
+t=0.180 gary     message 17 to ruth: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 699cc75d
+t=0.180 gary     message 18 to alan: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 25c3e11c
+t=0.180 gary     message 19 to jess: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 7da3a89b
+t=0.180 ruth     message 8 from jess: prepare view 0, slot 1, digest 0c910b59, tag 46fb045d
+t=0.180 ruth     prepared slot 1: the pre-prepare and 2 matching prepares, alan.1 flour = 12
+t=0.180 ruth     message 20 to alan: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag b560c9b9
+t=0.180 ruth     message 21 to jess: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 39499327
+t=0.180 ruth     message 22 to gary: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 699cc75d
+t=0.180 alan     message 9 from jess: prepare view 0, slot 1, digest 0c910b59, tag 6c6043b7
+t=0.180 alan     prepared slot 1: the pre-prepare and 2 matching prepares, alan.1 flour = 12
+t=0.180 alan     message 23 to ruth: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag b560c9b9
+t=0.180 alan     message 24 to jess: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag e1321a79
+t=0.180 alan     message 25 to gary: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 25c3e11c
+t=0.180 gary     message 10 from jess: prepare view 0, slot 1, digest 0c910b59, tag 3a9d7860
+t=0.180 ruth     message 11 from gary: prepare view 0, slot 1, digest 0c910b59, tag 5ac595e9
+t=0.180 alan     message 12 from gary: prepare view 0, slot 1, digest 0c910b59, tag 8dfd58fc
+t=0.180 jess     message 13 from gary: prepare view 0, slot 1, digest 0c910b59, tag 3a9d7860
+t=0.240 ruth     message 14 from jess: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 39499327
+t=0.240 alan     message 15 from jess: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag e1321a79
+t=0.240 gary     message 16 from jess: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 7da3a89b
+t=0.240 ruth     message 17 from gary: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 699cc75d
+t=0.240 ruth     writes line 1: alan.1 flour = 12 (3 matching commits)
+t=0.240 alan     message 18 from gary: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 25c3e11c
+t=0.240 alan     writes line 1: alan.1 flour = 12 (3 matching commits)
+t=0.240 alan     to customer: written: alan.1 flour = 12, on line 1
+t=0.240 jess     message 19 from gary: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 7da3a89b
+t=0.240 alan     message 20 from ruth: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag b560c9b9
+t=0.240 jess     message 21 from ruth: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 39499327
+t=0.240 jess     writes line 1: alan.1 flour = 12 (3 matching commits)
+t=0.240 gary     message 22 from ruth: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 699cc75d
+t=0.240 gary     writes line 1: alan.1 flour = 12 (3 matching commits)
+t=0.240 ruth     message 23 from alan: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag b560c9b9
+t=0.240 jess     message 24 from alan: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag e1321a79
+t=0.240 gary     message 25 from alan: commit view 0, slot 1: alan.1 flour = 12, digest 0c910b59, tag 25c3e11c
+ledgers of the correct shops:
+  alan     1: flour = 12
+  gary     1: flour = 12
+  jess     1: flour = 12
+  ruth     1: flour = 12
+refused: nothing

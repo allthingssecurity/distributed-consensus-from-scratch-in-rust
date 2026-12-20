@@ -54,6 +54,11 @@ pub mod hunt;
 // chapter 9: market day, leaderless agreement (EPaxos* and Accord-style)
 pub mod leaderless;
 
+// chapter 10: shops that may lie (PBFT, chained HotStuff, a DAG), and
+// SHA-256 and HMAC copied from an earlier book (vendor/)
+pub mod bft;
+pub mod vendor;
+
 pub mod quiz;
 
 /// The version `quorate --version` prints: 0.N.0 at tag chNN.

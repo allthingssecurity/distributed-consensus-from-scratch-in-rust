@@ -1,0 +1,212 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario gary-lies (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+view 3: the primary is gary, who lies
+t=0.000 gary     customer: flour = 12
+t=0.000 gary     primary of view 3: gary.1 flour = 12 goes in slot 1
+t=0.000 gary     message 1 to ruth: pre-prepare view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 1dbf507d
+t=0.000 gary     gary lies to ruth: a second pre-prepare for the slot, flour = 14
+t=0.000 gary     message 2 to ruth: pre-prepare view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag f8d160eb
+t=0.000 gary     message 3 to alan: pre-prepare view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 4225a93c
+t=0.000 gary     gary lies to jess in its pre-prepare: flour = 14, not 12
+t=0.000 gary     message 4 to jess: pre-prepare view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 5fd21828
+t=0.060 ruth     message 1 from gary: pre-prepare view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 1dbf507d
+t=0.060 ruth     message 5 to alan: prepare view 3, slot 1, digest f69da4a0, tag 72bd6f2a
+t=0.060 ruth     message 6 to jess: prepare view 3, slot 1, digest f69da4a0, tag b8dff100
+t=0.060 ruth     message 7 to gary: prepare view 3, slot 1, digest f69da4a0, tag 97bf5402
+t=0.060 ruth     message 2 from gary: pre-prepare view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag f8d160eb
+t=0.060 ruth     refused gary's second pre-prepare for view 3, slot 1: it already holds gary.1 flour = 12 (digest f69da4a0), not gary.1 flour = 14 (digest 6c527024)
+t=0.060 alan     message 3 from gary: pre-prepare view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 4225a93c
+t=0.060 alan     message 8 to ruth: prepare view 3, slot 1, digest f69da4a0, tag 72bd6f2a
+t=0.060 alan     message 9 to jess: prepare view 3, slot 1, digest f69da4a0, tag 5dd6050d
+t=0.060 alan     message 10 to gary: prepare view 3, slot 1, digest f69da4a0, tag ac8fe6e1
+t=0.060 jess     message 4 from gary: pre-prepare view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 5fd21828
+t=0.060 jess     message 11 to ruth: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=0.060 jess     message 12 to alan: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=0.060 jess     message 13 to gary: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=0.120 alan     message 5 from ruth: prepare view 3, slot 1, digest f69da4a0, tag 72bd6f2a
+t=0.120 alan     prepared slot 1: the pre-prepare and 2 matching prepares, gary.1 flour = 12
+t=0.120 alan     message 14 to ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 6c091a82
+t=0.120 alan     message 15 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=0.120 alan     message 16 to gary: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 4bfabc2c
+t=0.120 jess     message 6 from ruth: prepare view 3, slot 1, digest f69da4a0, tag b8dff100
+t=0.120 gary     message 7 from ruth: prepare view 3, slot 1, digest f69da4a0, tag 97bf5402
+t=0.120 ruth     message 8 from alan: prepare view 3, slot 1, digest f69da4a0, tag 72bd6f2a
+t=0.120 ruth     prepared slot 1: the pre-prepare and 2 matching prepares, gary.1 flour = 12
+t=0.120 ruth     message 17 to alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 6c091a82
+t=0.120 ruth     message 18 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=0.120 ruth     message 19 to gary: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 5468685c
+t=0.120 jess     message 9 from alan: prepare view 3, slot 1, digest f69da4a0, tag 5dd6050d
+t=0.120 gary     message 10 from alan: prepare view 3, slot 1, digest f69da4a0, tag ac8fe6e1
+t=0.120 gary     prepared slot 1: the pre-prepare and 2 matching prepares, gary.1 flour = 12
+t=0.120 gary     message 20 to ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 5468685c
+t=0.120 gary     gary changes its commit to alan after tagging it: flour = 13, not 12
+t=0.120 gary     message 21 to alan: commit view 3, slot 1: gary.1 flour = 13, digest afa217ee, tag 4bfabc2c
+t=0.120 gary     gary lies to jess in its commit: flour = 14, not 12
+t=0.120 gary     message 22 to jess: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=0.120 ruth     message 11 from jess: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=0.120 alan     message 12 from jess: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=0.120 gary     message 13 from jess: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=0.180 ruth     message 14 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 6c091a82
+t=0.180 jess     message 15 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=0.180 gary     message 16 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 4bfabc2c
+t=0.180 alan     message 17 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 6c091a82
+t=0.180 jess     message 18 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=0.180 gary     message 19 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 5468685c
+t=0.180 gary     writes line 1: gary.1 flour = 12 (3 matching commits)
+t=0.180 gary     to customer: written: gary.1 flour = 12, on line 1
+t=0.180 ruth     message 20 from gary: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 5468685c
+t=0.180 ruth     writes line 1: gary.1 flour = 12 (3 matching commits)
+t=0.180 alan     message 21 from gary: commit view 3, slot 1: gary.1 flour = 13, digest afa217ee, tag 4bfabc2c
+t=0.180 alan     refused gary's message: its tag does not check against the key alan shares with gary
+t=0.180 jess     message 22 from gary: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=0.600 alan     message 23 to ruth: prepare view 3, slot 1, digest f69da4a0, tag 72bd6f2a
+t=0.600 alan     message 24 to jess: prepare view 3, slot 1, digest f69da4a0, tag 5dd6050d
+t=0.600 alan     message 25 to gary: prepare view 3, slot 1, digest f69da4a0, tag ac8fe6e1
+t=0.600 alan     message 26 to ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 6c091a82
+t=0.600 alan     message 27 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=0.600 alan     message 28 to gary: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 4bfabc2c
+t=0.600 jess     message 32 to ruth: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=0.600 jess     message 33 to alan: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=0.600 jess     message 34 to gary: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=0.660 ruth     message 23 from alan: prepare view 3, slot 1, digest f69da4a0, tag 72bd6f2a
+t=0.660 jess     message 24 from alan: prepare view 3, slot 1, digest f69da4a0, tag 5dd6050d
+t=0.660 gary     message 25 from alan: prepare view 3, slot 1, digest f69da4a0, tag ac8fe6e1
+t=0.660 ruth     message 26 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 6c091a82
+t=0.660 jess     message 27 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=0.660 gary     message 28 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 4bfabc2c
+t=0.660 ruth     message 38 to alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 6c091a82
+t=0.660 gary     message 39 to alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 4bfabc2c
+t=0.660 ruth     message 32 from jess: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=0.660 alan     message 33 from jess: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=0.660 gary     message 34 from jess: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=0.660 ruth     message 40 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=0.660 gary     gary lies to jess in its commit: flour = 14, not 12
+t=0.660 gary     message 41 to jess: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=0.720 alan     message 38 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 6c091a82
+t=0.720 alan     message 39 from gary: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 4bfabc2c
+t=0.720 alan     writes line 1: gary.1 flour = 12 (3 matching commits)
+t=0.720 jess     message 40 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=0.720 jess     message 41 from gary: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=0.900 jess     message 42 to ruth: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=0.900 jess     message 43 to alan: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=0.900 jess     message 44 to gary: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=0.960 ruth     message 42 from jess: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=0.960 alan     message 43 from jess: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=0.960 gary     message 44 from jess: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=0.960 ruth     message 48 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=0.960 alan     message 49 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=0.960 gary     gary lies to jess in its commit: flour = 14, not 12
+t=0.960 gary     message 50 to jess: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=1.000 ruth     customer: eggs = 30
+t=1.000 ruth     message 51 to gary: request ruth.1 eggs = 30, tag 5618a3fa
+t=1.020 jess     message 48 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=1.020 jess     message 49 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=1.020 jess     message 50 from gary: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=1.060 gary     message 51 from ruth: request ruth.1 eggs = 30, tag 5618a3fa
+t=1.060 gary     primary of view 3: ruth.1 eggs = 30 goes in slot 2
+t=1.060 gary     message 52 to ruth: pre-prepare view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 5c5528f0
+t=1.060 gary     message 53 to alan: pre-prepare view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 087bfc7c
+t=1.060 gary     message 54 to jess: pre-prepare view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag a947a9d3
+t=1.120 ruth     message 52 from gary: pre-prepare view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 5c5528f0
+t=1.120 ruth     message 55 to alan: prepare view 3, slot 2, digest b4576985, tag 6361ef5c
+t=1.120 ruth     message 56 to jess: prepare view 3, slot 2, digest b4576985, tag 49627710
+t=1.120 ruth     message 57 to gary: prepare view 3, slot 2, digest b4576985, tag d40388d9
+t=1.120 alan     message 53 from gary: pre-prepare view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 087bfc7c
+t=1.120 alan     message 58 to ruth: prepare view 3, slot 2, digest b4576985, tag 6361ef5c
+t=1.120 alan     message 59 to jess: prepare view 3, slot 2, digest b4576985, tag 0f6dc3eb
+t=1.120 alan     message 60 to gary: prepare view 3, slot 2, digest b4576985, tag ee93c6cc
+t=1.120 jess     message 54 from gary: pre-prepare view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag a947a9d3
+t=1.120 jess     message 61 to ruth: prepare view 3, slot 2, digest b4576985, tag 49627710
+t=1.120 jess     message 62 to alan: prepare view 3, slot 2, digest b4576985, tag 0f6dc3eb
+t=1.120 jess     message 63 to gary: prepare view 3, slot 2, digest b4576985, tag f14bb1e9
+t=1.180 alan     message 55 from ruth: prepare view 3, slot 2, digest b4576985, tag 6361ef5c
+t=1.180 alan     prepared slot 2: the pre-prepare and 2 matching prepares, ruth.1 eggs = 30
+t=1.180 alan     message 64 to ruth: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 7a9f3ebe
+t=1.180 alan     message 65 to jess: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag a6ace91a
+t=1.180 alan     message 66 to gary: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag de4c17d9
+t=1.180 jess     message 56 from ruth: prepare view 3, slot 2, digest b4576985, tag 49627710
+t=1.180 jess     prepared slot 2: the pre-prepare and 2 matching prepares, ruth.1 eggs = 30
+t=1.180 jess     message 67 to ruth: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 87bbfac0
+t=1.180 jess     message 68 to alan: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag a6ace91a
+t=1.180 jess     message 69 to gary: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 3d95e5b9
+t=1.180 gary     message 57 from ruth: prepare view 3, slot 2, digest b4576985, tag d40388d9
+t=1.180 ruth     message 58 from alan: prepare view 3, slot 2, digest b4576985, tag 6361ef5c
+t=1.180 ruth     prepared slot 2: the pre-prepare and 2 matching prepares, ruth.1 eggs = 30
+t=1.180 ruth     message 70 to alan: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 7a9f3ebe
+t=1.180 ruth     message 71 to jess: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 87bbfac0
+t=1.180 ruth     message 72 to gary: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 1886a011
+t=1.180 jess     message 59 from alan: prepare view 3, slot 2, digest b4576985, tag 0f6dc3eb
+t=1.180 gary     message 60 from alan: prepare view 3, slot 2, digest b4576985, tag ee93c6cc
+t=1.180 gary     prepared slot 2: the pre-prepare and 2 matching prepares, ruth.1 eggs = 30
+t=1.180 gary     message 73 to ruth: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 1886a011
+t=1.180 gary     message 74 to alan: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag de4c17d9
+t=1.180 gary     message 75 to jess: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 3d95e5b9
+t=1.180 ruth     message 61 from jess: prepare view 3, slot 2, digest b4576985, tag 49627710
+t=1.180 alan     message 62 from jess: prepare view 3, slot 2, digest b4576985, tag 0f6dc3eb
+t=1.180 gary     message 63 from jess: prepare view 3, slot 2, digest b4576985, tag f14bb1e9
+t=1.200 jess     message 76 to ruth: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=1.200 jess     message 77 to alan: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=1.200 jess     message 78 to gary: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=1.240 ruth     message 64 from alan: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 7a9f3ebe
+t=1.240 jess     message 65 from alan: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag a6ace91a
+t=1.240 gary     message 66 from alan: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag de4c17d9
+t=1.240 ruth     message 67 from jess: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 87bbfac0
+t=1.240 ruth     writes line 2: ruth.1 eggs = 30 (3 matching commits)
+t=1.240 ruth     to customer: written: ruth.1 eggs = 30, on line 2
+t=1.240 alan     message 68 from jess: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag a6ace91a
+t=1.240 gary     message 69 from jess: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 3d95e5b9
+t=1.240 gary     writes line 2: ruth.1 eggs = 30 (3 matching commits)
+t=1.240 alan     message 70 from ruth: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 7a9f3ebe
+t=1.240 alan     writes line 2: ruth.1 eggs = 30 (3 matching commits)
+t=1.240 jess     message 71 from ruth: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 87bbfac0
+t=1.240 jess     writes line 2: ruth.1 eggs = 30 (3 matching commits)
+t=1.240 gary     message 72 from ruth: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 1886a011
+t=1.240 ruth     message 73 from gary: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 1886a011
+t=1.240 alan     message 74 from gary: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag de4c17d9
+t=1.240 jess     message 75 from gary: commit view 3, slot 2: ruth.1 eggs = 30, digest b4576985, tag 3d95e5b9
+t=1.260 ruth     message 76 from jess: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=1.260 alan     message 77 from jess: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=1.260 gary     message 78 from jess: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=1.260 ruth     message 82 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=1.260 alan     message 83 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=1.260 gary     gary lies to jess in its commit: flour = 14, not 12
+t=1.260 gary     message 84 to jess: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=1.320 jess     message 82 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=1.320 jess     message 83 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=1.320 jess     message 84 from gary: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=1.500 jess     message 85 to ruth: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=1.500 jess     message 86 to alan: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=1.500 jess     message 87 to gary: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=1.560 ruth     message 85 from jess: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=1.560 alan     message 86 from jess: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=1.560 gary     message 87 from jess: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=1.560 ruth     message 91 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=1.560 alan     message 92 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=1.560 gary     gary lies to jess in its commit: flour = 14, not 12
+t=1.560 gary     message 93 to jess: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=1.620 jess     message 91 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=1.620 jess     message 92 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=1.620 jess     message 93 from gary: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=1.800 jess     message 94 to ruth: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=1.800 jess     message 95 to alan: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=1.800 jess     message 96 to gary: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=1.860 ruth     message 94 from jess: prepare view 3, slot 1, digest 6c527024, tag 1f3ddc79
+t=1.860 alan     message 95 from jess: prepare view 3, slot 1, digest 6c527024, tag 0a9cb77d
+t=1.860 gary     message 96 from jess: prepare view 3, slot 1, digest 6c527024, tag 18b2322c
+t=1.860 ruth     message 100 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=1.860 alan     message 101 to jess: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=1.860 gary     gary lies to jess in its commit: flour = 14, not 12
+t=1.860 gary     message 102 to jess: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+t=1.920 jess     message 100 from ruth: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag ec03736d
+t=1.920 jess     message 101 from alan: commit view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag bae79a7f
+t=1.920 jess     message 102 from gary: commit view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag 15d25730
+ledgers of the correct shops:
+  alan     1: flour = 12; 2: eggs = 30
+  jess     1: (blank); 2: eggs = 30
+  ruth     1: flour = 12; 2: eggs = 30
+refused: second pre-prepare 1, tag 1

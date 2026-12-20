@@ -1,0 +1,10 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario gary-lies (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# shown: gary's commit to alan, changed after its tag was made, and alan's refusal, from results/raw/ch10-gary-lies.txt
+t=0.120 gary     gary changes its commit to alan after tagging it: flour = 13, not 12
+t=0.120 gary     message 21 to alan: commit view 3, slot 1: gary.1 flour = 13, digest afa217ee, tag 4bfabc2c
+t=0.180 alan     refused gary's message: its tag does not check against the key alan shares with gary

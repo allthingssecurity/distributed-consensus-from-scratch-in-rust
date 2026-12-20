@@ -1,0 +1,131 @@
+# command: cargo run -q --release -- hunt --protocol pbft --seed 1 --keep  --plant quorum-2f --trace 3583..3606 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 1: 4 shops (ruth alan jess gary), PBFT, f = 1: gary lies until t=6.000; 40 customer counts; network faults until t=6.000, then calm until t=12.000; planted bug: a quorum of 2f, not 2f + 1
+view 3, the primary is gary; gary tells jess his counts +3; of each message: 15% kept back, 3% another count, 10% changed after tagging, 9% a second pre-prepare
+network faults kept: 0 of the seed's 1:
+t=3.583 gary     customer: eggs = 45
+t=3.583 gary     primary of view 3: gary.6 eggs = 45 goes in slot 17
+t=3.583 gary     message 559 to ruth: pre-prepare view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag 1932d1af
+t=3.583 gary     message 560 to alan: pre-prepare view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag db43c59e
+t=3.583 gary     gary lies to jess in its pre-prepare: eggs = 48, not 45
+t=3.583 gary     message 561 to jess: pre-prepare view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag 2074bda3
+t=3.587 alan     message 560 from gary: pre-prepare view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag db43c59e
+t=3.587 alan     message 562 to ruth: prepare view 3, slot 17, digest 43a4132e, tag b3dde685
+t=3.587 alan     message 563 to jess: prepare view 3, slot 17, digest 43a4132e, tag 4348cb58
+t=3.587 alan     message 564 to gary: prepare view 3, slot 17, digest 43a4132e, tag 7005b12d
+t=3.587 alan     (planted bug) alan counts 2f matching votes as a quorum: it adds ruth's prepare view 3, slot 17, digest 43a4132e
+t=3.587 alan     prepared slot 17: the pre-prepare and 2 matching prepares, gary.6 eggs = 45
+t=3.587 alan     message 565 to ruth: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag 0bc526ef
+t=3.587 alan     message 566 to jess: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag 63245e50
+t=3.587 alan     message 567 to gary: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag fa731fd4
+t=3.590 ruth     message 562 from alan: prepare view 3, slot 17, digest 43a4132e, tag b3dde685
+t=3.591 jess     message 561 from gary: pre-prepare view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag 2074bda3
+t=3.591 jess     message 568 to ruth: prepare view 3, slot 17, digest 6eca8eb3, tag 23fc13a1
+t=3.591 jess     message 569 to alan: prepare view 3, slot 17, digest 6eca8eb3, tag eb2f4217
+t=3.591 jess     message 570 to gary: prepare view 3, slot 17, digest 6eca8eb3, tag b8cf8d58
+t=3.591 jess     (planted bug) jess counts 2f matching votes as a quorum: it adds ruth's prepare view 3, slot 17, digest 6eca8eb3
+t=3.591 jess     prepared slot 17: the pre-prepare and 2 matching prepares, gary.6 eggs = 48
+t=3.591 jess     message 571 to ruth: commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag 523f8b08
+t=3.591 jess     message 572 to alan: commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag 5287eae4
+t=3.591 jess     message 573 to gary: commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag f35d48ba
+t=3.592 jess     message 563 from alan: prepare view 3, slot 17, digest 43a4132e, tag 4348cb58
+t=3.593 ruth     message 565 from alan: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag 0bc526ef
+t=3.594 ruth     message 568 from jess: prepare view 3, slot 17, digest 6eca8eb3, tag 23fc13a1
+t=3.595 ruth     message 559 from gary: pre-prepare view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag 1932d1af
+t=3.595 ruth     message 574 to alan: prepare view 3, slot 17, digest 43a4132e, tag b3dde685
+t=3.595 ruth     message 575 to jess: prepare view 3, slot 17, digest 43a4132e, tag 2048f8cf
+t=3.595 ruth     message 576 to gary: prepare view 3, slot 17, digest 43a4132e, tag ce126808
+t=3.595 ruth     prepared slot 17: the pre-prepare and 2 matching prepares, gary.6 eggs = 45
+t=3.595 ruth     message 577 to alan: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag 0bc526ef
+t=3.595 ruth     message 578 to jess: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag fa9735e4
+t=3.595 ruth     message 579 to gary: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag e7798784
+t=3.595 ruth     (planted bug) ruth counts 2f matching votes as a quorum: it adds jess's commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e
+t=3.595 ruth     writes line 17: gary.6 eggs = 45 (3 matching commits)
+t=3.595 jess     message 566 from alan: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag 63245e50
+t=3.595 alan     message 569 from jess: prepare view 3, slot 17, digest 6eca8eb3, tag eb2f4217
+t=3.597 gary     message 564 from alan: prepare view 3, slot 17, digest 43a4132e, tag 7005b12d
+t=3.597 gary     (planted bug) gary counts 2f matching votes as a quorum: it adds ruth's prepare view 3, slot 17, digest 43a4132e
+t=3.597 gary     prepared slot 17: the pre-prepare and 2 matching prepares, gary.6 eggs = 45
+t=3.597 gary     message 580 to ruth: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag e7798784
+t=3.597 gary     message 581 to alan: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag fa731fd4
+t=3.597 gary     gary lies to jess in its commit: eggs = 48, not 45
+t=3.597 gary     message 582 to jess: commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag f35d48ba
+t=3.597 gary     message 567 from alan: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag fa731fd4
+t=3.597 gary     (planted bug) gary counts 2f matching votes as a quorum: it adds ruth's commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e
+t=3.597 gary     writes line 17: gary.6 eggs = 45 (3 matching commits)
+t=3.597 gary     to customer: written: gary.6 eggs = 45, on line 17
+t=3.597 gary     message 576 from ruth: prepare view 3, slot 17, digest 43a4132e, tag ce126808
+t=3.598 alan     message 572 from jess: commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag 5287eae4
+t=3.598 jess     message 575 from ruth: prepare view 3, slot 17, digest 43a4132e, tag 2048f8cf
+t=3.598 jess     refused ruth's second prepare for slot 17: digest 43a4132e, after 6eca8eb3
+t=3.598 gary     message 579 from ruth: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag e7798784
+t=3.599 gary     message 570 from jess: prepare view 3, slot 17, digest 6eca8eb3, tag b8cf8d58
+t=3.600 ruth     message 583 to alan: prepare view 3, slot 7, digest dd241393, tag 408142f2
+t=3.600 ruth     message 584 to jess: prepare view 3, slot 7, digest dd241393, tag deb59e22
+t=3.600 ruth     message 585 to gary: prepare view 3, slot 7, digest dd241393, tag 1c520120
+t=3.600 ruth     message 586 to alan: commit view 3, slot 7: gary.3 eggs = 65, digest dd241393, tag dbfd528f
+t=3.600 ruth     message 587 to jess: commit view 3, slot 7: gary.3 eggs = 65, digest dd241393, tag 95fdf4ff
+t=3.600 ruth     message 588 to gary: commit view 3, slot 7: gary.3 eggs = 65, digest dd241393, tag 39bf82b0
+t=3.600 alan     message 592 to ruth: prepare view 3, slot 7, digest 74fdb1da, tag 5d9c0563
+t=3.600 alan     message 593 to jess: prepare view 3, slot 7, digest 74fdb1da, tag 841dd7c9
+t=3.600 alan     message 594 to gary: prepare view 3, slot 7, digest 74fdb1da, tag b098faaf
+t=3.600 jess     message 604 to ruth: prepare view 3, slot 7, digest 1fe80ffc, tag 76e5f23c
+t=3.600 jess     message 605 to alan: prepare view 3, slot 7, digest 1fe80ffc, tag 313abdc1
+t=3.600 jess     message 606 to gary: prepare view 3, slot 7, digest 1fe80ffc, tag 9c49642b
+t=3.600 jess     message 607 to ruth: commit view 3, slot 7: gary.3 eggs = 67, digest 1fe80ffc, tag 01859ab0
+t=3.600 jess     message 608 to alan: commit view 3, slot 7: gary.3 eggs = 67, digest 1fe80ffc, tag 2767dfcc
+t=3.600 jess     message 609 to gary: commit view 3, slot 7: gary.3 eggs = 67, digest 1fe80ffc, tag 932148d5
+t=3.600 gary     message 613 to ruth: pre-prepare view 3, slot 7: gary.3 eggs = 64, digest 74fdb1da, tag 3c8d5d0e
+t=3.600 gary     gary lies to ruth: a second pre-prepare for the slot, eggs = 68
+t=3.600 gary     message 614 to ruth: pre-prepare view 3, slot 7: gary.3 eggs = 68, digest a5e025e5, tag 8f518e86
+t=3.600 gary     message 615 to alan: pre-prepare view 3, slot 7: gary.3 eggs = 64, digest 74fdb1da, tag f8c859ed
+t=3.600 gary     gary lies to alan: a second pre-prepare for the slot, eggs = 67
+t=3.600 gary     message 616 to alan: pre-prepare view 3, slot 7: gary.3 eggs = 67, digest 1fe80ffc, tag ce867dbb
+t=3.600 gary     gary lies to jess in its pre-prepare: eggs = 67, not 64
+t=3.600 gary     message 617 to jess: pre-prepare view 3, slot 7: gary.3 eggs = 67, digest 1fe80ffc, tag 1f3f45d6
+t=3.600 gary     gary changes its pre-prepare to ruth after tagging it: eggs = 69, not 64
+t=3.600 gary     message 621 to ruth: pre-prepare view 3, slot 7: gary.3 eggs = 69, digest 579eb74a, tag 3c8d5d0e
+t=3.600 gary     gary keeps back its pre-prepare to alan
+t=3.600 gary     gary lies to jess in its pre-prepare: eggs = 67, not 64
+t=3.600 gary     message 622 to jess: pre-prepare view 3, slot 7: gary.3 eggs = 67, digest 1fe80ffc, tag 1f3f45d6
+t=3.601 alan     message 574 from ruth: prepare view 3, slot 17, digest 43a4132e, tag b3dde685
+t=3.602 ruth     message 571 from jess: commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag 523f8b08
+t=3.602 ruth     refused jess's second commit for slot 17: digest 6eca8eb3, after 43a4132e
+t=3.602 ruth     message 614 from gary: pre-prepare view 3, slot 7: gary.3 eggs = 68, digest a5e025e5, tag 8f518e86
+t=3.602 ruth     refused gary's second pre-prepare for view 3, slot 7: it already holds gary.3 eggs = 65 (digest dd241393), not gary.3 eggs = 68 (digest a5e025e5)
+t=3.603 gary     message 573 from jess: commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag f35d48ba
+t=3.603 jess     message 582 from gary: commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3, tag f35d48ba
+t=3.603 jess     (planted bug) jess counts 2f matching votes as a quorum: it adds ruth's commit view 3, slot 17: gary.6 eggs = 48, digest 6eca8eb3
+t=3.603 jess     writes line 17: gary.6 eggs = 48 (3 matching commits)
+t=3.603 jess     message 593 from alan: prepare view 3, slot 7, digest 74fdb1da, tag 841dd7c9
+t=3.603 alan     message 623 to jess: commit view 3, slot 1: gary.1 flour = 62, digest 0a856c3e, tag d6d58cfd
+t=3.603 gary     gary lies to jess in its commit: flour = 65, not 62
+t=3.603 gary     message 624 to jess: commit view 3, slot 1: gary.1 flour = 65, digest 6bb29888, tag 1d5069a3
+t=3.603 alan     message 605 from jess: prepare view 3, slot 7, digest 1fe80ffc, tag 313abdc1
+t=3.603 alan     message 615 from gary: pre-prepare view 3, slot 7: gary.3 eggs = 64, digest 74fdb1da, tag f8c859ed
+t=3.604 jess     message 578 from ruth: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag fa9735e4
+t=3.604 jess     refused ruth's second commit for slot 17: digest 43a4132e, after 6eca8eb3
+t=3.604 gary     message 594 from alan: prepare view 3, slot 7, digest 74fdb1da, tag b098faaf
+t=3.604 jess     message 625 to alan: commit view 3, slot 12: gary.5 oats = 18, digest 8afa49dc, tag 942a7ffc
+t=3.604 ruth     message 621 from gary: pre-prepare view 3, slot 7: gary.3 eggs = 69, digest 579eb74a, tag 3c8d5d0e
+t=3.604 ruth     refused gary's message: its tag does not check against the key ruth shares with gary
+t=3.605 alan     message 577 from ruth: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag 0bc526ef
+t=3.605 alan     (planted bug) alan counts 2f matching votes as a quorum: it adds gary's commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e
+t=3.605 alan     writes line 17: gary.6 eggs = 45 (3 matching commits)
+t=3.605 ruth     message 580 from gary: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag e7798784
+t=3.605 alan     message 581 from gary: commit view 3, slot 17: gary.6 eggs = 45, digest 43a4132e, tag fa731fd4
+t=3.605 jess     message 623 from alan: commit view 3, slot 1: gary.1 flour = 62, digest 0a856c3e, tag d6d58cfd
+t=3.606 ruth     customer: flour = 51
+t=3.606 ruth     message 626 to gary: request ruth.5 flour = 51, tag 07b8ec85
+t=3.606 alan     message 583 from ruth: prepare view 3, slot 7, digest dd241393, tag 408142f2
+t=3.606 alan     message 586 from ruth: commit view 3, slot 7: gary.3 eggs = 65, digest dd241393, tag dbfd528f
+t=3.606 ruth     message 607 from jess: commit view 3, slot 7: gary.3 eggs = 67, digest 1fe80ffc, tag 01859ab0
+t=3.606 gary     message 609 from jess: commit view 3, slot 7: gary.3 eggs = 67, digest 1fe80ffc, tag 932148d5
+t=3.606 alan     message 625 from jess: commit view 3, slot 12: gary.5 oats = 18, digest 8afa49dc, tag 942a7ffc
+2682 events; gary lied in 104 messages
+agreement broken: line 17: alan wrote eggs = 45 (gary), jess wrote eggs = 48 (gary)

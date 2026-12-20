@@ -1,0 +1,11 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario gary-lies (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# shown: gary's two pre-prepares to ruth for slot 1 and her refusal of the second, from results/raw/ch10-gary-lies.txt
+t=0.000 gary     message 1 to ruth: pre-prepare view 3, slot 1: gary.1 flour = 12, digest f69da4a0, tag 1dbf507d
+t=0.000 gary     gary lies to ruth: a second pre-prepare for the slot, flour = 14
+t=0.000 gary     message 2 to ruth: pre-prepare view 3, slot 1: gary.1 flour = 14, digest 6c527024, tag f8d160eb
+t=0.060 ruth     refused gary's second pre-prepare for view 3, slot 1: it already holds gary.1 flour = 12 (digest f69da4a0), not gary.1 flour = 14 (digest 6c527024)

@@ -1,0 +1,13 @@
+# command: cargo run -q --release -- hunt --protocol pbft --seeds 1..1000 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+hunting seeds 1 to 1000: 4 shops (ruth alan jess gary), PBFT, f = 1: gary lies until t=6.000; 40 customer counts; network faults until t=6.000, then calm until t=12.000
+1000 seeds, 2052161 events: 1000 passed, 0 broke a rule
+gary was the primary in 268 seeds and lied in 88441 messages; 0 of the seeds that broke a rule had him as the primary
+the correct shops refused: second pre-prepare 59941, second vote 24078, tag 6630
+  agreement  0
+  liveness   0

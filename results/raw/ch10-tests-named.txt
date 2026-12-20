@@ -1,0 +1,38 @@
+# command: cargo test -q --release -- bft:: vendor:: --list (in code/): the chapter's tests by name
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+bft::auth::tests::a_pair_shares_one_key_and_pairs_differ: test
+bft::auth::tests::a_tag_checks_only_for_its_text_and_its_pair: test
+bft::auth::tests::hmac_sha256_rfc_4231_cases: test
+bft::auth::tests::sha256_fips_180_4_examples: test
+bft::dag::tests::a_second_block_for_a_round_is_not_echoed: test
+bft::dag::tests::anchors_take_turns_from_ruth: test
+bft::hotstuff::tests::a_gap_in_the_views_delays_the_commit: test
+bft::hotstuff::tests::a_shop_votes_once_a_view_and_never_against_its_lock: test
+bft::hotstuff::tests::three_views_in_a_row_commit_the_first: test
+bft::hunt::tests::a_seed_runs_the_same_twice: test
+bft::hunt::tests::quorum_2f_is_caught: test
+bft::hunt::tests::the_rules_hold_with_a_liar_and_no_network_faults: test
+bft::pbft::tests::a_digest_that_is_not_the_request_s_is_refused: test
+bft::pbft::tests::a_message_whose_tag_does_not_check_is_refused: test
+bft::pbft::tests::a_pre_prepare_from_a_backup_is_refused: test
+bft::pbft::tests::a_prepare_from_the_primary_is_refused: test
+bft::pbft::tests::a_second_different_pre_prepare_for_a_slot_is_refused: test
+bft::pbft::tests::a_shop_told_another_count_writes_what_2f_plus_1_commit: test
+bft::pbft::tests::prepared_after_the_pre_prepare_and_2f_prepares: test
+bft::pbft::tests::three_shops_cannot_survive_one_liar: test
+bft::pbft::tests::two_ledgers_that_differ_are_found: test
+bft::scenarios::tests::chain_commits_b5_with_b2_and_b3_after_the_silent_view: test
+bft::scenarios::tests::dag_orders_the_same_at_every_shop_for_many_seeds: test
+bft::scenarios::tests::gary_lies_leaves_jess_blank_and_no_shop_wrong: test
+bft::scenarios::tests::ledger_writes_line_1_at_every_shop: test
+vendor::hmac::tests::length_extension_does_not_carry_over: test
+vendor::hmac::tests::rfc4231_cases: test
+vendor::sha256::tests::fips_vectors: test
+vendor::sha256::tests::letters_on_a_26_hour_clock: test
+vendor::sha256::tests::padding_lengths: test
+vendor::sha256::tests::pieces_give_the_same_answer: test
+vendor::sha256::tests::the_32_bit_clock: test

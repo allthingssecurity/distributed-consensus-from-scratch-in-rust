@@ -1,0 +1,109 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario chain (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+leaders: view 1 ruth, 2 alan, 3 jess, 4 gary (silent), 5 ruth, 6 alan, 7 jess
+t=0.000 ruth     customer: flour = 12
+t=0.000 alan     customer: oats = 5
+t=0.000 jess     customer: eggs = 30
+t=0.000 gary     customer: flour = 40
+t=0.000 ruth     customer: flour = 11
+t=0.000 alan     customer: oats = 4
+t=0.000 jess     customer: eggs = 29
+t=0.000 ruth     message 1 to alan: propose b1: flour = 12, parent b0 (9da268b3)
+t=0.000 ruth     message 2 to jess: propose b1: flour = 12, parent b0 (9da268b3)
+t=0.000 ruth     message 3 to gary: propose b1: flour = 12, parent b0 (9da268b3)
+t=0.060 alan     message 1 from ruth: propose b1: flour = 12, parent b0 (9da268b3)
+t=0.060 jess     message 2 from ruth: propose b1: flour = 12, parent b0 (9da268b3)
+t=0.060 gary     message 3 from ruth: propose b1: flour = 12, parent b0 (9da268b3)
+t=0.120 jess     certificate for b1: 3 votes in view 1
+t=0.120 gary     certificate for b1: 3 votes in view 1
+t=0.120 ruth     certificate for b1: 3 votes in view 1
+t=0.120 alan     certificate for b1: 3 votes in view 1
+t=0.120 alan     message 16 to ruth: propose b2: oats = 5, parent b1 (d0d67abf)
+t=0.120 alan     message 17 to jess: propose b2: oats = 5, parent b1 (d0d67abf)
+t=0.120 alan     message 18 to gary: propose b2: oats = 5, parent b1 (d0d67abf)
+t=0.180 ruth     message 16 from alan: propose b2: oats = 5, parent b1 (d0d67abf)
+t=0.180 jess     message 17 from alan: propose b2: oats = 5, parent b1 (d0d67abf)
+t=0.180 gary     message 18 from alan: propose b2: oats = 5, parent b1 (d0d67abf)
+t=0.240 jess     certificate for b2: 3 votes in view 2
+t=0.240 jess     locks on b1: b1 and b2 are certified, views 1 and 2
+t=0.240 jess     message 31 to ruth: propose b3: eggs = 30, parent b2 (b209faea)
+t=0.240 jess     message 32 to alan: propose b3: eggs = 30, parent b2 (b209faea)
+t=0.240 jess     message 33 to gary: propose b3: eggs = 30, parent b2 (b209faea)
+t=0.240 gary     certificate for b2: 3 votes in view 2
+t=0.240 gary     locks on b1: b1 and b2 are certified, views 1 and 2
+t=0.240 ruth     certificate for b2: 3 votes in view 2
+t=0.240 ruth     locks on b1: b1 and b2 are certified, views 1 and 2
+t=0.240 alan     certificate for b2: 3 votes in view 2
+t=0.240 alan     locks on b1: b1 and b2 are certified, views 1 and 2
+t=0.300 ruth     message 31 from jess: propose b3: eggs = 30, parent b2 (b209faea)
+t=0.300 alan     message 32 from jess: propose b3: eggs = 30, parent b2 (b209faea)
+t=0.300 gary     message 33 from jess: propose b3: eggs = 30, parent b2 (b209faea)
+t=0.360 alan     certificate for b3: 3 votes in view 3
+t=0.360 alan     locks on b2: b2 and b3 are certified, views 2 and 3
+t=0.360 alan     commits b1: b1, b2 and b3 are certified, views 1, 2 and 3 in a row
+t=0.360 gary     certificate for b3: 3 votes in view 3
+t=0.360 gary     locks on b2: b2 and b3 are certified, views 2 and 3
+t=0.360 gary     commits b1: b1, b2 and b3 are certified, views 1, 2 and 3 in a row
+t=0.360 gary     gary keeps back its proposal for view 4
+t=0.360 ruth     certificate for b3: 3 votes in view 3
+t=0.360 ruth     locks on b2: b2 and b3 are certified, views 2 and 3
+t=0.360 ruth     commits b1: b1, b2 and b3 are certified, views 1, 2 and 3 in a row
+t=0.360 jess     certificate for b3: 3 votes in view 3
+t=0.360 jess     locks on b2: b2 and b3 are certified, views 2 and 3
+t=0.360 jess     commits b1: b1, b2 and b3 are certified, views 1, 2 and 3 in a row
+t=0.860 alan     view 4: no certificate after 500 ms, on to view 5
+t=0.860 gary     view 4: no certificate after 500 ms, on to view 5
+t=0.860 ruth     view 4: no certificate after 500 ms, on to view 5
+t=0.860 ruth     message 46 to alan: propose b5: flour = 11, parent b3 (967e9596)
+t=0.860 ruth     message 47 to jess: propose b5: flour = 11, parent b3 (967e9596)
+t=0.860 ruth     message 48 to gary: propose b5: flour = 11, parent b3 (967e9596)
+t=0.860 jess     view 4: no certificate after 500 ms, on to view 5
+t=0.920 alan     message 46 from ruth: propose b5: flour = 11, parent b3 (967e9596)
+t=0.920 jess     message 47 from ruth: propose b5: flour = 11, parent b3 (967e9596)
+t=0.920 gary     message 48 from ruth: propose b5: flour = 11, parent b3 (967e9596)
+t=0.980 jess     certificate for b5: 3 votes in view 5
+t=0.980 gary     certificate for b5: 3 votes in view 5
+t=0.980 ruth     certificate for b5: 3 votes in view 5
+t=0.980 alan     certificate for b5: 3 votes in view 5
+t=0.980 alan     message 61 to ruth: propose b6: oats = 4, parent b5 (92655082)
+t=0.980 alan     message 62 to jess: propose b6: oats = 4, parent b5 (92655082)
+t=0.980 alan     message 63 to gary: propose b6: oats = 4, parent b5 (92655082)
+t=1.040 ruth     message 61 from alan: propose b6: oats = 4, parent b5 (92655082)
+t=1.040 jess     message 62 from alan: propose b6: oats = 4, parent b5 (92655082)
+t=1.040 gary     message 63 from alan: propose b6: oats = 4, parent b5 (92655082)
+t=1.100 jess     certificate for b6: 3 votes in view 6
+t=1.100 jess     locks on b5: b5 and b6 are certified, views 5 and 6
+t=1.100 jess     message 76 to ruth: propose b7: eggs = 29, parent b6 (eb69c36b)
+t=1.100 jess     message 77 to alan: propose b7: eggs = 29, parent b6 (eb69c36b)
+t=1.100 jess     message 78 to gary: propose b7: eggs = 29, parent b6 (eb69c36b)
+t=1.100 gary     certificate for b6: 3 votes in view 6
+t=1.100 gary     locks on b5: b5 and b6 are certified, views 5 and 6
+t=1.100 ruth     certificate for b6: 3 votes in view 6
+t=1.100 ruth     locks on b5: b5 and b6 are certified, views 5 and 6
+t=1.100 alan     certificate for b6: 3 votes in view 6
+t=1.100 alan     locks on b5: b5 and b6 are certified, views 5 and 6
+t=1.160 ruth     message 76 from jess: propose b7: eggs = 29, parent b6 (eb69c36b)
+t=1.160 alan     message 77 from jess: propose b7: eggs = 29, parent b6 (eb69c36b)
+t=1.160 gary     message 78 from jess: propose b7: eggs = 29, parent b6 (eb69c36b)
+t=1.220 alan     certificate for b7: 3 votes in view 7
+t=1.220 alan     locks on b6: b6 and b7 are certified, views 6 and 7
+t=1.220 alan     commits b2, b3, b5: b5, b6 and b7 are certified, views 5, 6 and 7 in a row
+t=1.220 gary     certificate for b7: 3 votes in view 7
+t=1.220 gary     locks on b6: b6 and b7 are certified, views 6 and 7
+t=1.220 gary     commits b2, b3, b5: b5, b6 and b7 are certified, views 5, 6 and 7 in a row
+t=1.220 ruth     certificate for b7: 3 votes in view 7
+t=1.220 ruth     locks on b6: b6 and b7 are certified, views 6 and 7
+t=1.220 ruth     commits b2, b3, b5: b5, b6 and b7 are certified, views 5, 6 and 7 in a row
+t=1.220 jess     certificate for b7: 3 votes in view 7
+t=1.220 jess     locks on b6: b6 and b7 are certified, views 6 and 7
+t=1.220 jess     commits b2, b3, b5: b5, b6 and b7 are certified, views 5, 6 and 7 in a row
+at the end (t=1.720):
+  alan     view 8; locked on b6; committed: b1 flour = 12, b2 oats = 5, b3 eggs = 30, b5 flour = 11
+  gary     view 8; locked on b6; committed: b1 flour = 12, b2 oats = 5, b3 eggs = 30, b5 flour = 11
+  jess     view 8; locked on b6; committed: b1 flour = 12, b2 oats = 5, b3 eggs = 30, b5 flour = 11
+  ruth     view 8; locked on b6; committed: b1 flour = 12, b2 oats = 5, b3 eggs = 30, b5 flour = 11

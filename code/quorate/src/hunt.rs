@@ -12,6 +12,8 @@
 //!   quorate hunt ... --plant prevote-gap  chapter 7's PreVote, put back
 //!   quorate hunt --protocol epaxos ...    chapter 9: five shops on
 //!                                         EPaxos* (leaderless/hunt.rs)
+//!   quorate hunt --protocol pbft ...      chapter 10: four shops on PBFT,
+//!                                         one of them lying (bft/hunt.rs)
 //!
 //! A run is three shops (ruth, tom, alan) with PreVote and CheckQuorum on,
 //! as `quorate raft` runs them, and ReadIndex reads. For its first 6
@@ -997,7 +999,8 @@ fn one(seed: &str, args: &Args) {
 }
 
 pub fn main(args: &[String]) -> Result<(), String> {
-    // chapter 9: `--protocol epaxos` hunts EPaxos* on five shops
+    // chapter 9: `--protocol epaxos` hunts EPaxos* on five shops;
+    // chapter 10: `--protocol pbft`, PBFT on four shops with a liar
     if let Some(k) = args.iter().position(|a| a == "--protocol") {
         let mut rest = args.to_vec();
         let p = rest.get(k + 1).cloned().ok_or("--protocol needs a value")?;
@@ -1005,7 +1008,8 @@ pub fn main(args: &[String]) -> Result<(), String> {
         return match p.as_str() {
             "raft" => main(&rest),
             "epaxos" => crate::leaderless::hunt::main(&rest),
-            _ => Err(format!("--protocol {p}: raft or epaxos")),
+            "pbft" => crate::bft::hunt::main(&rest),
+            _ => Err(format!("--protocol {p}: raft, epaxos or pbft")),
         };
     }
     let a = parse(args)?;

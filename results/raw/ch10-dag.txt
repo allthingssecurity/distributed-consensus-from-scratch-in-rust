@@ -1,0 +1,47 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario dag (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+seed swaledale; faults: lose 0%, duplicate 0%, delay 20..80 ms, crash 0%
+anchors: round 2 ruth, round 4 alan
+t=0.000 ruth     customer: flour = 12
+t=0.000 alan     customer: oats = 5
+t=0.000 jess     customer: eggs = 30
+t=0.000 gary     customer: flour = 40
+t=0.000 ruth     proposes ruth/1: flour = 12; no parents
+t=0.000 alan     proposes alan/1: oats = 5; no parents
+t=0.000 jess     proposes jess/1: eggs = 30; no parents
+t=0.000 gary     proposes gary/1: flour = 40; no parents
+t=0.000 gary     gary sends jess two blocks for round 1: flour = 40 and flour = 44
+t=0.043 jess     refused gary's second block for round 1: it echoed gary/1 (a88982d6) already, not this one (2ac9af18)
+t=0.126 ruth     proposes ruth/2: no count; parents: gary jess ruth of round 1
+t=0.130 alan     proposes alan/2: no count; parents: gary jess ruth of round 1
+t=0.140 gary     proposes gary/2: no count; parents: alan gary ruth of round 1
+t=0.152 jess     proposes jess/2: no count; parents: gary jess ruth of round 1
+t=0.274 alan     proposes alan/3: no count; parents: alan gary ruth of round 2
+t=0.281 jess     proposes jess/3: no count; parents: alan gary ruth of round 2
+t=0.281 ruth     proposes ruth/3: no count; parents: alan jess ruth of round 2
+t=0.302 gary     proposes gary/3: no count; parents: alan gary jess ruth of round 2
+t=0.395 gary     commits anchor ruth/2 (2 votes in round 3): orders gary/1 jess/1 ruth/1 ruth/2
+t=0.403 ruth     commits anchor ruth/2 (2 votes in round 3): orders gary/1 jess/1 ruth/1 ruth/2
+t=0.404 gary     proposes gary/4: no count; parents: alan jess ruth of round 3
+t=0.406 ruth     proposes ruth/4: no count; parents: alan jess ruth of round 3
+t=0.417 jess     commits anchor ruth/2 (2 votes in round 3): orders gary/1 jess/1 ruth/1 ruth/2
+t=0.422 jess     proposes jess/4: no count; parents: alan gary jess of round 3
+t=0.426 alan     commits anchor ruth/2 (2 votes in round 3): orders gary/1 jess/1 ruth/1 ruth/2
+t=0.437 alan     proposes alan/4: no count; parents: alan jess ruth of round 3
+t=0.560 gary     proposes gary/5: no count; parents: alan gary jess ruth of round 4
+t=0.573 ruth     proposes ruth/5: no count; parents: alan gary ruth of round 4
+t=0.576 jess     proposes jess/5: no count; parents: alan gary ruth of round 4
+t=0.582 alan     proposes alan/5: no count; parents: alan gary ruth of round 4
+t=0.699 ruth     commits anchor alan/4 (2 votes in round 5): orders alan/1 alan/2 gary/2 jess/2 alan/3 jess/3 ruth/3 alan/4
+t=0.709 gary     commits anchor alan/4 (2 votes in round 5): orders alan/1 alan/2 gary/2 jess/2 alan/3 jess/3 ruth/3 alan/4
+t=0.713 jess     commits anchor alan/4 (2 votes in round 5): orders alan/1 alan/2 gary/2 jess/2 alan/3 jess/3 ruth/3 alan/4
+t=0.715 alan     commits anchor alan/4 (2 votes in round 5): orders alan/1 alan/2 gary/2 jess/2 alan/3 jess/3 ruth/3 alan/4
+the order at each shop:
+  alan     gary/1 jess/1 ruth/1 ruth/2 alan/1 alan/2 gary/2 jess/2 alan/3 jess/3 ruth/3 alan/4
+  gary     gary/1 jess/1 ruth/1 ruth/2 alan/1 alan/2 gary/2 jess/2 alan/3 jess/3 ruth/3 alan/4
+  jess     gary/1 jess/1 ruth/1 ruth/2 alan/1 alan/2 gary/2 jess/2 alan/3 jess/3 ruth/3 alan/4
+  ruth     gary/1 jess/1 ruth/1 ruth/2 alan/1 alan/2 gary/2 jess/2 alan/3 jess/3 ruth/3 alan/4
