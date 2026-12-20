@@ -1,7 +1,7 @@
 # Distributed Consensus from Scratch in Rust — the code
 
-This is the code for the book **Distributed Consensus from Scratch in Rust: Clocks, Raft, Leaderless and Byzantine
-Agreement, Tested by Simulation**. The book is set in Swaledale, in the Yorkshire Dales, where four community-owned
+This is the code for the book **[Distributed Consensus from Scratch in Rust: Clocks, Raft, Leaderless and Byzantine
+Agreement, Tested by Simulation](https://leanpub.com/distributedconsensusfromscratchinrust)**. The book is set in Swaledale, in the Yorkshire Dales, where four community-owned
 village shops share one stock ledger. Ruth keeps the ledger book, Tom's farm shop up the dale has a poor phone signal,
 Alan wants every slip numbered, Jess opens a new shop halfway through, and in the last chapter Gary takes over a shop
 and fiddles the entries.
