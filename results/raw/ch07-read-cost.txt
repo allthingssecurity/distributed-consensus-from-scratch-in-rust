@@ -1,0 +1,71 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario read-cost (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario read-cost, reads as ledger lines: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0% (measured delays below replace the delay)
+PreVote and CheckQuorum; election timeouts 1000..2000 ms; heartbeat every 100 ms (heartbeats and their replies are not shown)
+places: ruth in london, alan in us-east, tom in mumbai; at each shop a write every second from t=3.000 to t=20.000, and a read half a second after each write
+reads (answers given from t=3.000 on):
+  ruth: 17 answers, median 100 ms, fastest 97 ms, slowest 104 ms
+  tom: 16 answers, median 513 ms, fastest 499 ms, slowest 525 ms
+  alan: 17 answers, median 201 ms, fastest 196 ms, slowest 207 ms
+writes:
+  ruth: 17 answers, median 100 ms, fastest 96 ms, slowest 103 ms
+  tom: 17 answers, median 513 ms, fastest 497 ms, slowest 528 ms
+  alan: 17 answers, median 201 ms, fastest 195 ms, slowest 205 ms
+leader at the end: ruth
+ruth     102 lines, the last from term 1, commit 102
+tom      102 lines, the last from term 1, commit 102
+alan     102 lines, the last from term 1, commit 102
+the checker, on the customers' requests and answers:
+  history: 101 operations (0 never answered) on 3 key(s)
+  key 1: linearizable: 34 operations, 34 steps
+  key 2: linearizable: 34 operations, 34 steps
+  key 3: linearizable: 33 operations, 33 steps
+  verdict: linearizable
+
+scenario read-cost, ReadIndex reads: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0% (measured delays below replace the delay)
+PreVote and CheckQuorum; election timeouts 1000..2000 ms; heartbeat every 100 ms (heartbeats and their replies are not shown)
+places: ruth in london, alan in us-east, tom in mumbai; at each shop a write every second from t=3.000 to t=20.000, and a read half a second after each write
+reads (answers given from t=3.000 on):
+  ruth: 17 answers, median 100 ms, fastest 96 ms, slowest 103 ms
+  tom: 16 answers, median 508 ms, fastest 498 ms, slowest 522 ms
+  alan: 17 answers, median 200 ms, fastest 195 ms, slowest 207 ms
+writes:
+  ruth: 17 answers, median 100 ms, fastest 97 ms, slowest 104 ms
+  tom: 17 answers, median 511 ms, fastest 496 ms, slowest 523 ms
+  alan: 17 answers, median 199 ms, fastest 193 ms, slowest 205 ms
+leader at the end: ruth
+ruth     52 lines, the last from term 1, commit 52
+tom      52 lines, the last from term 1, commit 52
+alan     52 lines, the last from term 1, commit 52
+the checker, on the customers' requests and answers:
+  history: 101 operations (0 never answered) on 3 key(s)
+  key 1: linearizable: 34 operations, 34 steps
+  key 2: linearizable: 34 operations, 34 steps
+  key 3: linearizable: 33 operations, 33 steps
+  verdict: linearizable
+
+scenario read-cost, lease reads (lease 1000 ms, drift 10 ms): seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0% (measured delays below replace the delay)
+PreVote and CheckQuorum; election timeouts 1000..2000 ms; heartbeat every 100 ms (heartbeats and their replies are not shown)
+places: ruth in london, alan in us-east, tom in mumbai; at each shop a write every second from t=3.000 to t=20.000, and a read half a second after each write
+reads (answers given from t=3.000 on):
+  ruth: 17 answers, median 0 ms, fastest 0 ms, slowest 0 ms
+  tom: 16 answers, median 412 ms, fastest 396 ms, slowest 427 ms
+  alan: 17 answers, median 99 ms, fastest 97 ms, slowest 102 ms
+writes:
+  ruth: 17 answers, median 100 ms, fastest 97 ms, slowest 103 ms
+  tom: 17 answers, median 510 ms, fastest 497 ms, slowest 525 ms
+  alan: 17 answers, median 201 ms, fastest 193 ms, slowest 205 ms
+leader at the end: ruth
+ruth     69 lines, the last from term 1, commit 69
+tom      69 lines, the last from term 1, commit 69
+alan     69 lines, the last from term 1, commit 69
+the checker, on the customers' requests and answers:
+  history: 101 operations (0 never answered) on 3 key(s)
+  key 1: linearizable: 34 operations, 34 steps
+  key 2: linearizable: 34 operations, 34 steps
+  key 3: linearizable: 33 operations, 33 steps
+  verdict: linearizable

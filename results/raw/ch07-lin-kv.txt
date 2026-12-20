@@ -1,0 +1,47 @@
+# command: sh lab/maelstrom.sh test -w lin-kv --bin ../target/release/BIN --node-count 3 --concurrency 2n --rate 50 --time-limit 30 --nemesis partition --nemesis-interval 3 (in code/), BIN quorate-naive-kv and quorate-kv once each, quorate-kv-index and quorate-kv-lease 3 times each, one run at a time; then cargo run -q --release -- lincheck lab/out/ch07/maelstrom/store/lin-kv/RUN/history.txt on each
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# runs: 5 (wall time: the median, and the fastest and slowest)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# each run: Maelstrom's exit status and verdict line, ok-fraction, the history's size; Knossos's verdict for each key (results.edn) and ours; Maelstrom's analysis time (jepsen.log, Analyzing... to Analysis complete: Knossos and Maelstrom's other checkers, on the JVM) and our checker's (the median of 5 runs of the whole program, its start included); the steps our search took with Lowe's cache and without it (the tree search, given up after 10,000,000 steps)
+naive-1 (quorate-naive-kv): exit status 1; Analysis invalid! (ﾉಥ益ಥ）ﾉ ┻━┻; ok-fraction 0.66463417; 674 history lines
+  Knossos: key 0: not linearizable
+  ours:    key 0: not linearizable
+  agree; Maelstrom's analysis 1026 ms; our checker 32.2 ms (fastest 15.3, slowest 37.9); steps 113 with the cache, 113 without
+kv-1 (quorate-kv): exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.4845679; 674 history lines
+  Knossos: key 0: linearizable
+  ours:    key 0: linearizable
+  agree; Maelstrom's analysis 1025 ms; our checker 16.0 ms (fastest 15.2, slowest 19.6); steps 171 with the cache, 171 without
+index-1 (quorate-kv-index): exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.7079365; 646 history lines
+  Knossos: key 0: linearizable
+  ours:    key 0: linearizable
+  agree; Maelstrom's analysis 3399 ms; our checker 15.0 ms (fastest 14.5, slowest 17.4); steps 225 with the cache, 225 without
+lease-1 (quorate-kv-lease): exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.60383385; 646 history lines
+  Knossos: key 0: linearizable
+  ours:    key 0: linearizable
+  agree; Maelstrom's analysis 1610 ms; our checker 13.6 ms (fastest 12.2, slowest 14.4); steps 190 with the cache, 190 without
+index-2 (quorate-kv-index): exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.49056605; 654 history lines
+  Knossos: key 0: linearizable
+  ours:    key 0: linearizable
+  agree; Maelstrom's analysis 1070 ms; our checker 13.7 ms (fastest 13.4, slowest 16.7); steps 174 with the cache, 174 without
+lease-2 (quorate-kv-lease): exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.62352943; 704 history lines
+  Knossos: key 0: linearizable
+  ours:    key 0: linearizable
+  agree; Maelstrom's analysis 1093 ms; our checker 12.5 ms (fastest 11.7, slowest 13.8); steps 226 with the cache, 226 without
+index-3 (quorate-kv-index): exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.36982247; 700 history lines
+  Knossos: key 0: linearizable
+  ours:    key 0: linearizable
+  agree; Maelstrom's analysis 19780 ms; our checker 12.9 ms (fastest 12.1, slowest 15.3); steps 141 with the cache, 141 without
+lease-3 (quorate-kv-lease): exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.5014837; 698 history lines
+  Knossos: key 0: linearizable
+  ours:    key 0: linearizable
+  agree; Maelstrom's analysis 4077 ms; our checker 13.4 ms (fastest 12.1, slowest 23.7); steps 182 with the cache, 182 without
+# the first naive store run's verdict, in full:
+history: 218 operations (0 never answered) on 1 key(s)
+key 0: not linearizable: 218 operations, 113 steps; the longest order places 110, then nothing explains process 1's read key 0 (history line 353), told 2
+verdict: not linearizable (1 of 1 keys)

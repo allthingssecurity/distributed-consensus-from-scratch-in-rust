@@ -145,6 +145,21 @@ pub struct Sim<N: Node> {
     /// print "timer N set" and "timer N fires" lines (chapter 3's gossip
     /// rounds turn them off: a timer every round says nothing new)
     timer_lines: bool,
+    /// chapter 7: what customers said at the counters and what they were
+    /// told, in the order it happened (a linearizability checker's history)
+    pub counter: Vec<Said<N::Msg>>,
+}
+
+/// Chapter 7: one thing said at a counter: a customer's request
+/// (`asked`), or the shop's answer to a customer.
+#[derive(Clone, Debug)]
+pub struct Said<M> {
+    /// the true time
+    pub at: Millis,
+    /// the shop
+    pub node: NodeId,
+    pub msg: M,
+    pub asked: bool,
 }
 
 /// t=1.204: milliseconds as seconds, three decimals.
@@ -176,6 +191,7 @@ impl<N: Node> Sim<N> {
             delay: Stream::new(seed, "delay"),
             crash: Stream::new(seed, "crash"),
             timer_lines: true,
+            counter: Vec::new(),
         }
     }
 
@@ -330,6 +346,17 @@ impl<N: Node> Sim<N> {
             self.restart(&node, keep);
             return;
         }
+        if let Event::Arrive {
+            number: None, msg, ..
+        } = &event
+        {
+            self.counter.push(Said {
+                at: self.now,
+                node: node.clone(),
+                msg: msg.clone(),
+                asked: true,
+            });
+        }
         if self.crashed.contains(&node) {
             if let Event::Arrive { number, msg, .. } = event
                 && !self.hides(&msg)
@@ -434,6 +461,12 @@ impl<N: Node> Sim<N> {
             Effect::Send { to, msg } if !self.nodes.contains_key(&to) => {
                 // a customer at the counter: no network to cross
                 self.log(node, format!("to {to}: {msg}"));
+                self.counter.push(Said {
+                    at: self.now,
+                    node: node.to_string(),
+                    msg,
+                    asked: false,
+                });
             }
             Effect::Send { to, msg } => self.send(node, &to, msg),
             Effect::SetTimer { id, after } => {

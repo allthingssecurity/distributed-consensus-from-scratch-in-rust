@@ -1,0 +1,102 @@
+# command: sh lab/world.sh start '(renamed peers) ./quorate raft ... --reads lease --lease L --drift 49'; cut london us-east and cut london mumbai at 20 s; heal at 35 s; run 'cat quorate.log'; for L 1000 and 3000  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+# shop to machine: ruth london, alan us-east, tom mumbai; each shop's t= is from the common start on its own clock
+--lease 1000:
+cut-1000: ./quorate raft --start-at START --until 45 --prefer ruth --writes 1000 --read-every 200 --data d --reads lease --lease 1000 --drift 49
+t=20.187 mac      cut london from us-east and mumbai
+t=26.856 mac      both cuts in place
+t=35.020 mac      heal
+t=38.688 mac      healed
+# from t=19.000 to t=27.000: the leaders, the last reads answered alone, leases running out, commits held and made, refused reads, the first reads at the new leader
+t=19.034 ruth     reads key 3 for customer's request 100082 alone: t=19.034 by its clock, its lease runs to t=19.822
+t=19.140 ruth     commit index 69 -> 70: line 70, from term 1, is on ruth, alan
+t=19.430 ruth     commit index 70 -> 71: line 71, from term 1, is on ruth, alan
+t=19.928 ruth     commit index 71 -> 72: line 72, from term 1, is on ruth, alan
+t=19.959 ruth     commit index 72 -> 73: line 73, from term 1, is on ruth, alan
+t=20.139 ruth     commit index 73 -> 74: line 74, from term 1, is on ruth, alan
+t=20.429 ruth     commit index 74 -> 75: line 75, from term 1, is on ruth, alan
+t=20.928 ruth     commit index 75 -> 76: line 76, from term 1, is on ruth, alan
+t=20.963 ruth     commit index 76 -> 77: line 77, from term 1, is on ruth, alan
+t=21.139 ruth     commit index 77 -> 78: line 78, from term 1, is on ruth, alan
+t=21.429 ruth     commit index 78 -> 79: line 79, from term 1, is on ruth, alan
+t=21.927 ruth     commit index 79 -> 80: line 80, from term 1, is on ruth, alan
+t=21.959 ruth     commit index 80 -> 81: line 81, from term 1, is on ruth, alan
+t=22.138 ruth     commit index 81 -> 82: line 82, from term 1, is on ruth, alan
+t=22.429 ruth     commit index 82 -> 83: line 83, from term 1, is on ruth, alan
+t=22.927 ruth     commit index 83 -> 84: line 84, from term 1, is on ruth, alan
+t=22.963 ruth     commit index 84 -> 85: line 85, from term 1, is on ruth, alan
+t=23.145 ruth     commit index 85 -> 86: line 86, from term 1, is on ruth, alan
+t=23.973 ruth     reads key 2 for customer's request 100108 alone: t=23.973 by its clock, its lease runs to t=24.001
+t=24.173 ruth     t=24.173 by its clock: its lease ran out at t=24.001, so request 100109 goes by ReadIndex
+t=24.185 ruth     steps down in term 1: heard from 1 of 3 shops in 500 ms; election timer 643 ms
+t=24.185 ruth     refused request 100109: it stepped down, so it may not be the leader; nothing was read
+t=25.897 tom      term 1 -> 2: follower
+t=26.056 alan     leader in term 2 with votes from alan, tom
+t=26.373 alan     commit index 86 -> 88: line 88, from term 2, is on alan, tom
+t=26.392 alan     reads key 3 for customer's request 100119 alone: t=26.392 by its clock, its lease runs to t=27.007
+t=26.683 alan     round 1 confirmed by a majority, applied to line 88: reads key 1 for request 100119
+t=26.683 alan     round 1 confirmed by a majority, applied to line 88: reads key 1 for request 100120
+t=26.909 alan     commit index 88 -> 89: line 89, from term 2, is on alan, tom
+t=26.992 alan     reads key 3 for customer's request 100122 alone: t=26.992 by its clock, its lease runs to t=27.543
+# each shop's read answers, from 19 s to 27 s and from 27 s to 43 s
+  ruth: 40 answers, median 0 ms, fastest 0 ms, slowest 12 ms
+  alan: 29 answers, median 87 ms, fastest 0 ms, slowest 576 ms
+  tom: 27 answers, median 376 ms, fastest 0 ms, slowest 382 ms
+  ruth: 79 answers, median 0 ms, fastest 0 ms, slowest 92 ms
+  alan: 80 answers, median 0 ms, fastest 0 ms, slowest 0 ms
+  tom: 80 answers, median 311 ms, fastest 310 ms, slowest 311 ms
+at the end (t=45.001): ruth follower in term 2, leader alan; ledger of 138 lines, the last from term 2; commit 138
+at the end (t=45.002): alan leader in term 2, voted for alan; ledger of 138 lines, the last from term 2; commit 138
+at the end (t=45.004): tom follower in term 2, leader alan, voted for alan; ledger of 138 lines, the last from term 2; commit 138
+--lease 3000:
+cut-3000: ./quorate raft --start-at START --until 45 --prefer ruth --writes 1000 --read-every 200 --data d --reads lease --lease 3000 --drift 49
+t=20.116 mac      cut london from us-east and mumbai
+t=26.737 mac      both cuts in place
+t=35.254 mac      heal
+t=38.784 mac      healed
+# from t=19.000 to t=27.000: the leaders, the last reads answered alone, leases running out, commits held and made, refused reads, the first reads at the new leader
+t=19.034 ruth     reads key 3 for customer's request 100082 alone: t=19.034 by its clock, its lease runs to t=21.817
+t=19.139 ruth     commit index 52 -> 53: line 53, from term 1, is on ruth, alan
+t=19.432 ruth     commit index 53 -> 54: line 54, from term 1, is on ruth, alan
+t=19.962 ruth     commit index 54 -> 55: line 55, from term 1, is on ruth, alan
+t=20.138 ruth     commit index 55 -> 56: line 56, from term 1, is on ruth, alan
+t=20.428 ruth     commit index 56 -> 57: line 57, from term 1, is on ruth, alan
+t=20.963 ruth     commit index 57 -> 58: line 58, from term 1, is on ruth, alan
+t=21.139 ruth     commit index 58 -> 59: line 59, from term 1, is on ruth, alan
+t=21.432 ruth     commit index 59 -> 60: line 60, from term 1, is on ruth, alan
+t=21.958 ruth     commit index 60 -> 61: line 61, from term 1, is on ruth, alan
+t=22.142 ruth     commit index 61 -> 62: line 62, from term 1, is on ruth, alan
+t=22.433 ruth     commit index 62 -> 63: line 63, from term 1, is on ruth, alan
+t=22.962 ruth     commit index 63 -> 64: line 64, from term 1, is on ruth, alan
+t=23.139 ruth     commit index 64 -> 65: line 65, from term 1, is on ruth, alan
+t=24.172 ruth     reads key 2 for customer's request 100109 alone: t=24.172 by its clock, its lease runs to t=25.996
+t=24.224 ruth     steps down in term 1: heard from 1 of 3 shops in 500 ms; election timer 643 ms
+t=25.655 alan     term 1 -> 2: follower
+t=25.812 tom      leader in term 2 with votes from alan, tom
+t=26.128 tom      line 67 is on tom, alan, but line 66, from term 1, came at t=23.521: its leader's lease may run to t=26.570; the commit index stays 65
+t=26.572 tom      commit index 65 -> 68: line 68, from term 2, is on tom, alan
+t=26.638 tom      reads key 3 for customer's request 100121 alone: t=26.638 by its clock, its lease runs to t=29.108
+t=26.861 tom      reads key 1 for customer's request 100122 alone: t=26.861 by its clock, its lease runs to t=29.108
+t=26.883 tom      round 1 confirmed by a majority, applied to line 68: reads key 3 for request 100117
+t=26.883 tom      round 1 confirmed by a majority, applied to line 68: reads key 3 for request 100118
+t=26.883 tom      round 1 confirmed by a majority, applied to line 68: reads key 3 for request 100119
+t=26.883 tom      round 1 confirmed by a majority, applied to line 68: reads key 1 for request 100119
+t=26.883 tom      round 1 confirmed by a majority, applied to line 68: reads key 3 for request 100120
+t=26.883 tom      round 1 confirmed by a majority, applied to line 68: reads key 1 for request 100120
+t=26.989 tom      commit index 68 -> 69: line 69, from term 2, is on tom, alan
+# each shop's read answers, from 19 s to 27 s and from 27 s to 43 s
+  ruth: 40 answers, median 0 ms, fastest 0 ms, slowest 0 ms
+  alan: 24 answers, median 87 ms, fastest 0 ms, slowest 311 ms
+  tom: 31 answers, median 376 ms, fastest 0 ms, slowest 1047 ms
+  ruth: 78 answers, median 0 ms, fastest 0 ms, slowest 378 ms
+  alan: 82 answers, median 311 ms, fastest 310 ms, slowest 937 ms
+  tom: 80 answers, median 0 ms, fastest 0 ms, slowest 0 ms
+at the end (t=45.004): ruth follower in term 2, leader tom; ledger of 105 lines, the last from term 2; commit 105
+at the end (t=45.002): alan follower in term 2, leader tom, voted for tom; ledger of 105 lines, the last from term 2; commit 105
+at the end (t=45.000): tom leader in term 2, voted for tom; ledger of 105 lines, the last from term 2; commit 105

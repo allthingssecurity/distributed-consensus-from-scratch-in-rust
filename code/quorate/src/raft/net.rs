@@ -8,6 +8,8 @@
 //!       [--heartbeat MS] [--prevote on|off] [--check-quorum on|off]
 //!       [--prefer SHOP] [--writes MS] [--data DIR] [--shops A,B,C]
 //!       [--change MS:SHOP:join|promote|leave:WHO]
+//!       [--reads ledger|alone|index|lease] [--lease MS] [--drift MS]
+//!       [--read-every MS]
 //!
 //! The defaults are etcd's timings (an election timeout from 1000 to
 //! 2000 ms, a heartbeat every 100 ms) with PreVote and CheckQuorum on.
@@ -23,9 +25,16 @@
 //! shop starts outside, never stands, and waits to be added. `--change
 //! MS:SHOP:WHAT:WHO` asks SHOP, MS ms after the start, for a change to the
 //! shops: `20000:ruth:join:jess`, `30000:ruth:promote:jess` (repeatable).
+//! Chapter 7: `--reads ledger|alone|index|lease` says how the leader
+//! answers a read (the default: ledger lines); `--lease MS` and `--drift
+//! MS` set the lease (default 1000 ms, as etcd's shortest election
+//! timeout) and the most a clock may gain or lose over it (default 10
+//! ms); `--read-every MS` has a customer at each shop read every MS ms,
+//! from 2.5 s after the start to 2 s before the end (reads::reads_at).
 
 use super::ledger::writes;
-use super::node::{Liveness, Raft, Timing};
+use super::node::{Liveness, Raft, Reads, Timing};
+use super::reads::reads_at;
 use super::{Change, Msg};
 use crate::rng::Stream;
 use crate::scenario::{range, seed_from_env};
@@ -50,6 +59,10 @@ pub fn main(args: &[String]) -> Result<(), String> {
     let mut data = None;
     let mut members: Option<Vec<String>> = None;
     let mut changes = Vec::new();
+    let mut reads = "ledger".to_string();
+    let mut lease = 1_000;
+    let mut drift = 10;
+    let mut read_every = None;
     let mut it = args.iter();
     while let Some(flag) = it.next() {
         let value = it.next().ok_or(format!("{flag} needs a value"))?;
@@ -82,6 +95,10 @@ pub fn main(args: &[String]) -> Result<(), String> {
                 }
                 members = Some(list);
             }
+            "--reads" => reads = value.clone(),
+            "--lease" => lease = num(value)?.max(1),
+            "--drift" => drift = num(value)?,
+            "--read-every" => read_every = Some(num(value)?.max(1)),
             "--change" => {
                 let p: Vec<&str> = value.split(':').collect();
                 let [at, shop, what, who] = p[..] else {
@@ -108,6 +125,18 @@ pub fn main(args: &[String]) -> Result<(), String> {
     if timing.election.0 == 0 {
         return Err("--timeout: the shortest timeout must be above 0".into());
     }
+    let reads = match reads.as_str() {
+        "ledger" => Reads::Ledger,
+        "alone" => Reads::Alone,
+        "index" => Reads::Index,
+        "lease" if drift < lease => Reads::Lease { lease, drift },
+        "lease" => return Err("--drift must be below --lease".into()),
+        _ => {
+            return Err(format!(
+                "--reads {reads}: ledger, alone, index or lease"
+            ));
+        }
+    };
     let seed = seed_from_env();
     let peers =
         crate::udp::peers(&std::env::var("QUORATE_PEERS").unwrap_or_default())?;
@@ -118,6 +147,10 @@ pub fn main(args: &[String]) -> Result<(), String> {
         None => Vec::new(),
     };
     customers.extend(changes);
+    if let Some(ms) = read_every {
+        let to = until.saturating_sub(2_000);
+        customers.extend(reads_at(&members, ms, 2_500, to));
+    }
     let plan = Plan {
         start_at,
         until,
@@ -127,11 +160,12 @@ pub fn main(args: &[String]) -> Result<(), String> {
         data,
     };
     eprintln!(
-        "quorate raft: election timeout {}..{} ms, heartbeat {} ms, {}",
+        "quorate raft: election timeout {}..{} ms, heartbeat {} ms, {}; {}",
         timing.election.0,
         timing.election.1,
         timing.heartbeat,
-        liveness.name()
+        liveness.name(),
+        reads.name()
     );
     run(
         |me, _| {
@@ -140,7 +174,7 @@ pub fn main(args: &[String]) -> Result<(), String> {
             if prefer.as_deref() == Some(me) {
                 t = t.preferred();
             }
-            Raft::new(me, &members, t, liveness, rng)
+            Raft::new(me, &members, t, liveness, rng).with_reads(reads)
         },
         plan,
     )
@@ -162,5 +196,8 @@ mod tests {
         assert!(main(&s(&["--change", "100:ruth:swap:jess"])).is_err());
         assert!(main(&s(&["--change", "100:ruth"])).is_err());
         assert!(main(&s(&["--shops", ","])).is_err());
+        assert!(main(&s(&["--reads", "quickly"])).is_err());
+        let wide = ["--reads", "lease", "--lease", "100", "--drift", "100"];
+        assert!(main(&s(&wide)).is_err());
     }
 }

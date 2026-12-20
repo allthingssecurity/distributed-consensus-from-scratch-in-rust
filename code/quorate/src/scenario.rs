@@ -183,6 +183,21 @@ pub const SCENARIOS: &[(&str, &str, Scenario)] = &[
         "four shops, two changes: the 2014 rules, then the 2015 rule",
         crate::raft::crash::two_changes,
     ),
+    (
+        "stale-read",
+        "the leader cut off; reads there alone, by ReadIndex, by lease",
+        crate::raft::reads::stale_read,
+    ),
+    (
+        "lease-drift",
+        "the lease run, the old leader's till running slow",
+        crate::raft::reads::lease_drift,
+    ),
+    (
+        "read-cost",
+        "london, us-east and mumbai: ledger, ReadIndex and lease reads",
+        crate::raft::reads::read_cost,
+    ),
 ];
 
 /// The three shops: ruth keeps the book, which starts at `sacks`.
@@ -442,11 +457,31 @@ pub fn seed_from_env() -> String {
                 .unwrap_or(0);
             let s = format!("{nanos:08x}");
             eprintln!(
-                "quorate sim: QUORATE_SEED is not set; this run's seed is \
-                 {s} (QUORATE_SEED={s} replays it)"
+                "{}: QUORATE_SEED is not set; this run's seed is {s} \
+                 (QUORATE_SEED={s} replays it)",
+                running()
             );
             s
         }
+    }
+}
+
+/// The running command, for messages: "quorate sim", "quorate raft" or a
+/// program's own name ("quorate-kv").
+fn running() -> String {
+    let mut args = std::env::args();
+    let prog = args
+        .next()
+        .and_then(|p| {
+            let name = std::path::Path::new(&p).file_name()?.to_str()?;
+            Some(name.to_string())
+        })
+        .unwrap_or_else(|| "quorate".into());
+    match args.next() {
+        Some(cmd) if prog == "quorate" && !cmd.starts_with('-') => {
+            format!("{prog} {cmd}")
+        }
+        _ => prog,
     }
 }
 

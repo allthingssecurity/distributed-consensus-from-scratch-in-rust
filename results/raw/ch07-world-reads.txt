@@ -1,0 +1,53 @@
+# command: sh lab/world.sh start '(renamed peers) ./quorate raft ...', three runs of 24 s; then run 'cat quorate.log'  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+# shop to machine: ruth london, alan us-east, tom mumbai; election timeouts 1000..2000 ms (ruth's 500..999 ms), heartbeat 100 ms, PreVote and CheckQuorum on; seed swaledale
+# each run, as started on every host:
+ledger: ./quorate raft --start-at START --until 24 --prefer ruth --writes 1000 --read-every 200 --data d --reads ledger
+index: ./quorate raft --start-at START --until 24 --prefer ruth --writes 1000 --read-every 200 --data d --reads index
+lease: ./quorate raft --start-at START --until 24 --prefer ruth --writes 1000 --read-every 200 --data d --reads lease --lease 1000 --drift 49
+# each shop's answers from 3 s to 24 s: reads, then writes; each shop's t= is from the common start on its own clock
+--reads ledger:
+ reads:
+  ruth: 96 answers, median 93 ms, fastest 91 ms, slowest 99 ms
+  alan: 96 answers, median 181 ms, fastest 177 ms, slowest 194 ms
+  tom: 97 answers, median 469 ms, fastest 468 ms, slowest 480 ms
+ writes:
+  ruth: 19 answers, median 93 ms, fastest 92 ms, slowest 97 ms
+  alan: 19 answers, median 178 ms, fastest 178 ms, slowest 186 ms
+  tom: 20 answers, median 469 ms, fastest 468 ms, slowest 471 ms
+ t=1.054 ruth     leader in term 1 with votes from alan, ruth
+ at the end (t=24.003): ruth leader in term 1, voted for ruth; ledger of 354 lines, the last from term 1; commit 354
+ at the end (t=24.006): alan follower in term 1, leader ruth, voted for ruth; ledger of 354 lines, the last from term 1; commit 354
+ at the end (t=24.004): tom follower in term 1, leader ruth, voted for ruth; ledger of 354 lines, the last from term 1; commit 354
+--reads index:
+ reads:
+  ruth: 96 answers, median 86 ms, fastest 86 ms, slowest 87 ms
+  alan: 96 answers, median 173 ms, fastest 173 ms, slowest 174 ms
+  tom: 97 answers, median 464 ms, fastest 463 ms, slowest 466 ms
+ writes:
+  ruth: 19 answers, median 93 ms, fastest 91 ms, slowest 94 ms
+  alan: 19 answers, median 179 ms, fastest 178 ms, slowest 181 ms
+  tom: 20 answers, median 469 ms, fastest 468 ms, slowest 472 ms
+ t=1.044 ruth     leader in term 1 with votes from alan, ruth
+ at the end (t=24.004): ruth leader in term 1, voted for ruth; ledger of 61 lines, the last from term 1; commit 61
+ at the end (t=24.006): alan follower in term 1, leader ruth, voted for ruth; ledger of 61 lines, the last from term 1; commit 61
+ at the end (t=24.000): tom follower in term 1, leader ruth, voted for ruth; ledger of 61 lines, the last from term 1; commit 61
+--reads lease:
+ reads:
+  ruth: 95 answers, median 0 ms, fastest 0 ms, slowest 0 ms
+  alan: 95 answers, median 86 ms, fastest 86 ms, slowest 87 ms
+  tom: 97 answers, median 377 ms, fastest 376 ms, slowest 382 ms
+ writes:
+  ruth: 19 answers, median 92 ms, fastest 91 ms, slowest 94 ms
+  alan: 19 answers, median 178 ms, fastest 178 ms, slowest 180 ms
+  tom: 20 answers, median 469 ms, fastest 468 ms, slowest 471 ms
+ t=1.046 ruth     leader in term 1 with votes from alan, ruth
+ at the end (t=24.006): ruth leader in term 1, voted for ruth; ledger of 81 lines, the last from term 1; commit 81
+ at the end (t=24.004): alan follower in term 1, leader ruth, voted for ruth; ledger of 81 lines, the last from term 1; commit 81
+ at the end (t=24.002): tom follower in term 1, leader ruth, voted for ruth; ledger of 81 lines, the last from term 1; commit 81

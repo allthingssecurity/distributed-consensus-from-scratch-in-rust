@@ -11,7 +11,8 @@ CODE=$(cd "$(dirname "$0")/.." && pwd)
 [ -f "$CODE/lab/env.sh" ] && . "$CODE/lab/env.sh"
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$CODE/../target}
 cd "$CODE"
-nice -n 10 cargo fmt --check
+nice -n 19 cargo fmt --check
+(cd "$CODE/check" && nice -n 19 cargo fmt --check)   # the by-hand checker too (the Part 2 fixer found ch03.rs unformatted)
 # one set of flags for every step, so cargo builds once, not once a step
 export RUSTFLAGS="${RUSTFLAGS:-} -D warnings"
 nice -n 10 cargo build -q -j 2 --release --all-targets

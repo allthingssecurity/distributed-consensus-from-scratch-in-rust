@@ -13,7 +13,7 @@
 //!
 //!   quorate fsync [--records N] [--dir DIR]
 //!
-//! times N appends of one 60-byte record, first with no sync and then with
+//! times N appends of one 53-byte record, first with no sync and then with
 //! `sync_all` after each, in DIR (default: the current folder), and prints
 //! the median and the slowest time for one record of each kind.
 

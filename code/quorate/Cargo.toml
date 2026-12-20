@@ -1,6 +1,6 @@
 [package]
 name = "quorate"
-version = "0.6.0"
+version = "0.7.0"
 description = "Distributed consensus built from scratch for the book \"Distributed Consensus from Scratch in Rust\""
 edition.workspace = true
 rust-version.workspace = true
@@ -40,6 +40,15 @@ path = "src/bin/quorate-naive-kv.rs"
 [[bin]]
 name = "quorate-kv"
 path = "src/bin/quorate-kv.rs"
+
+# Chapter 7: the same store, reads by ReadIndex, and reads under a lease.
+[[bin]]
+name = "quorate-kv-index"
+path = "src/bin/quorate-kv-index.rs"
+
+[[bin]]
+name = "quorate-kv-lease"
+path = "src/bin/quorate-kv-lease.rs"
 
 # No dependencies, on purpose: the standard library only (OUTLINE.md).
 # Nothing is ever added here, not even behind a feature.

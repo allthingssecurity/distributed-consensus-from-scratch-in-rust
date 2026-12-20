@@ -14,7 +14,7 @@
 
 use std::collections::BTreeMap;
 use std::net::{SocketAddr, UdpSocket};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::copies::EVERY;
 use crate::json::Json;
@@ -112,7 +112,13 @@ where
         let left = plan.start_at - wall();
         std::thread::sleep(Duration::from_millis(left.min(1000)));
     }
-    let now = || wall().saturating_sub(plan.start_at);
+    // chapter 7: from the start on, time is counted on the monotonic
+    // clock (Instant), which a time server may run a little fast or slow
+    // but never sets back, as it may set the wall clock back (chapter 2).
+    // A lease is measured on it.
+    let began = Instant::now();
+    let late = wall().saturating_sub(plan.start_at);
+    let now = || late + began.elapsed().as_millis() as u64;
     let say =
         |t: Millis, what: String| println!("t={} {me:<8} {what}", secs(t));
     let mut timers: BTreeMap<(Millis, u64), u64> = BTreeMap::new();

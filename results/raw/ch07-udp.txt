@@ -1,0 +1,40 @@
+# command: QUORATE_LISTEN=127.0.0.1:472N QUORATE_PEERS=ruth=127.0.0.1:4721,tom=127.0.0.1:4722,alan=127.0.0.1:4723 cargo run -q --release -- raft --start-at START --until 12 --prefer ruth --read-every 100 --data lab/out/ch07/udp-MODE/data --reads MODE, once for each N, for MODE ledger, index and lease (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# quorate raft's defaults: election timeout 1000..2000 ms (ruth's 500..999 ms), heartbeat 100 ms, PreVote and CheckQuorum on; lease 1000 ms, drift 10 ms
+# each shop's customer reads every 100 ms from 2.5 s to 10 s; every shop syncs its disk (sync_all) before it replies
+# shown: for each mode, each shop's read waits (median, fastest, slowest), and the records on each shop's disk at the end
+--reads ledger:
+  ruth: 75 reads, median 9 ms, fastest 6 ms, slowest 116 ms
+  tom: 75 reads, median 11 ms, fastest 8 ms, slowest 176 ms
+  alan: 75 reads, median 11 ms, fastest 7 ms, slowest 191 ms
+  ruth.wal: 228 records
+  tom.wal: 229 records
+  alan.wal: 229 records
+  at the end (t=12.001): alan follower in term 1, leader ruth, voted for ruth; ledger of 226 lines, the last from term 1; commit 226
+  at the end (t=12.001): ruth leader in term 1, voted for ruth; ledger of 226 lines, the last from term 1; commit 226
+  at the end (t=12.001): tom follower in term 1, leader ruth, voted for ruth; ledger of 226 lines, the last from term 1; commit 226
+--reads index:
+  ruth: 75 reads, median 1 ms, fastest 0 ms, slowest 1 ms
+  tom: 75 reads, median 1 ms, fastest 0 ms, slowest 2 ms
+  alan: 75 reads, median 1 ms, fastest 0 ms, slowest 3 ms
+  ruth.wal: 3 records
+  tom.wal: 4 records
+  alan.wal: 4 records
+  at the end (t=12.000): alan follower in term 1, leader ruth, voted for ruth; ledger t1; commit 1
+  at the end (t=12.002): ruth leader in term 1, voted for ruth; ledger t1; commit 1
+  at the end (t=12.001): tom follower in term 1, leader ruth, voted for ruth; ledger t1; commit 1
+--reads lease:
+  ruth: 75 reads, median 0 ms, fastest 0 ms, slowest 0 ms
+  tom: 75 reads, median 1 ms, fastest 0 ms, slowest 114 ms
+  alan: 75 reads, median 1 ms, fastest 0 ms, slowest 13 ms
+  ruth.wal: 18 records
+  tom.wal: 19 records
+  alan.wal: 19 records
+  at the end (t=12.001): alan follower in term 1, leader ruth, voted for ruth; ledger of 16 lines, the last from term 1; commit 16
+  at the end (t=12.001): ruth leader in term 1, voted for ruth; ledger of 16 lines, the last from term 1; commit 16
+  at the end (t=12.001): tom follower in term 1, leader ruth, voted for ruth; ledger of 16 lines, the last from term 1; commit 16

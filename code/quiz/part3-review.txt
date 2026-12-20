@@ -1,0 +1,44 @@
+# Before Part 3: a short warm-up (part3-opener.md). Only what chapters 1 to
+# 6 taught, mixed: the ledger's consistency check, a till's drift, writing
+# before replying, and how many shops a majority survives losing.
+
+id: p3-1
+ask: The leader sends Tom an AppendEntries whose line just before the new
+  ones is line 4, from term 1. Tom's ledger has only three lines. What
+  does Tom do?
+  (a) takes the new lines and fills the gap later
+  (b) refuses: he has no line 4
+  (c) ignores the message
+hint: The consistency check compares the line just before the new ones.
+hint: Can Tom compare a line he does not have?
+answer: (b): he refuses, saying he has no line 4, and the leader tries
+  again from an earlier line.
+accept: choice b
+skill: I can apply the consistency check to a follower's ledger.
+
+id: p3-2
+ask: Ruth's till gains 50 ms an hour. It was set right a week ago, 168
+  hours. How many ms ahead of true time is it now?
+hint: Gain per hour times hours.
+hint: 50 × 168.
+answer: 8400 ms: 50 × 168 = 8400, so 10:41:00.000 reads 10:41:08.400.
+accept: number 8400
+skill: I can work out how far a drifting clock has gone after a while.
+
+id: p3-3
+ask: In one line: why must a shop have its vote on disk before it sends
+  "vote granted"?
+hint: What happens if it crashes just after the reply and starts again?
+answer: If the vote is lost in a crash, the restarted shop may vote again
+  in the same term, and two candidates can each win a majority.
+accept: words twice|again|forget|forgot|two leaders|second vote|crash|restart
+skill: I can explain why a shop writes before it replies.
+
+id: p3-4
+ask: Five shops keep the ledger. How many can stop at once while the
+  others still make a majority?
+hint: A majority of 5 is 5 / 2 + 1.
+hint: 5 - 3.
+answer: 2 shops: a majority is 3, and 5 - 3 = 2 can stop.
+accept: number 2
+skill: I can work out how many shops a majority survives losing.

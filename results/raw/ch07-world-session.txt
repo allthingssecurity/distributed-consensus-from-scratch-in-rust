@@ -1,0 +1,91 @@
+# command: sh code/ch07-how-many-sacks-are-left/world-run.sh: up 3, install, status, rtt 10, runs 1 and 2, clocks, runs 3 to 5, clocks, down
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+world-gcp: network quorate-lab
+world-gcp: firewall quorate-lab-peers: tcp and udp 4721-4735 and ping, between the lab's machines only
+world-gcp: firewall quorate-lab-ssh: ssh from this Mac's public address only
+world-gcp: 3 machines (e2-micro, Debian 12, 10 GB standard disk, label book=consensus)
+world-gcp: waiting for ssh
+world-gcp: waiting for chrony
+world-gcp: up: 3 machines in code/lab/world-hosts, ssh for user quorate with code/lab/out/world/id_ed25519
+world-gcp: end the session with: sh lab/world.sh down
+world: building quorate for x86_64-unknown-linux-musl (rust-lld, release, -j 2)
+london  | x86_64-unknown-linux-musl: quorate 0.7.0
+us-east | x86_64-unknown-linux-musl: quorate 0.7.0
+mumbai  | x86_64-unknown-linux-musl: quorate 0.7.0
+london  | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.7.0
+us-east | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.7.0
+mumbai  | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.7.0
+london  | started, pid 1795, log ~/quorate.log
+us-east | started, pid 1816, log ~/quorate.log
+mumbai  | started, pid 1833, log ~/quorate.log
+london  | stopped process group 1795
+us-east | stopped process group 1816
+mumbai  | stopped process group 1833
+london  | started, pid 1843, log ~/quorate.log
+us-east | started, pid 1864, log ~/quorate.log
+mumbai  | started, pid 1883, log ~/quorate.log
+london  | stopped process group 1843
+us-east | stopped process group 1864
+mumbai  | stopped process group 1883
+london  | started, pid 1963, log ~/quorate.log
+us-east | started, pid 1986, log ~/quorate.log
+mumbai  | started, pid 2003, log ~/quorate.log
+london  | stopped process group 1963
+us-east | stopped process group 1986
+mumbai  | stopped process group 2003
+london  | started, pid 2015, log ~/quorate.log
+us-east | started, pid 2038, log ~/quorate.log
+mumbai  | started, pid 2055, log ~/quorate.log
+cut: london drops every packet from us-east
+cut: london drops every packet from mumbai
+london | -A INPUT -s mumbai/32 -m comment --comment quorate_cut -j DROP
+cut: mumbai drops every packet from london
+london | -A INPUT -s us-east/32 -m comment --comment quorate_cut -j DROP
+london | -A INPUT -s mumbai/32 -m comment --comment quorate_cut -j DROP
+cut: us-east drops every packet from london
+mumbai | -A INPUT -s london/32 -m comment --comment quorate_cut -j DROP
+us-east | -A INPUT -s london/32 -m comment --comment quorate_cut -j DROP
+london  | cut removed
+us-east | cut removed
+mumbai  | cut removed
+london  | stopped process group 2015
+us-east | stopped process group 2038
+mumbai  | stopped process group 2055
+london  | started, pid 2147, log ~/quorate.log
+us-east | started, pid 2139, log ~/quorate.log
+mumbai  | started, pid 2157, log ~/quorate.log
+cut: london drops every packet from us-east
+cut: london drops every packet from mumbai
+london | -A INPUT -s us-east/32 -m comment --comment quorate_cut -j DROP
+london | -A INPUT -s mumbai/32 -m comment --comment quorate_cut -j DROP
+cut: mumbai drops every packet from london
+london | -A INPUT -s us-east/32 -m comment --comment quorate_cut -j DROP
+london | -A INPUT -s mumbai/32 -m comment --comment quorate_cut -j DROP
+cut: us-east drops every packet from london
+mumbai | -A INPUT -s london/32 -m comment --comment quorate_cut -j DROP
+us-east | -A INPUT -s london/32 -m comment --comment quorate_cut -j DROP
+london  | cut removed
+us-east | cut removed
+mumbai  | cut removed
+london  | stopped process group 2147
+us-east | stopped process group 2139
+mumbai  | stopped process group 2157
+world-gcp: deleting quorate-mumbai in asia-south1-b
+world-gcp: deleting quorate-london in europe-west2-b
+world-gcp: deleting quorate-us-east in us-east1-b
+world-gcp: the machines ran 8.6 min (from the first create to the last delete): 3 x 8.6 min = 0.429 machine-hours
+world-gcp: deleting firewall rule quorate-lab-peers
+world-gcp: deleting firewall rule quorate-lab-ssh
+world-gcp: deleting subnet quorate-lab-us-east
+world-gcp: deleting subnet quorate-lab-london
+world-gcp: deleting subnet quorate-lab-mumbai
+world-gcp: deleting network quorate-lab
+world-gcp: what is left of the lab (instances labelled book=consensus, disks, firewall rules, subnets and networks named quorate-lab*):
+world-gcp: nothing
+# session: 10 min from up to the end of down (machines up about 9 min; 3 machines: 0.46 machine-hours)

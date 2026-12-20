@@ -22,6 +22,18 @@
 //! the shops: each shop goes by the latest such line in its ledger,
 //! committed or not, and the leader writes one change at a time, and none
 //! before a line of its own term is committed ([T] §4.1; raft-dev, 2015).
+//!
+//! Chapter 7: four ways for the leader to answer a read (`Reads`). As a
+//! ledger line (chapters 5 and 6); alone, from its own copy (the shortcut,
+//! which a replaced leader gets wrong); by ReadIndex ([T] §6.4: note the
+//! commit index, confirm it still leads with one round of heartbeats,
+//! answer once it has applied that far); or under a lease, as LeaseGuard
+//! keeps one (Davis, Demirbas and Deng, SIGMOD 2026): the leader answers
+//! alone while its newest committed line of its own term is younger than
+//! the lease less the drift, and a new leader commits nothing until the
+//! last line of an earlier term it holds is older than the lease plus the
+//! drift. Each line's age is counted from when this shop wrote it, on this
+//! shop's own clock.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -30,6 +42,7 @@ use super::wal::{self, Snap};
 use super::{Change, Cmd, Entry, Index, Msg, Shops, Term};
 use crate::node::{Effect, Input, Millis, Node, NodeId};
 use crate::rng::Stream;
+use crate::sim::secs;
 
 /// Where a shop stands in the election.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,6 +129,50 @@ impl Timing {
 /// The most lines one AppendEntries carries, unless a scenario says.
 pub const PER_APPEND: usize = 64;
 
+/// Chapter 7: how the leader answers a customer's read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reads {
+    /// chapters 5 and 6: a read is a ledger line, like a write
+    Ledger,
+    /// the shortcut: the leader answers at once from its own copy
+    Alone,
+    /// [T] §6.4, ReadIndex: one round of heartbeats, then its own copy
+    Index,
+    /// LeaseGuard: alone while the lease lasts, else by ReadIndex.
+    /// `lease`: how long a line keeps its leader's lease; `drift`: the
+    /// most any shop's clock may gain or lose over one lease
+    Lease { lease: Millis, drift: Millis },
+}
+
+impl Reads {
+    /// "ledger reads", "alone", "ReadIndex", "a 1000 ms lease, drift 10 ms"
+    pub fn name(&self) -> String {
+        match self {
+            Reads::Ledger => "reads as ledger lines".into(),
+            Reads::Alone => "reads answered alone".into(),
+            Reads::Index => "ReadIndex reads".into(),
+            Reads::Lease { lease, drift } => {
+                format!("lease reads (lease {lease} ms, drift {drift} ms)")
+            }
+        }
+    }
+}
+
+/// Chapter 7: a read the leader holds until it may answer it.
+#[derive(Clone, Debug)]
+struct HeldRead {
+    client: NodeId,
+    /// the shop the customer is at
+    at: NodeId,
+    id: i64,
+    key: i64,
+    /// the commit index when the round started ([T] §6.4 step 2)
+    index: Index,
+    /// the round of heartbeats that must come back; 0: none started yet,
+    /// as no line of the leader's term is committed
+    round: u64,
+}
+
 /// One shop's Raft node.
 pub struct Raft {
     me: NodeId,
@@ -183,6 +240,24 @@ pub struct Raft {
     /// a change to the shops waiting for its line to commit: (line, who
     /// asked, what it says)
     changing: Option<(Index, NodeId, String)>,
+    // chapter 7
+    reads: Reads,
+    /// the latest round of read checks; every AppendEntries carries it
+    round: u64,
+    /// the latest round each shop has answered, in this term
+    acked: BTreeMap<NodeId, u64>,
+    /// reads waiting for their round (ReadIndex)
+    held_reads: Vec<HeldRead>,
+    /// when this shop wrote each line from the commit index on, on its
+    /// own clock (LeaseGuard measures a line's age from it)
+    arrived: BTreeMap<Index, Millis>,
+    /// when the shop started (or restarted): a line read from the disk
+    /// counts as written then
+    since: Millis,
+    /// the line whose old lease last held the commit index back (its
+    /// note is printed once), and the timer that looks again
+    lease_held: Index,
+    lease_timer: u64,
 }
 
 impl Raft {
@@ -230,7 +305,21 @@ impl Raft {
             rewrite: false,
             restarted: None,
             changing: None,
+            reads: Reads::Ledger,
+            round: 0,
+            acked: BTreeMap::new(),
+            held_reads: Vec::new(),
+            arrived: BTreeMap::new(),
+            since: 0,
+            lease_held: 0,
+            lease_timer: 0,
         }
+    }
+
+    /// Chapter 7: answer reads this way (the default: ledger lines).
+    pub fn with_reads(mut self, reads: Reads) -> Raft {
+        self.reads = reads;
+        self
     }
 
     /// Start with a ledger whose lines were written in `terms`, in term
@@ -391,6 +480,7 @@ impl Raft {
     fn write(&mut self, e: Entry) -> Index {
         let index = self.last_index() + 1;
         self.pending.push(wal::line(index, &e));
+        self.arrived.insert(index, self.now);
         let names = e.shops.is_some();
         self.log.push(e);
         if names {
@@ -403,6 +493,7 @@ impl Raft {
     fn remove_from(&mut self, from: Index) {
         self.pending.push(wal::remove(from));
         self.log.truncate((from - self.snap.index - 1) as usize);
+        self.arrived.split_off(&from);
         if self.shops_at >= from {
             self.reconfigure();
         }
@@ -588,6 +679,8 @@ impl Raft {
             self.match_index.insert(p, 0);
         }
         self.held_back = 0;
+        self.lease_held = 0;
+        self.acked.clear();
         // [P] §8: "each leader commit[s] a blank no-op entry into the log
         // at the start of its term"
         self.write(Entry::blank(self.current_term));
@@ -633,14 +726,16 @@ impl Raft {
         self.leader = None;
         self.heartbeat_timer = 0;
         let (after, timer) = self.reset_election_timer();
-        vec![
+        let mut out = vec![
             Raft::note(format!(
                 "steps down in term {}: heard from {heard} of {all} shops \
                  in {ms} ms; election timer {after} ms",
                 self.current_term
             )),
             timer,
-        ]
+        ];
+        out.extend(self.drop_reads("it stepped down"));
+        out
     }
 }
 
@@ -669,6 +764,7 @@ impl Raft {
         let mut out = vec![Raft::note(format!("term {old} -> {term}: {what}"))];
         if was == Role::Leader {
             out.push(self.reset_election_timer().1);
+            out.extend(self.drop_reads(&format!("term {term} has begun")));
         }
         out
     }
@@ -832,6 +928,8 @@ impl Node for Raft {
         fresh.timers = self.timers; // a timer set before the crash is old
         fresh.per_append = self.per_append;
         fresh.snapshot_every = self.snapshot_every;
+        fresh.reads = self.reads;
+        fresh.round = self.round;
         fresh.current_term = saved.term;
         fresh.voted_for = saved.vote.clone();
         fresh.store = saved.snap.store.clone();
@@ -876,12 +974,14 @@ impl Raft {
     fn input(&mut self, now: Millis, input: Input<Msg>) -> Vec<Effect<Msg>> {
         match input {
             Input::Start if self.restarted.is_some() => {
+                self.since = now;
                 let (after, timer) = self.reset_election_timer();
                 let said = self.restarted.take().unwrap_or_default();
                 let note = format!("{said}; election timer {after} ms");
                 vec![Raft::note(note), timer]
             }
             Input::Start => {
+                self.since = now;
                 let (after, timer) = self.reset_election_timer();
                 let (index, term) = self.last_line();
                 vec![
@@ -906,6 +1006,12 @@ impl Raft {
                 out
             }
             Input::Timer(id) if id == self.check_timer => self.check_quorum(),
+            Input::Timer(id) if id == self.lease_timer => {
+                let mut out = self.advance_commit();
+                out.extend(self.apply(now));
+                out.extend(self.release_reads(now));
+                out
+            }
             Input::Timer(_) => vec![], // an old timer
             Input::Message { from, msg } => self.message(now, &from, msg),
         }
@@ -996,6 +1102,7 @@ impl Raft {
                 prev_log_term,
                 entries,
                 leader_commit,
+                round,
             } => {
                 let prev = (prev_log_index, prev_log_term);
                 self.append_entries(
@@ -1004,14 +1111,20 @@ impl Raft {
                     term,
                     prev,
                     entries,
-                    leader_commit,
+                    (leader_commit, round),
                 )
             }
             Msg::AppendReply {
                 term,
                 success,
                 match_index,
-            } => self.append_reply(now, from, term, success, match_index),
+                round,
+            } => {
+                let mut out =
+                    self.append_reply(now, from, term, success, match_index);
+                out.extend(self.read_reply(now, from, term, round));
+                out
+            }
             Msg::Kv(req) => self.customer(now, from, req),
             Msg::Forward { client, req } => {
                 self.forwarded(now, from, client, req)
@@ -1091,6 +1204,7 @@ impl Raft {
                 prev_log_term: self.term_at(prev),
                 entries: self.log[from..to].to_vec(),
                 leader_commit: self.commit_index,
+                round: self.round,
             },
         })
     }
@@ -1103,11 +1217,14 @@ impl Raft {
             .collect()
     }
 
+    /// The answer to an AppendEntries of read round `round` (chapter 7;
+    /// 0 for an InstallSnapshot, which carries none).
     fn reply(
         &self,
         to: &str,
         success: bool,
         match_index: Index,
+        round: u64,
     ) -> Effect<Msg> {
         Effect::Send {
             to: to.to_string(),
@@ -1115,6 +1232,7 @@ impl Raft {
                 term: self.current_term,
                 success,
                 match_index,
+                round,
             },
         }
     }
@@ -1127,7 +1245,7 @@ impl Raft {
         term: Term,
         (prev_log_index, prev_log_term): (Index, Term),
         entries: Vec<Entry>,
-        leader_commit: Index,
+        (leader_commit, round): (Index, u64),
     ) -> Vec<Effect<Msg>> {
         let mut out = self.see_term(term);
         // 1. [P] Fig. 2, §5.1: reply false if term < currentTerm
@@ -1137,11 +1255,15 @@ impl Raft {
                  term {}",
                 self.current_term
             )));
-            out.push(self.reply(from, false, 0));
+            out.push(self.reply(from, false, 0, round));
             return out;
         }
         // a leader of this term exists: follow it ([P] Fig. 2, Candidates)
         let new = self.leader.as_deref() != Some(from);
+        if self.role == Role::Leader {
+            let why = format!("{from} leads term {term}");
+            out.extend(self.drop_reads(&why));
+        }
         self.follow();
         self.leader = Some(from.to_string());
         self.heard_leader = Some(now);
@@ -1167,7 +1289,7 @@ impl Raft {
             out.push(Raft::note(format!(
                 "refused {from}'s append: it has no line {prev_log_index}"
             )));
-            out.push(self.reply(from, false, last));
+            out.push(self.reply(from, false, last, round));
             return out;
         }
         let mine = self.term_at(prev_log_index);
@@ -1176,7 +1298,7 @@ impl Raft {
                 "refused {from}'s append: its line {prev_log_index} is from \
                  term {mine}, not term {prev_log_term}"
             )));
-            out.push(self.reply(from, false, prev_log_index - 1));
+            out.push(self.reply(from, false, prev_log_index - 1, round));
             return out;
         }
         // 3. [P] Fig. 2: if an existing entry conflicts with a new one
@@ -1225,7 +1347,7 @@ impl Raft {
             }
         }
         out.extend(self.apply(now));
-        out.push(self.reply(from, true, index));
+        out.push(self.reply(from, true, index, round));
         out
     }
 
@@ -1317,6 +1439,13 @@ impl Raft {
                 self.commit_index
             ))];
         }
+        // chapter 7, LeaseGuard: not while an earlier leader's lease may
+        // still be running
+        if let Some((p, until)) = self.old_lease()
+            && self.now < until
+        {
+            return self.hold_for_lease(n, &on, p, until);
+        }
         let was = self.commit_index;
         self.commit_index = n;
         let mut out = vec![Raft::note(format!(
@@ -1358,18 +1487,10 @@ impl Raft {
             if !mine {
                 continue;
             }
-            if cmd.at == self.me {
-                out.extend(self.answer(now, cmd.client, reply));
-            } else {
-                out.push(Effect::Send {
-                    to: cmd.at,
-                    msg: Msg::Answer {
-                        client: cmd.client,
-                        reply,
-                    },
-                });
-            }
+            out.extend(self.reply_to(now, cmd.client, cmd.at, reply));
         }
+        // chapter 7: a line's age matters from the commit index on
+        self.arrived = self.arrived.split_off(&self.commit_index);
         out.extend(self.compact());
         out
     }
@@ -1390,6 +1511,9 @@ impl Raft {
         let client = from.to_string();
         if self.role == Role::Leader {
             let at = self.me.clone();
+            if matches!(req, Kv::Read { .. }) && self.reads != Reads::Ledger {
+                return self.read(now, client, at, req); // chapter 7
+            }
             return self.propose(Cmd { client, at, req });
         }
         match self.leader.clone() {
@@ -1404,13 +1528,16 @@ impl Raft {
     /// A request a follower passed on: write it if this shop leads.
     fn forwarded(
         &mut self,
-        _now: Millis,
+        now: Millis,
         from: &str,
         client: NodeId,
         req: Kv,
     ) -> Vec<Effect<Msg>> {
         if self.role == Role::Leader {
             let at = from.to_string();
+            if matches!(req, Kv::Read { .. }) && self.reads != Reads::Ledger {
+                return self.read(now, client, at, req); // chapter 7
+            }
             return self.propose(Cmd { client, at, req });
         }
         // no longer the leader: nothing was written, so say so
@@ -1459,6 +1586,276 @@ impl Raft {
             to: client,
             msg: Msg::Kv(reply),
         });
+        out
+    }
+}
+
+/// Chapter 7: reads.
+impl Raft {
+    /// An answer for a customer at shop `at`: given here, or sent there.
+    fn reply_to(
+        &mut self,
+        now: Millis,
+        client: NodeId,
+        at: NodeId,
+        reply: Kv,
+    ) -> Vec<Effect<Msg>> {
+        if at == self.me {
+            return self.answer(now, client, reply);
+        }
+        vec![Effect::Send {
+            to: at,
+            msg: Msg::Answer { client, reply },
+        }]
+    }
+
+    /// The leader's answer to a read, from its own copy.
+    fn read_copy(&mut self, id: i64, key: i64) -> Kv {
+        let read = Kv::Read { id, key };
+        kv::apply(&mut self.store, &read).unwrap_or(kv::unavailable(id))
+    }
+
+    /// A customer's read at the leader, answered as `self.reads` says.
+    fn read(
+        &mut self,
+        now: Millis,
+        client: NodeId,
+        at: NodeId,
+        req: Kv,
+    ) -> Vec<Effect<Msg>> {
+        let Kv::Read { id, key } = req else {
+            return vec![];
+        };
+        let mut out = Vec::new();
+        match self.reads {
+            Reads::Alone => {
+                out.push(Raft::note(format!(
+                    "reads key {key} for {client}'s request {id} from its \
+                     own copy"
+                )));
+                let reply = self.read_copy(id, key);
+                out.extend(self.reply_to(now, client, at, reply));
+                return out;
+            }
+            Reads::Lease { lease, .. } => match self.lease_until() {
+                Some(until) if now < until => {
+                    out.push(Raft::note(format!(
+                        "reads key {key} for {client}'s request {id} \
+                         alone: t={} by its clock, its lease runs to t={}",
+                        secs(now),
+                        secs(until)
+                    )));
+                    let reply = self.read_copy(id, key);
+                    out.extend(self.reply_to(now, client, at, reply));
+                    // more than half the lease used: a blank line renews it
+                    if until.saturating_sub(now) < lease / 2 {
+                        out.extend(self.renew());
+                    }
+                    return out;
+                }
+                Some(until) => {
+                    out.push(Raft::note(format!(
+                        "t={} by its clock: its lease ran out at t={}, so \
+                         request {id} goes by ReadIndex",
+                        secs(now),
+                        secs(until)
+                    )));
+                    out.extend(self.renew());
+                }
+                None => {}
+            },
+            Reads::Index | Reads::Ledger => {}
+        }
+        let held = HeldRead {
+            client,
+            at,
+            id,
+            key,
+            index: self.commit_index,
+            round: 0,
+        };
+        self.held_reads.push(held);
+        // [T] §6.4 step 1: a line of its own term committed first
+        if self.term_at(self.commit_index) != self.current_term {
+            out.push(Raft::note(format!(
+                "holds request {id}: no line of term {} is committed yet",
+                self.current_term
+            )));
+            return out;
+        }
+        out.extend(self.release_reads(now));
+        out
+    }
+
+    /// LeaseGuard: the leader's lease runs to its newest committed line
+    /// of its own term's time, plus the lease, less the drift. None: not
+    /// the leader, no lease reads, or no line of its term committed.
+    fn lease_until(&self) -> Option<Millis> {
+        let Reads::Lease { lease, drift } = self.reads else {
+            return None;
+        };
+        let ok = self.role == Role::Leader
+            && self.term_at(self.commit_index) == self.current_term;
+        let at = self.arrival(self.commit_index);
+        ok.then(|| (at + lease).saturating_sub(drift))
+    }
+
+    /// When this shop wrote line `i`, on its own clock (a line from its
+    /// disk: when it started).
+    fn arrival(&self, i: Index) -> Millis {
+        self.arrived.get(&i).copied().unwrap_or(self.since)
+    }
+
+    /// LeaseGuard: the last line from an earlier term this leader holds,
+    /// and when that line's lease is surely over: its time, plus the
+    /// lease, plus the drift. None once a line of this term is committed
+    /// (the wait is over), or without lease reads.
+    fn old_lease(&self) -> Option<(Index, Millis)> {
+        let Reads::Lease { lease, drift } = self.reads else {
+            return None;
+        };
+        if self.term_at(self.commit_index) == self.current_term {
+            return None;
+        }
+        let mut p = self.last_index();
+        while p > self.snap.index && self.term_at(p) == self.current_term {
+            p -= 1;
+        }
+        (p > 0).then(|| (p, self.arrival(p) + lease + drift))
+    }
+
+    /// The commit index waits for an old lease to run out: say so once,
+    /// and look again when it has.
+    fn hold_for_lease(
+        &mut self,
+        n: Index,
+        on: &str,
+        p: Index,
+        until: Millis,
+    ) -> Vec<Effect<Msg>> {
+        if self.lease_held == p {
+            return vec![];
+        }
+        self.lease_held = p;
+        self.lease_timer = self.new_timer();
+        vec![
+            Raft::note(format!(
+                "line {n} is on {on}, but line {p}, from term {}, came at \
+                 t={}: its leader's lease may run to t={}; the commit \
+                 index stays {}",
+                self.term_at(p),
+                secs(self.arrival(p)),
+                secs(until),
+                self.commit_index
+            )),
+            Effect::SetTimer {
+                id: self.lease_timer,
+                after: until - self.now,
+            },
+        ]
+    }
+
+    /// LeaseGuard ([LG] §5.1): with nothing waiting to commit, write a
+    /// blank line; once it commits, the lease runs from it.
+    fn renew(&mut self) -> Vec<Effect<Msg>> {
+        if self.role != Role::Leader || self.last_index() > self.commit_index {
+            return vec![];
+        }
+        let n = self.write(Entry::blank(self.current_term));
+        let mut out = vec![Raft::note(format!(
+            "renews its lease: writes line {n}, a blank line"
+        ))];
+        out.extend(self.append_all(false));
+        out.extend(self.advance_commit());
+        out
+    }
+
+    /// A shop's answer carries the read round it answers: it still takes
+    /// this leader as its leader, so the round is confirmed by it.
+    fn read_reply(
+        &mut self,
+        now: Millis,
+        from: &str,
+        term: Term,
+        round: u64,
+    ) -> Vec<Effect<Msg>> {
+        if self.role != Role::Leader || term != self.current_term {
+            return vec![];
+        }
+        let had = self.acked.get(from).copied().unwrap_or(0);
+        self.acked.insert(from.to_string(), had.max(round));
+        // also after a commit: reads held for a line of this term
+        self.release_reads(now)
+    }
+
+    /// [T] §6.4 steps 2 to 5: start a round for the reads that have none,
+    /// and answer every read whose round a majority has confirmed.
+    fn release_reads(&mut self, now: Millis) -> Vec<Effect<Msg>> {
+        let mut out = Vec::new();
+        if self.role != Role::Leader || self.held_reads.is_empty() {
+            return out;
+        }
+        let own = self.term_at(self.commit_index) == self.current_term;
+        if own && self.held_reads.iter().any(|h| h.round == 0) {
+            self.round += 1;
+            let mut ids = Vec::new();
+            for h in self.held_reads.iter_mut().filter(|h| h.round == 0) {
+                h.round = self.round;
+                h.index = self.commit_index;
+                ids.push(h.id.to_string());
+            }
+            let s = if ids.len() == 1 { "" } else { "s" };
+            out.push(Raft::note(format!(
+                "request{s} {}: read index {}; heartbeat round {}",
+                ids.join(", "),
+                self.commit_index,
+                self.round
+            )));
+            out.extend(self.append_all(true));
+        }
+        // the round a majority has answered (the leader answers its own)
+        let mut rounds: Vec<u64> = self
+            .other_voters()
+            .iter()
+            .map(|s| self.acked.get(s).copied().unwrap_or(0))
+            .collect();
+        if self.shops.votes(&self.me) {
+            rounds.push(u64::MAX);
+        }
+        rounds.sort_unstable_by(|a, b| b.cmp(a));
+        let done = rounds.get(self.majority() - 1).copied().unwrap_or(0);
+        let ready = |h: &HeldRead| {
+            h.round > 0 && h.round <= done && h.index <= self.last_applied
+        };
+        let (go, keep): (Vec<HeldRead>, Vec<HeldRead>) =
+            self.held_reads.drain(..).partition(ready);
+        self.held_reads = keep;
+        for h in go {
+            out.push(Raft::note(format!(
+                "round {} confirmed by a majority, applied to line {}: \
+                 reads key {} for request {}",
+                h.round, self.last_applied, h.key, h.id
+            )));
+            let reply = self.read_copy(h.id, h.key);
+            out.extend(self.reply_to(now, h.client, h.at, reply));
+        }
+        out
+    }
+
+    /// No longer the leader: every read it holds is refused, unread.
+    fn drop_reads(&mut self, why: &str) -> Vec<Effect<Msg>> {
+        let held = std::mem::take(&mut self.held_reads);
+        let mut out = Vec::new();
+        for h in held {
+            out.push(Raft::note(format!(
+                "refused request {}: {why}, so it may not be the leader; \
+                 nothing was read",
+                h.id
+            )));
+            let now = self.now;
+            let no = kv::unavailable(h.id);
+            out.extend(self.reply_to(now, h.client, h.at, no));
+        }
         out
     }
 }
@@ -1526,11 +1923,15 @@ impl Raft {
                  term {}",
                 self.current_term
             )));
-            out.push(self.reply(from, false, 0));
+            out.push(self.reply(from, false, 0, 0));
             return out;
         }
         if self.leader.as_deref() != Some(from) {
             out.push(Raft::note(format!("follows {from} in term {term}")));
+        }
+        if self.role == Role::Leader {
+            let why = format!("{from} leads term {term}");
+            out.extend(self.drop_reads(&why));
         }
         self.follow();
         self.leader = Some(from.to_string());
@@ -1539,7 +1940,7 @@ impl Raft {
         let index = snap.index;
         if index <= self.snap.index || index <= self.commit_index {
             // it has these lines already, committed
-            out.push(self.reply(from, true, index.max(self.snap.index)));
+            out.push(self.reply(from, true, index.max(self.snap.index), 0));
             return out;
         }
         // 6. if an existing line has the same index and term as the
@@ -1569,7 +1970,8 @@ impl Raft {
         self.last_applied = index;
         self.reconfigure();
         self.rewrite = true;
-        out.push(self.reply(from, true, index));
+        self.arrived.insert(index, now); // chapter 7: its age starts now
+        out.push(self.reply(from, true, index, 0));
         out
     }
 
@@ -1813,6 +2215,7 @@ mod tests {
             prev_log_term: 0,
             entries: vec![],
             leader_commit: 0,
+            round: 0,
         };
         let from = "ruth".to_string();
         alan.handle(100, Input::Message { from, msg: beat });
@@ -1865,6 +2268,7 @@ mod tests {
             term: 4,
             success: false,
             match_index: 0,
+            round: 0,
         };
         let out = ruth.handle(0, Input::Message { from, msg });
         assert_eq!(notes(&out), ["term 1 -> 4: steps down: follower"]);
@@ -1992,6 +2396,7 @@ mod tests {
             term: ruth.term(),
             success: true,
             match_index: upto,
+            round: 0,
         };
         let from = shop.to_string();
         notes(&ruth.handle(6, Input::Message { from, msg }))

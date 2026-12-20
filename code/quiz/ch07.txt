@@ -1,0 +1,114 @@
+# Chapter 7, "How many sacks are left?".
+# Numbers come from `check byhand ch07 --answers` and the seeded runs in
+# results/raw/ch07-*.txt. No question asks for a measured time (the
+# checker's, Knossos's, the Mac's or the world lab's) or for a Maelstrom
+# count, so no `from:` lines.
+
+id: ch07-1
+ask: Tom keeps the book in term 1 and is cut off at t=1.150. Alan is
+  elected for term 2, and his customer's write of 6 to key 1 is answered
+  "written" at t=1.820. At t=2.500 a customer asks Tom for key 1, and Tom
+  answers from his own copy. What does Tom say?
+  (a) 6
+  (b) 5
+  (c) error 11: he knows he is no longer the book-keeper
+hint: What was the last write Tom's copy heard of?
+hint: Nothing from Alan crosses the cut.
+answer: (b) 5: his copy stopped at the write of 5 at t=1.000; he still
+  believes he leads, so he answers (results/raw/ch07-stale-read.txt, the
+  first run). A stale read.
+accept: choice b
+skill: I can predict when a leader that answers alone gives a stale read.
+
+id: ch07-2
+ask: Six reads of one key all overlap, and no order of them fits the
+  answers. Lowe's cache remembers each set of operations already placed,
+  with the register's value. With one value, at most how many different
+  sets can the search reach?
+hint: Each of the six is either placed or not.
+hint: 2 × 2 × 2 × 2 × 2 × 2.
+answer: 64 = 2^6 sets, against 6! = 720 orders without the cache (check
+  byhand ch07, §7.2).
+accept: number 64
+skill: I can say why remembering configurations makes the checker's search smaller.
+
+id: ch07-3
+ask: In one line: why does a leader using ReadIndex send a round of
+  heartbeats and wait for a majority before it answers a read?
+hint: What could have happened elsewhere while it was cut off?
+hint: A shop that answers in the leader's term has not joined a later one.
+answer: To make sure no newer leader exists: a majority still answering in
+  its term means no later term has a majority, so no write it has not seen
+  can be committed (Ongaro's thesis, §6.4).
+accept: words majority|still lead|newer leader|new leader|later term|replaced|deposed|still the leader
+skill: I can explain why a ReadIndex read waits for a majority's heartbeat replies.
+
+id: ch07-4
+ask: Three shops, ReadIndex. How many messages does one round cost: the
+  heartbeats out and their replies back?
+hint: The leader sends to each other shop, and each answers.
+hint: 2 out, 2 back.
+answer: 4 messages, for any number of reads that wait on the round
+  (check byhand ch07, §7.4).
+accept: number 4
+skill: I can count the messages a ReadIndex round costs.
+
+id: ch07-5
+ask: Leases of 1000 ms with a drift of 10 ms. Tom wrote his newest
+  committed line at t=1.000 by his clock. Until what time, in ms, does he
+  answer reads alone?
+hint: The leader takes the drift off its lease.
+hint: 1000 + 1000 - 10.
+answer: 1990 ms: 1000 + 1000 - 10 (check byhand ch07, §7.5; "its lease
+  runs to t=1.990" in results/raw/ch07-stale-read.txt).
+accept: number 1990
+skill: I can work out when a leader's lease ends.
+
+id: ch07-6
+ask: The same lease. Alan, the new leader, got Tom's line at t=1.060 by
+  his clock. Before what time, in ms, does Alan commit nothing?
+hint: The new leader adds the drift to the lease.
+hint: 1060 + 1000 + 10.
+answer: 2070 ms: 1060 + 1000 + 10 (check byhand ch07, §7.5; "its leader's
+  lease may run to t=2.070" in results/raw/ch07-stale-read.txt).
+accept: number 2070
+skill: I can work out how long a new leader waits for an old lease.
+
+id: ch07-7
+ask: The lease run again, but from t=1.000 Tom's till runs at 0.4 of true
+  time, far past the 10 ms of drift the lease allows for. What happens?
+  (a) nothing: the lease rules are safe whatever the clocks do
+  (b) Tom keeps answering alone after Alan has committed a newer write
+  (c) Alan waits longer before he commits
+hint: Whose clock says when Tom's lease ends?
+hint: By true time, how long do Tom's 990 ms of lease last?
+answer: (b): his 990 ms of lease last 2475 ms of true time, to t=3.475,
+  while Alan commits at t=2.070; Tom's read at t=2.500 says 5 and the
+  checker finds it (results/raw/ch07-lease-drift.txt; check byhand ch07,
+  §7.6).
+accept: choice b
+skill: I can predict what a clock past the drift bound does to a lease.
+
+id: ch07-8
+ask: Tom's ReadIndex round never comes back: he is cut off. When the cut
+  heals he hears of term 2. What happens to the reads he was holding?
+  (a) he answers them from his copy, late
+  (b) he passes them to the new leader
+  (c) he refuses them: nothing was read
+hint: Can he still show that a majority takes him as leader?
+answer: (c): "refused request 5: term 2 has begun, so it may not be the
+  leader; nothing was read", and the customer gets error 11
+  (results/raw/ch07-refused-replaced-leader.txt).
+accept: choice c
+skill: I can say what a replaced leader does with the reads it holds.
+
+id: ch07-9
+ask: In one line: why does a new leader wait for a line of its own term
+  to be committed before it answers any ReadIndex read?
+hint: What does its commit index say just after it is elected?
+hint: The blank line of chapter 5.
+answer: Until a line of its term is committed it cannot be sure its commit
+  index covers every line the old leader committed, so its copy may lack a
+  write a customer was told was done (thesis §6.4, step 1).
+accept: words commit index|committed|own term|blank line|behind|missing|lack|up to date|old leader
+skill: I can explain why a new leader commits a line of its own term before reads.

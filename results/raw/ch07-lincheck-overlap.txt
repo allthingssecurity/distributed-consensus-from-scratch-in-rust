@@ -1,0 +1,26 @@
+# command: cargo run -q --release -- lincheck FILE (in code/), for FILE one-after-the-other.txt and overlapping.txt, which run.sh writes
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# one-after-the-other.txt:
+# | 0	:invoke	:write	[1 1]
+# | 1	:invoke	:read	[1 nil]
+# | 1	:ok	:read	[1 1]
+# | 2	:invoke	:read	[1 nil]
+# | 2	:ok	:read	[1 nil]
+# | 0	:ok	:write	[1 1]
+history: 3 operations (0 never answered) on 1 key(s)
+key 1: not linearizable: 3 operations, 4 steps; the longest order places 2, then nothing explains process 2's read key 1 (history line 4), told nil
+verdict: not linearizable (1 of 1 keys)
+# overlapping.txt:
+# | 0	:invoke	:write	[1 1]
+# | 1	:invoke	:read	[1 nil]
+# | 2	:invoke	:read	[1 nil]
+# | 1	:ok	:read	[1 1]
+# | 2	:ok	:read	[1 nil]
+# | 0	:ok	:write	[1 1]
+history: 3 operations (0 never answered) on 1 key(s)
+key 1: linearizable: 3 operations, 8 steps
+verdict: linearizable

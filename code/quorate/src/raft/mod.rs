@@ -23,12 +23,19 @@
 //!                 on the world lab's machines
 //!   wal.rs        chapter 6: the disk's records, written and read back
 //!   crash.rs      chapter 6's scenarios: `forgot-vote`, `flood`, ...
+//!
+//! Chapter 7: reads that write no ledger line. ReadIndex and leases are in
+//! node.rs (`Reads`); the scenarios that show them are in reads.rs.
+//!
+//!   reads.rs      chapter 7's scenarios: `stale-read`, `lease-drift`,
+//!                 `read-cost`
 
 pub mod crash;
 pub mod kv;
 pub mod ledger;
 pub mod net;
 pub mod node;
+pub mod reads;
 pub mod scenarios;
 pub mod wal;
 
@@ -170,21 +177,25 @@ pub enum Msg {
     PreVoteReply { term: Term, granted: bool },
     /// [P] Fig. 2: the leader's lines for one shop. `prev_log_index` and
     /// `prev_log_term` name the line just before `entries`; with no
-    /// entries it is a heartbeat
+    /// entries it is a heartbeat. Chapter 7: `round` is the leader's
+    /// latest round of read checks (ReadIndex), 0 before the first
     AppendEntries {
         term: Term,
         prev_log_index: Index,
         prev_log_term: Term,
         entries: Vec<Entry>,
         leader_commit: Index,
+        round: u64,
     },
     /// the answer, with the shop's own term. Accepted: the shop's ledger
     /// matches the leader's up to `match_index`. Refused: it may match
-    /// up to `match_index` at most, so the leader tries from the line after
+    /// up to `match_index` at most, so the leader tries from the line after.
+    /// Chapter 7: `round` is the AppendEntries' round, sent back
     AppendReply {
         term: Term,
         success: bool,
         match_index: Index,
+        round: u64,
     },
     /// a customer's request (`read`, `write`, `cas`) or its answer, in
     /// Maelstrom's `lin-kv` words (chapter 3's naive store's messages)
@@ -267,6 +278,7 @@ impl fmt::Display for Msg {
                 prev_log_term,
                 entries,
                 leader_commit,
+                round,
             } => {
                 let lines: Vec<String> =
                     entries.iter().map(|e| e.to_string()).collect();
@@ -276,18 +288,27 @@ impl fmt::Display for Msg {
                      {prev_log_index}, prev_log_term {prev_log_term}, \
                      entries [{}], leader_commit {leader_commit}",
                     lines.join(" ")
-                )
+                )?;
+                match round {
+                    0 => Ok(()),
+                    r => write!(f, ", round {r}"),
+                }
             }
             Msg::AppendReply {
                 term,
                 success,
                 match_index,
+                round,
             } => {
                 let how = if *success { "accepted" } else { "refused" };
                 write!(
                     f,
                     "append {how}, term {term}, match_index {match_index}"
-                )
+                )?;
+                match round {
+                    0 => Ok(()),
+                    r => write!(f, ", round {r}"),
+                }
             }
             Msg::Kv(m) => write!(f, "{m}"),
             Msg::Forward { client, req } => {
@@ -315,6 +336,15 @@ impl fmt::Display for Msg {
                 false => write!(f, "refused: {says}"),
             },
         }
+    }
+}
+
+/// Chapter 7: the read round, 0 if the message carries none (a node
+/// from an earlier chapter sends none).
+fn round(body: &Json) -> Result<u64, String> {
+    match body.get("round") {
+        None => Ok(0),
+        Some(_) => num(body, "round"),
     }
 }
 
@@ -357,11 +387,13 @@ impl Wire for Msg {
                 prev_log_term: num(body, "prev_log_term")?,
                 entries: entries(body)?,
                 leader_commit: num(body, "leader_commit")?,
+                round: round(body)?,
             },
             "append_reply" => Msg::AppendReply {
                 term: num(body, "term")?,
                 success: yes(body, "success")?,
                 match_index: num(body, "match_index")?,
+                round: round(body)?,
             },
             "forward" => Msg::Forward {
                 client: name(body, "client")?,
@@ -438,24 +470,38 @@ impl Wire for Msg {
                 prev_log_term,
                 entries,
                 leader_commit,
-            } => vec![
-                ("type", Json::str("append_entries")),
-                ("term", n(term)),
-                ("prev_log_index", n(prev_log_index)),
-                ("prev_log_term", n(prev_log_term)),
-                ("entries", Json::Arr(entries.iter().map(line).collect())),
-                ("leader_commit", n(leader_commit)),
-            ],
+                round,
+            } => {
+                let mut v = vec![
+                    ("type", Json::str("append_entries")),
+                    ("term", n(term)),
+                    ("prev_log_index", n(prev_log_index)),
+                    ("prev_log_term", n(prev_log_term)),
+                    ("entries", Json::Arr(entries.iter().map(line).collect())),
+                    ("leader_commit", n(leader_commit)),
+                ];
+                if *round > 0 {
+                    v.push(("round", n(round)));
+                }
+                v
+            }
             Msg::AppendReply {
                 term,
                 success,
                 match_index,
-            } => vec![
-                ("type", Json::str("append_reply")),
-                ("term", n(term)),
-                ("success", Json::Bool(*success)),
-                ("match_index", n(match_index)),
-            ],
+                round,
+            } => {
+                let mut v = vec![
+                    ("type", Json::str("append_reply")),
+                    ("term", n(term)),
+                    ("success", Json::Bool(*success)),
+                    ("match_index", n(match_index)),
+                ];
+                if *round > 0 {
+                    v.push(("round", n(round)));
+                }
+                v
+            }
             Msg::Kv(m) => return m.to_json(),
             Msg::Forward { client, req } => vec![
                 ("type", Json::str("forward")),
@@ -651,11 +697,13 @@ mod tests {
                     },
                 ],
                 leader_commit: 1,
+                round: 0,
             },
             Msg::AppendReply {
                 term: 4,
                 success: false,
                 match_index: 1,
+                round: 7,
             },
             Msg::Kv(Kv::Read { id: 2, key: 0 }),
             Msg::Forward {
@@ -688,6 +736,7 @@ mod tests {
                     }),
                 }],
                 leader_commit: 0,
+                round: 3,
             },
             Msg::InstallSnapshot {
                 term: 2,

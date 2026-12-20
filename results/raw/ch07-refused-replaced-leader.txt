@@ -1,0 +1,20 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario stale-read (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# shown: the second run (ReadIndex): the old leader's reads, from results/raw/ch07-stale-read.txt
+t=1.500 tom      customer: read key 1
+t=1.500 tom      request 2: read index 2; heartbeat round 1
+t=1.900 tom      customer: read key 1
+t=1.900 tom      request 4: read index 2; heartbeat round 2
+t=2.500 tom      customer: read key 1
+t=2.500 tom      request 5: read index 2; heartbeat round 3
+t=4.061 tom      term 1 -> 2: steps down: follower
+t=4.061 tom      refused request 2: term 2 has begun, so it may not be the leader; nothing was read
+t=4.061 tom      to customer: error 11: no leader known
+t=4.061 tom      refused request 4: term 2 has begun, so it may not be the leader; nothing was read
+t=4.061 tom      to customer: error 11: no leader known
+t=4.061 tom      refused request 5: term 2 has begun, so it may not be the leader; nothing was read
+t=4.061 tom      to customer: error 11: no leader known

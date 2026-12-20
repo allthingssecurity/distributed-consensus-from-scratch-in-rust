@@ -32,6 +32,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         quorate::disk::main,
     ),
     (
+        "lincheck",
+        "chapter 7: is a Maelstrom lin-kv history linearizable?",
+        quorate::linearize::main,
+    ),
+    (
         "quiz",
         "the chapter's questions, offline: quorate quiz ch01",
         quorate::quiz::main,

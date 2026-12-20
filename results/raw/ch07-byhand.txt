@@ -1,0 +1,25 @@
+# command: check/target/release/check byhand ch07 --answers (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+§7.2 3 operations at once: 6 orders, 8 sets of them placed
+§7.2 6 operations at once: 720 orders, 64 sets of them placed
+§7.2 10 operations at once: 3628800 orders, 1024 sets of them placed
+§7.4 three shops: a majority is 2, the leader and 1 other
+§7.4 one round: 2 heartbeats out and 2 replies back = 4 messages, for any number of reads
+§7.4 a ledger read: 1 line on each of 3 shops' disks = 3 syncs, and 1 more line in every ledger
+§7.5 tom's line 2 written at t=1.000: he answers alone until 1000 + 1000 - 10 = 1990 ms
+§7.5 alan got line 2 at t=1.060: he commits nothing before 1060 + 1000 + 10 = 2070 ms
+§7.5 the gap between them: 80 ms = the message's 60 ms + 2 x 10 ms
+§7.5 ruth's till gains 50 ms an hour: over a 1000 ms lease, 50 x 1000 / 3,600,000 = 0.0139 ms
+§7.5 a drift of 10 ms in 1000 ms is 1% of the time, 36000 ms an hour
+§7.6 tom's till runs at 0.4 from t=1.000: his 990 ms of lease last 2475 ms of true time, to t=3.475
+-- answers --
+G7.1 tom answers 5 at t=2.500: alan's 6 was written at t=1.820, but tom's copy never heard of it
+G7.2 six reads at once: up to 720 orders without the cache, at most 64 configurations with it
+G7.3 at the leader in london: ledger 100 ms, ReadIndex 100 ms (the nearest other shop, South Carolina, the lab's us-east, and back), lease 0 ms
+G7.4 tom's lease lasts to t=3.475 by true time; the checker finds his read at t=2.500
+7.Y1 eight reads at once and nothing fits: up to 40320 orders tried without the cache, at most 256 configurations with it
+7.Y2 lease 2000 ms, drift 20 ms: the old leader answers alone until 5000 + 2000 - 20 = 6980 ms; the new one commits from 5090 + 2000 + 20 = 7110 ms

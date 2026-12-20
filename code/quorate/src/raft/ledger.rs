@@ -292,6 +292,17 @@ pub fn writes(
 /// trace, answered from `from` ms to before `before` ms: the median,
 /// fastest and slowest.
 pub fn waits(trace: &[String], from: Millis, before: Millis) -> Vec<String> {
+    waits_of(trace, from, before, |_| true)
+}
+
+/// `waits`, for the requests whose number `which` picks (chapter 7: the
+/// reads, or the writes).
+pub fn waits_of(
+    trace: &[String],
+    from: Millis,
+    before: Millis,
+    which: impl Fn(i64) -> bool,
+) -> Vec<String> {
     let mut out = Vec::new();
     for shop in SHOPS {
         let mut ms: Vec<u64> = Vec::new();
@@ -308,6 +319,10 @@ pub fn waits(trace: &[String], from: Millis, before: Millis) -> Vec<String> {
             else {
                 continue;
             };
+            let id = rest.split(' ').next().unwrap_or("");
+            if !id.parse().is_ok_and(&which) {
+                continue;
+            }
             let after = rest.split(" after ").nth(1).unwrap_or("");
             if let Some(n) = after.strip_suffix(" ms")
                 && let Ok(n) = n.parse()
@@ -431,7 +446,7 @@ pub fn unanswered(trace: &[String]) -> String {
 }
 
 /// For a long ledger: each shop's line count, last term and commit index.
-fn ledger_tail(sim: &Sim<Raft>) -> Vec<String> {
+pub(super) fn ledger_tail(sim: &Sim<Raft>) -> Vec<String> {
     let mut out = Vec::new();
     for shop in SHOPS {
         let Some(n) = sim.node(shop) else { continue };

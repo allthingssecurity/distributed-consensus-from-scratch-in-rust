@@ -1,0 +1,76 @@
+# command: sh lab/world.sh clocks  (in code/), 4 minutes after up, and again at the end
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; offsets differ from moment to moment
+# 4 minutes after up:
+london  | Stratum         : 3
+london  | System time     : 0.000000179 seconds fast of NTP time
+london  | Last offset     : -0.000153480 seconds
+london  | RMS offset      : 0.004629720 seconds
+london  | Frequency       : 81.072 ppm slow
+london  | Residual freq   : -0.067 ppm
+london  | Skew            : 3.619 ppm
+london  | Root delay      : 0.001387530 seconds
+london  | Root dispersion : 0.000389208 seconds
+london  | Leap status     : Normal
+us-east | Stratum         : 3
+us-east | System time     : 0.000029420 seconds fast of NTP time
+us-east | Last offset     : +0.000014843 seconds
+us-east | RMS offset      : 0.000212359 seconds
+us-east | Frequency       : 112.170 ppm slow
+us-east | Residual freq   : +0.005 ppm
+us-east | Skew            : 0.899 ppm
+us-east | Root delay      : 0.000502926 seconds
+us-east | Root dispersion : 0.000112470 seconds
+us-east | Leap status     : Normal
+mumbai  | Stratum         : 3
+mumbai  | System time     : 0.000027376 seconds fast of NTP time
+mumbai  | Last offset     : +0.000027776 seconds
+mumbai  | RMS offset      : 0.004093547 seconds
+mumbai  | Frequency       : 101.837 ppm slow
+mumbai  | Residual freq   : +0.007 ppm
+mumbai  | Skew            : 0.895 ppm
+mumbai  | Root delay      : 0.000522010 seconds
+mumbai  | Root dispersion : 0.000099514 seconds
+mumbai  | Leap status     : Normal
+# the drift a 1000 ms lease allows for, from these numbers: for each machine (|Frequency| + Skew) over the lease, plus the larger of |System time| and RMS offset; the largest, times 10, rounded up, plus 1 ms
+london: (81.072 + 3.619) ppm x 1000 ms = 0.0847 ms, + offset 4.6297 ms = 4.7144 ms
+us-east: (112.170 + 0.899) ppm x 1000 ms = 0.1131 ms, + offset 0.2124 ms = 0.3254 ms
+mumbai: (101.837 + 0.895) ppm x 1000 ms = 0.1027 ms, + offset 4.0935 ms = 4.1963 ms
+the largest: 4.7144 ms; x 10 = 47.144 ms, rounded up 48 ms, + 1 ms = 49 ms
+--drift 49
+# at the end of the session:
+london  | Stratum         : 3
+london  | System time     : 0.000008831 seconds slow of NTP time
+london  | Last offset     : -0.000005881 seconds
+london  | RMS offset      : 0.003952926 seconds
+london  | Frequency       : 81.142 ppm slow
+london  | Residual freq   : -0.002 ppm
+london  | Skew            : 0.659 ppm
+london  | Root delay      : 0.000266243 seconds
+london  | Root dispersion : 0.000412407 seconds
+london  | Leap status     : Normal
+us-east | Stratum         : 3
+us-east | System time     : 0.000000072 seconds slow of NTP time
+us-east | Last offset     : +0.000070030 seconds
+us-east | RMS offset      : 0.000192716 seconds
+us-east | Frequency       : 111.741 ppm slow
+us-east | Residual freq   : +0.159 ppm
+us-east | Skew            : 1.443 ppm
+us-east | Root delay      : 0.000536160 seconds
+us-east | Root dispersion : 0.000217727 seconds
+us-east | Leap status     : Normal
+mumbai  | Stratum         : 3
+mumbai  | System time     : 0.000014173 seconds fast of NTP time
+mumbai  | Last offset     : +0.000020261 seconds
+mumbai  | RMS offset      : 0.003684198 seconds
+mumbai  | Frequency       : 101.778 ppm slow
+mumbai  | Residual freq   : +0.006 ppm
+mumbai  | Skew            : 0.389 ppm
+mumbai  | Root delay      : 0.000153558 seconds
+mumbai  | Root dispersion : 0.000286169 seconds
+mumbai  | Leap status     : Normal
