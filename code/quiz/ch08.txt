@@ -1,0 +1,102 @@
+# Chapter 8, "Finding the bug before the customers do".
+# Numbers come from `check byhand ch08 --answers`, the hunt's exact runs in
+# results/raw/ch08-*.txt and TLC's exact counts for the book's own spec. No
+# question asks for a measured time (seeds a second, TLC's seconds), so no
+# `from:` lines.
+
+id: ch08-1
+ask: The hunt runs 5,000 seeds, each 10 seconds of simulated shop time.
+  How many hours of shop time is that, to one decimal place?
+hint: 5000 × 10 seconds, then divide by 3600.
+hint: 50000 / 3600.
+answer: 13.9 hours: 5000 × 10 = 50000 s, and 50000 / 3600 = 13.9 (check
+  byhand ch08, §8.2).
+accept: number 13.9 ±0.1
+skill: I can work out how much shop time a sweep of seeds covers.
+
+id: ch08-2
+ask: Alan is in term 6 with last line (2, term 5). Tom is in term 7 with
+  no lines. Ruth is down. With chapter 7's PreVote, which of them can
+  become leader?
+  (a) alan
+  (b) tom
+  (c) neither, ever
+hint: Alan asks for term 7. Is 7 after Tom's term?
+hint: Tom asks for term 8. Is his ledger as up to date as Alan's?
+answer: (c): Tom refuses Alan because 7 is not after 7; Alan refuses Tom
+  because Tom's ledger is behind; neither refusal tells Alan Tom's term,
+  so they refuse each other for ever (results/raw/ch08-stall-trace.txt;
+  check byhand ch08, §8.3).
+accept: choice c
+skill: I can predict when two shops refuse each other's pre-votes for ever.
+
+id: ch08-3
+ask: In one line: what does chapter 8 change so that the two shops of the
+  last question elect a leader?
+hint: What could Tom's refusal carry back to Alan?
+hint: A message from a later term makes its receiver a follower in that term.
+answer: A refused pre-vote now carries the refuser's own term, and a shop
+  that gets a refusal from a later term takes that term; Alan moves to
+  term 7 and his next pre-vote, for term 8, is granted (etcd does the
+  same).
+accept: words term|refuser|carries|takes|learns
+skill: I can explain the fix for the PreVote gap.
+
+id: ch08-4
+ask: The shrinker drops one fault at a time and keeps each drop after
+  which the same rule still breaks; then it goes round again until a
+  whole pass drops nothing. Seed 3 has 4 faults, and 3 are dropped in the
+  first pass. How many runs does the shrink take?
+hint: One run for each fault the pass tries.
+hint: 4 in the first pass, then a pass over what is left.
+answer: 5 runs: 4 in the first pass, then 1 in a second pass that drops
+  nothing ("shrunk in 5 runs" in results/raw/ch08-seed-3-twice.txt;
+  check byhand ch08, G8.3).
+accept: number 5
+skill: I can count the runs a shrink takes.
+
+id: ch08-5
+ask: A shop votes again in a term it has already voted in (the planted
+  bug). Which rule does the hunt find broken?
+  (a) log matching
+  (b) election safety
+  (c) linearizability, at the end of the run
+hint: A shop that says yes twice in one term can give two candidates a majority each.
+answer: (b): "election safety broken at t=0.399: ruth and tom are both
+  leaders in term 1", found within 0.4 s of simulated time, before any
+  ledger line could differ (results/raw/ch08-seed-3-twice.txt).
+accept: choice b
+skill: I can predict which rule a vote bug breaks first.
+
+id: ch08-6
+ask: TLC checks the book's election spec, terms up to 2, with the vote
+  rule as quorate keeps it. How many distinct states does it find?
+hint: The number the chapter's TLC run prints before "distinct states
+  found".
+answer: 48393 distinct states (243445 generated), depth 19, no error
+  (results/raw/ch08-tlc-election.txt).
+accept: number 48393
+skill: I can read TLC's count of the states it checked.
+
+id: ch08-7
+ask: Three shops, each in term 0, 1 or 2 and in one of 3 roles. How many
+  ways are there for their terms and roles alone, before votes and
+  messages?
+hint: One shop: 3 terms × 3 roles.
+hint: (3 × 3) × (3 × 3) × (3 × 3).
+answer: 729 = 9^3 (check byhand ch08, §8.6).
+accept: number 729
+skill: I can work out how fast a model's states multiply.
+
+id: ch08-8
+ask: In one line: why does the chapter run Ongaro's raft.tla in TLC's
+  simulation mode and not check every state?
+hint: How many states had TLC found after 75 seconds, and how many were
+  still waiting?
+answer: Its states are far too many: after a minute TLC had found more
+  than half a million distinct states with more than 200,000 still
+  waiting, so a full check does not finish; simulation mode follows
+  random paths instead, which finds a bug if a path meets one but proves
+  nothing (results/raw/ch08-raft-tla.txt).
+accept: words too many|too large|does not finish|never finish|not finish|states|random|grows
+skill: I can say when a model checker's simulation mode is the right tool.

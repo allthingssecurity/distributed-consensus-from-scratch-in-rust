@@ -869,6 +869,14 @@ impl Raft {
             Some(why) => format!("refused {from}'s pre-vote: {why}"),
             None => format!("grants {from} a pre-vote for term {term}"),
         };
+        // chapter 8: a refusal carries this shop's own term, as etcd's
+        // does (raft.go, Step): a pre-candidate behind in terms learns the
+        // term it must pass. Before chapter 8 it carried the asked term,
+        // and two shops could refuse each other for ever (the PreVote gap)
+        let term = match why {
+            None => term,
+            Some(_) => self.current_term,
+        };
         vec![
             Raft::note(note),
             Effect::Send {
@@ -1089,8 +1097,13 @@ impl Raft {
                 last_log_term,
             ),
             Msg::PreVoteReply { term, granted } => {
+                // chapter 8: a refusal from a later term is a message from
+                // a later term ([P] Fig. 2, All Servers): take that term
+                if !granted {
+                    return self.see_term(term);
+                }
                 let mine = term == self.current_term + 1;
-                if granted && mine && self.role == Role::PreCandidate {
+                if mine && self.role == Role::PreCandidate {
                     self.votes.insert(from.to_string());
                     return self.count_votes();
                 }
@@ -2138,6 +2151,47 @@ mod tests {
                 "writes line 1: a blank line for term 1"
             ]
         );
+    }
+
+    /// Chapter 8, the PreVote gap: a pre-vote refused by a shop in a
+    /// later term carries that term, and the pre-candidate takes it.
+    #[test]
+    fn a_refused_pre_vote_carries_the_refusers_term() {
+        // tom: term 2, an empty ledger
+        let mut tom = node("tom", Liveness::BOTH).with_ledger(&[], 2);
+        let asked = Msg::PreVote {
+            term: 2,
+            last_log_index: 3,
+            last_log_term: 1,
+        };
+        let from = "alan".to_string();
+        let out = tom.handle(1_000, Input::Message { from, msg: asked });
+        assert_eq!(
+            notes(&out),
+            ["refused alan's pre-vote: term 2 is not after its term 2"]
+        );
+        let reply = Msg::PreVoteReply {
+            term: 2,
+            granted: false,
+        };
+        assert_eq!(sends(&out), [("alan".to_string(), reply.clone())]);
+        // alan: term 1, three lines; he takes tom's term from the refusal
+        let mut alan = node("alan", Liveness::BOTH).with_ledger(&[1, 1, 1], 1);
+        let from = "tom".to_string();
+        let out = alan.handle(1_010, Input::Message { from, msg: reply });
+        assert_eq!(alan.term(), 2);
+        assert_eq!(notes(&out), ["term 1 -> 2: follower"]);
+        // a refusal from an earlier term changes nothing
+        let old = Msg::PreVoteReply {
+            term: 1,
+            granted: false,
+        };
+        let from = "ruth".to_string();
+        assert!(
+            alan.handle(1_020, Input::Message { from, msg: old })
+                .is_empty()
+        );
+        assert_eq!(alan.term(), 2);
     }
 
     #[test]

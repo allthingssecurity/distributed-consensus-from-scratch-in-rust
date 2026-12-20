@@ -148,6 +148,8 @@ pub struct Sim<N: Node> {
     /// chapter 7: what customers said at the counters and what they were
     /// told, in the order it happened (a linearizability checker's history)
     pub counter: Vec<Said<N::Msg>>,
+    /// chapter 8: no trace lines at all (`quiet`)
+    quiet: bool,
 }
 
 /// Chapter 7: one thing said at a counter: a customer's request
@@ -192,6 +194,7 @@ impl<N: Node> Sim<N> {
             crash: Stream::new(seed, "crash"),
             timer_lines: true,
             counter: Vec::new(),
+            quiet: false,
         }
     }
 
@@ -322,6 +325,9 @@ impl<N: Node> Sim<N> {
     }
 
     fn log(&mut self, who: &str, what: String) {
+        if self.quiet {
+            return;
+        }
         let line = format!("t={} {who:<8} {what}", secs(self.now));
         self.trace.push(line);
     }
@@ -329,14 +335,36 @@ impl<N: Node> Sim<N> {
     /// Take events, earliest first, until the queue is empty or the next
     /// one is later than `until` milliseconds.
     pub fn run(&mut self, until: Millis) {
-        while let Some(entry) = self.queue.first_entry() {
-            if entry.key().0 > until {
-                break;
-            }
-            let ((at, _), (node, event)) = entry.remove_entry();
-            self.now = at;
-            self.step(node, event);
+        while self.next(until) {}
+    }
+
+    /// Chapter 8: take the one earliest event, if it is not later than
+    /// `until`; false if there was none. A test that checks its rules
+    /// after every event runs the simulator one `next` at a time.
+    pub fn next(&mut self, until: Millis) -> bool {
+        let Some(entry) = self.queue.first_entry() else {
+            return false;
+        };
+        if entry.key().0 > until {
+            return false;
         }
+        let ((at, _), (node, event)) = entry.remove_entry();
+        self.now = at;
+        self.step(node, event);
+        true
+    }
+
+    /// Chapter 8: change the fault rates from now on (the hunt stops its
+    /// faults part way through a run). Every message still draws from
+    /// the same streams, so the seed still decides everything.
+    pub fn set_faults(&mut self, faults: Faults) {
+        self.faults = faults;
+    }
+
+    /// Chapter 8: keep no trace lines. The hunt runs thousands of seeds
+    /// and prints the trace of none of them; a replay keeps it.
+    pub fn quiet(&mut self) {
+        self.quiet = true;
     }
 
     /// One event: turn it into the node's input, hand it over, and carry

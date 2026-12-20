@@ -1,0 +1,55 @@
+# command: cargo run -q --release -- hunt --seed 3 --keep 2 --plant vote-twice --trace 300..400 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 3: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms; planted bug: a shop votes again in a term it has voted in
+faults kept: 1 of the seed's 4:
+   2  delay each message 11 to 89 ms until t=6.000
+t=0.308 ruth     message 9 from alan: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.308 ruth     grants alan a pre-vote for term 1
+t=0.308 ruth     message 13 to alan: pre-vote granted for term 1
+t=0.310 tom      message 5 from ruth: pre-vote granted for term 1
+t=0.310 ruth     message 8 from tom: pre-vote granted for term 1
+t=0.310 ruth     pre-votes from ruth, tom: candidate in term 1, votes for itself; election timer 232 ms
+t=0.310 ruth     message 14 to tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.310 ruth     message 15 to alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.319 tom      message 10 from alan: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.319 tom      refused alan's pre-vote: term 1 is not after its term 1
+t=0.319 tom      message 16 to alan: pre-vote refused, term 1
+t=0.322 tom      message 14 from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.322 tom      votes for ruth as well (planted bug; voted for tom in term 1)
+t=0.322 tom      message 17 to ruth: vote granted, term 1
+t=0.324 alan     message 12 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.324 alan     term 0 -> 1: follower
+t=0.324 alan     votes for tom in term 1
+t=0.324 alan     message 18 to tom: vote granted, term 1
+t=0.326 ruth     message 6 from alan: pre-vote granted for term 1
+t=0.336 alan     customer: write key 2 = 4
+t=0.336 alan     answers customer's request 4 after 0 ms
+t=0.336 alan     to customer: error 11: no leader known
+t=0.358 alan     customer: read key 2
+t=0.358 alan     answers customer's request 1 after 0 ms
+t=0.358 alan     to customer: error 11: no leader known
+t=0.358 ruth     message 11 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.358 ruth     votes for tom as well (planted bug; voted for ruth in term 1)
+t=0.358 ruth     message 19 to tom: vote granted, term 1
+t=0.366 alan     message 13 from ruth: pre-vote granted for term 1
+t=0.366 alan     message 16 from tom: pre-vote refused, term 1
+t=0.372 ruth     message 17 from tom: vote granted, term 1
+t=0.372 ruth     leader in term 1 with votes from ruth, tom
+t=0.372 ruth     writes line 1: a blank line for term 1
+t=0.372 ruth     message 20 to tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.372 ruth     message 21 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.384 alan     message 15 from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.384 alan     votes for ruth as well (planted bug; voted for tom in term 1)
+t=0.384 alan     message 22 to ruth: vote granted, term 1
+t=0.399 tom      message 18 from alan: vote granted, term 1
+t=0.399 tom      leader in term 1 with votes from alan, tom
+t=0.399 tom      writes line 1: a blank line for term 1
+t=0.399 tom      message 23 to ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.399 tom      message 24 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+27 events
+election safety broken at t=0.399: ruth and tom are both leaders in term 1

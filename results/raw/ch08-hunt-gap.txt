@@ -1,0 +1,29 @@
+# command: cargo run -q --release -- hunt --seeds 1..5000 --plant prevote-gap (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+hunting seeds 1 to 5000: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms; planted bug: chapter 7's PreVote, refusals taken for nothing
+seed 228: liveness broken at t=9.055: no leader that every running shop follows by t=9.000; alan pre-candidate in term 1, last line (9, term 1); ruth down; tom pre-candidate in term 3, last line (3, term 1)
+seed 272: liveness broken at t=9.009: no leader that every running shop follows by t=9.000; alan pre-candidate in term 1, last line (14, term 1); ruth pre-candidate in term 2, last line (13, term 1); tom down
+seed 315: liveness broken at t=9.091: no leader that every running shop follows by t=9.000; alan pre-candidate in term 1, last line (5, term 1); ruth down; tom pre-candidate in term 2, last line (2, term 1)
+seed 1006: liveness broken at t=9.001: no leader that every running shop follows by t=9.000; alan pre-candidate in term 2, last line (13, term 1); ruth down; tom pre-candidate in term 1, last line (16, term 1)
+seed 2075: liveness broken at t=9.010: no leader that every running shop follows by t=9.000; alan pre-candidate in term 2, last line (0, term 0); ruth pre-candidate in term 1, last line (5, term 1); tom down
+seed 2282: liveness broken at t=9.023: no leader that every running shop follows by t=9.000; alan pre-candidate in term 4, last line (13, term 3); ruth down; tom pre-candidate in term 5, last line (7, term 2)
+seed 2975: liveness broken at t=9.017: no leader that every running shop follows by t=9.000; alan pre-candidate in term 1, last line (14, term 1); ruth pre-candidate in term 2, last line (7, term 1); tom down
+seed 3143: liveness broken at t=9.009: no leader that every running shop follows by t=9.000; alan down; ruth pre-candidate in term 5, last line (4, term 2); tom pre-candidate in term 2, last line (8, term 2)
+seed 3220: liveness broken at t=9.002: no leader that every running shop follows by t=9.000; alan down; ruth pre-candidate in term 2, last line (1, term 1); tom pre-candidate in term 1, last line (2, term 1)
+seed 3810: liveness broken at t=9.106: no leader that every running shop follows by t=9.000; alan pre-candidate in term 2, last line (11, term 1); ruth down; tom pre-candidate in term 1, last line (12, term 1)
+seed 4126: liveness broken at t=9.029: no leader that every running shop follows by t=9.000; alan pre-candidate in term 1, last line (10, term 1); ruth pre-candidate in term 2, last line (9, term 1); tom down
+seed 4282: liveness broken at t=9.031: no leader that every running shop follows by t=9.000; alan pre-candidate in term 1, last line (15, term 1); ruth down; tom pre-candidate in term 2, last line (10, term 1)
+seed 4440: liveness broken at t=9.032: no leader that every running shop follows by t=9.000; alan pre-candidate in term 2, last line (0, term 0); ruth down; tom pre-candidate in term 1, last line (1, term 1)
+seed 4468: liveness broken at t=9.127: no leader that every running shop follows by t=9.000; alan pre-candidate in term 2, last line (19, term 1); ruth pre-candidate in term 1, last line (20, term 1); tom down
+5000 seeds, 7247956 events: 4986 passed, 14 broke a rule
+  election safety       0
+  log matching          0
+  leader completeness   0
+  state machine safety  0
+  linearizability       0
+  liveness              14 (first: seed 228)

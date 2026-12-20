@@ -1,0 +1,32 @@
+# command: cargo run -q --release -- hunt --seed 228 --plant prevote-gap (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 228: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms; planted bug: chapter 7's PreVote, refusals taken for nothing
+the seed's schedule, 11 fault(s):
+   1  lose 9% of messages until t=6.000
+   2  deliver 3% of messages twice until t=6.000
+   3  delay each message 17 to 210 ms until t=6.000
+   4  ruth's clock loses 64521 ms an hour
+   5  alan crashes at t=3.949, restarts from its disk at t=6.000
+   6  tom crashes at t=4.218, restarts from its disk at t=5.436
+   7  tom crashes at t=1.409, restarts from its disk at t=4.352
+   8  ruth crashes at t=5.537 and stays down
+   9  tom cut off from t=0.219 to t=0.521
+  10  tom cut off from t=2.656 to t=2.863
+  11  ruth cut off from t=2.517 to t=3.643
+590 events
+liveness broken at t=9.055: no leader that every running shop follows by t=9.000; alan pre-candidate in term 1, last line (9, term 1); ruth down; tom pre-candidate in term 3, last line (3, term 1)
+shrunk in 18 runs: 7 of 11 fault(s) still break liveness:
+   1  lose 9% of messages until t=6.000
+   2  deliver 3% of messages twice until t=6.000
+   3  delay each message 17 to 210 ms until t=6.000
+   5  alan crashes at t=3.949, restarts from its disk at t=6.000
+   7  tom crashes at t=1.409, restarts from its disk at t=4.352
+   8  ruth crashes at t=5.537 and stays down
+  11  ruth cut off from t=2.517 to t=3.643
+liveness broken at t=9.044: no leader that every running shop follows by t=9.000; alan pre-candidate in term 6, last line (2, term 5); ruth down; tom pre-candidate in term 7, last line (0, term 0)
+replay: quorate hunt --seed 228 --keep 1,2,3,5,7,8,11 --plant prevote-gap

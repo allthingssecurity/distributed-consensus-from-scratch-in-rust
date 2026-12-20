@@ -1,0 +1,18 @@
+# command: cargo run -q --release -- hunt --seeds 5001..6000 --plant prevote-gap (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+hunting seeds 5001 to 6000: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms; planted bug: chapter 7's PreVote, refusals taken for nothing
+seed 5576: liveness broken at t=9.149: no leader that every running shop follows by t=9.000; alan pre-candidate in term 2, last line (0, term 0); ruth pre-candidate in term 1, last line (5, term 1); tom down
+seed 5639: liveness broken at t=9.088: no leader that every running shop follows by t=9.000; alan down; ruth pre-candidate in term 2, last line (16, term 2); tom pre-candidate in term 4, last line (15, term 2)
+seed 5659: liveness broken at t=9.008: no leader that every running shop follows by t=9.000; alan pre-candidate in term 1, last line (13, term 1); ruth down; tom pre-candidate in term 2, last line (6, term 1)
+1000 seeds, 1437259 events: 997 passed, 3 broke a rule
+  election safety       0
+  log matching          0
+  leader completeness   0
+  state machine safety  0
+  linearizability       0
+  liveness              3 (first: seed 5576)

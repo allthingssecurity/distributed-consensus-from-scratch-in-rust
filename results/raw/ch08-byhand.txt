@@ -1,0 +1,22 @@
+# command: check/target/release/check byhand ch08 --answers (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+§8.2 a sweep: 5000 seeds × 10 s = 50000 s of shop time, about 13.9 hours
+§8.3 shrinking seed 228: a pass over 11 faults drops 4, a pass over 7 drops none: 11 + 7 = 18 runs
+§8.3 alan asks for term 7; tom is in term 7: 7 > 7 is false, so tom refuses
+§8.3 tom asks for term 8 with last line (0, 0); alan's is (2, 5): up to date is false, so alan refuses
+§8.3 the way out: if tom's refusal carried his term 7, alan would take it and ask for term 8; 8 > 7, and alan's ledger is up to date: true
+§8.6 terms 0 to 2 and 3 roles: (3 × 3)^3 = 729 ways for the shops' terms and roles
+§8.6 RequestVotes: 2 terms × 3 senders × 2 receivers = 12; Votes: 12 × 2 answers (yes or no) = 24
+§8.6 messages: 12 RequestVotes and 24 Votes, 36 in all; sets of them: 2^36 = 68719476736
+-- answers --
+G8.1 seed 228 with chapter 7's PreVote: liveness broken at t=9.055 (results/raw/ch08-seed-228-gap.txt)
+G8.2 alan asks for term 6; tom is in term 8: 6 > 8 is false, so tom refuses, and the refusal carries term 8 (results/raw/ch08-fixed-trace.txt)
+G8.2 alan takes term 8 from the refusal (term 5 -> 8: follower), then asks for term 9; 9 > 8 is true, and alan's ledger (1, 4) is up to date against tom's (0, 0): true, so tom grants his pre-vote for term 9
+G8.3 seed 3, 4 faults: a pass of 4 runs drops 3, a pass of 1 drops none: 5 runs
+G8.4 TLC's trace for the planted bug: 9 states, ruth and tom both leaders in term 1
+8.Y1 20000 seeds × 10 s = 200000 s of shop time, about 2.3 days
+8.Y2 alan (term 1, last line (9, term 1)), tom (term 3, last line (3, term 1)): alan asks for term 2, 2 > 3 is false; tom's ledger up to date: false

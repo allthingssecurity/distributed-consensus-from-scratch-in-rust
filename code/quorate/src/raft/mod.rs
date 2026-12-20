@@ -173,7 +173,9 @@ pub enum Msg {
         last_log_index: Index,
         last_log_term: Term,
     },
-    /// the answer to a PreVote, for the term it asked about
+    /// the answer to a PreVote: granted, for the term it asked about;
+    /// refused, with the refuser's own term (chapter 8; before, the
+    /// asked term, which left the PreVote gap)
     PreVoteReply { term: Term, granted: bool },
     /// [P] Fig. 2: the leader's lines for one shop. `prev_log_index` and
     /// `prev_log_term` name the line just before `entries`; with no
@@ -269,9 +271,11 @@ impl fmt::Display for Msg {
                 "PreVote for term {term}, last_log_index {last_log_index}, \
                  last_log_term {last_log_term}"
             ),
-            Msg::PreVoteReply { term, granted } => {
-                write!(f, "pre-vote {} for term {term}", yes(granted))
-            }
+            Msg::PreVoteReply { term, granted } => match granted {
+                true => write!(f, "pre-vote granted for term {term}"),
+                // chapter 8: a refusal carries the refuser's own term
+                false => write!(f, "pre-vote refused, term {term}"),
+            },
             Msg::AppendEntries {
                 term,
                 prev_log_index,

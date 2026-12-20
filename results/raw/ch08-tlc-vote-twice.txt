@@ -1,0 +1,127 @@
+# command: sh ../../lab/tlc.sh -config ElectionVoteTwice.cfg Election.tla (in code/ch08-finding-the-bug-before-the-customers-do/tla/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# input: code/ch08-finding-the-bug-before-the-customers-do/tla/Election.tla (4325 bytes, sha256 b47dbd09f2f3)
+# input: code/ch08-finding-the-bug-before-the-customers-do/tla/ElectionVoteTwice.cfg (229 bytes, sha256 d8c0633f9c55)
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# TLC's exit status 12; exact: the verdict, the depth and the 9-state trace; measured: the dates and times, and the state counts printed when the violation is found (with two workers, how far the search has got depends on scheduling); paths through strip_paths
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 15 and seed -5181949488885100296 with 2 workers on 12 cores with 1820MB heap and 64MB offheap memory [pid: 18440] (Mac OS X 27.2.1 aarch64, Eclipse Adoptium 25.0.5.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Starting... (2026-12-20 09:49:33)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-20 09:49:34.
+Error: Invariant ElectionSafety is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ state = (ruth :> "Follower" @@ tom :> "Follower" @@ alan :> "Follower")
+/\ msgs = {}
+/\ currentTerm = (ruth :> 0 @@ tom :> 0 @@ alan :> 0)
+/\ votesGranted = (ruth :> {} @@ tom :> {} @@ alan :> {})
+/\ leaders = {}
+/\ votedFor = (ruth :> Nil @@ tom :> Nil @@ alan :> Nil)
+
+State 2: <Timeout(ruth) line 34, col 5 to line 42, col 24 of module Election>
+/\ state = (ruth :> "Candidate" @@ tom :> "Follower" @@ alan :> "Follower")
+/\ msgs = { [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> tom],
+  [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> alan] }
+/\ currentTerm = (ruth :> 1 @@ tom :> 0 @@ alan :> 0)
+/\ votesGranted = (ruth :> {ruth} @@ tom :> {} @@ alan :> {})
+/\ leaders = {}
+/\ votedFor = (ruth :> ruth @@ tom :> Nil @@ alan :> Nil)
+
+State 3: <Timeout(tom) line 34, col 5 to line 42, col 24 of module Election>
+/\ state = (ruth :> "Candidate" @@ tom :> "Candidate" @@ alan :> "Follower")
+/\ msgs = { [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> tom],
+  [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> alan],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> ruth],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> alan] }
+/\ currentTerm = (ruth :> 1 @@ tom :> 1 @@ alan :> 0)
+/\ votesGranted = (ruth :> {ruth} @@ tom :> {tom} @@ alan :> {})
+/\ leaders = {}
+/\ votedFor = (ruth :> ruth @@ tom :> tom @@ alan :> Nil)
+
+State 4: <Next line 86, col 12 to line 88, col 43 of module Election>
+/\ state = (ruth :> "Candidate" @@ tom :> "Candidate" @@ alan :> "Follower")
+/\ msgs = { [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> tom],
+  [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> alan],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> ruth],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> alan],
+  [type |-> "Vote", term |-> 1, from |-> tom, to |-> ruth, granted |-> TRUE] }
+/\ currentTerm = (ruth :> 1 @@ tom :> 1 @@ alan :> 0)
+/\ votesGranted = (ruth :> {ruth} @@ tom :> {tom} @@ alan :> {})
+/\ leaders = {}
+/\ votedFor = (ruth :> ruth @@ tom :> tom @@ alan :> Nil)
+
+State 5: <Next line 86, col 12 to line 88, col 43 of module Election>
+/\ state = (ruth :> "Candidate" @@ tom :> "Candidate" @@ alan :> "Follower")
+/\ msgs = { [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> tom],
+  [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> alan],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> ruth],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> alan],
+  [type |-> "Vote", term |-> 1, from |-> ruth, to |-> tom, granted |-> TRUE],
+  [type |-> "Vote", term |-> 1, from |-> tom, to |-> ruth, granted |-> TRUE] }
+/\ currentTerm = (ruth :> 1 @@ tom :> 1 @@ alan :> 0)
+/\ votesGranted = (ruth :> {ruth} @@ tom :> {tom} @@ alan :> {})
+/\ leaders = {}
+/\ votedFor = (ruth :> ruth @@ tom :> tom @@ alan :> Nil)
+
+State 6: <Next line 86, col 12 to line 88, col 43 of module Election>
+/\ state = (ruth :> "Candidate" @@ tom :> "Candidate" @@ alan :> "Follower")
+/\ msgs = { [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> tom],
+  [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> alan],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> ruth],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> alan],
+  [type |-> "Vote", term |-> 1, from |-> ruth, to |-> tom, granted |-> TRUE],
+  [type |-> "Vote", term |-> 1, from |-> tom, to |-> ruth, granted |-> TRUE] }
+/\ currentTerm = (ruth :> 1 @@ tom :> 1 @@ alan :> 0)
+/\ votesGranted = (ruth :> {ruth} @@ tom :> {ruth, tom} @@ alan :> {})
+/\ leaders = {}
+/\ votedFor = (ruth :> ruth @@ tom :> tom @@ alan :> Nil)
+
+State 7: <BecomeLeader(tom) line 79, col 5 to line 83, col 62 of module Election>
+/\ state = (ruth :> "Candidate" @@ tom :> "Leader" @@ alan :> "Follower")
+/\ msgs = { [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> tom],
+  [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> alan],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> ruth],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> alan],
+  [type |-> "Vote", term |-> 1, from |-> ruth, to |-> tom, granted |-> TRUE],
+  [type |-> "Vote", term |-> 1, from |-> tom, to |-> ruth, granted |-> TRUE] }
+/\ currentTerm = (ruth :> 1 @@ tom :> 1 @@ alan :> 0)
+/\ votesGranted = (ruth :> {ruth} @@ tom :> {ruth, tom} @@ alan :> {})
+/\ leaders = {<<1, tom>>}
+/\ votedFor = (ruth :> ruth @@ tom :> tom @@ alan :> Nil)
+
+State 8: <Next line 86, col 12 to line 88, col 43 of module Election>
+/\ state = (ruth :> "Candidate" @@ tom :> "Leader" @@ alan :> "Follower")
+/\ msgs = { [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> tom],
+  [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> alan],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> ruth],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> alan],
+  [type |-> "Vote", term |-> 1, from |-> ruth, to |-> tom, granted |-> TRUE],
+  [type |-> "Vote", term |-> 1, from |-> tom, to |-> ruth, granted |-> TRUE] }
+/\ currentTerm = (ruth :> 1 @@ tom :> 1 @@ alan :> 0)
+/\ votesGranted = (ruth :> {ruth, tom} @@ tom :> {ruth, tom} @@ alan :> {})
+/\ leaders = {<<1, tom>>}
+/\ votedFor = (ruth :> ruth @@ tom :> tom @@ alan :> Nil)
+
+State 9: <BecomeLeader(ruth) line 79, col 5 to line 83, col 62 of module Election>
+/\ state = (ruth :> "Leader" @@ tom :> "Leader" @@ alan :> "Follower")
+/\ msgs = { [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> tom],
+  [type |-> "RequestVote", term |-> 1, from |-> ruth, to |-> alan],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> ruth],
+  [type |-> "RequestVote", term |-> 1, from |-> tom, to |-> alan],
+  [type |-> "Vote", term |-> 1, from |-> ruth, to |-> tom, granted |-> TRUE],
+  [type |-> "Vote", term |-> 1, from |-> tom, to |-> ruth, granted |-> TRUE] }
+/\ currentTerm = (ruth :> 1 @@ tom :> 1 @@ alan :> 0)
+/\ votesGranted = (ruth :> {ruth, tom} @@ tom :> {ruth, tom} @@ alan :> {})
+/\ leaders = {<<1, ruth>>, <<1, tom>>}
+/\ votedFor = (ruth :> ruth @@ tom :> tom @@ alan :> Nil)
+
+17372 states generated, 5830 distinct states found, 3319 states left on queue.
+The depth of the complete state graph search is 9.
+Finished in 02s at (2026-12-20 09:49:35)
+Trace exploration spec path: ./Election_TTrace_1797760172.tla

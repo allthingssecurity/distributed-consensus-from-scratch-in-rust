@@ -1,0 +1,18 @@
+# command: cargo run -q --release -- hunt --seed 228 --keep 1,2,3,5,7,8,11 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 228: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms
+faults kept: 7 of the seed's 11:
+   1  lose 9% of messages until t=6.000
+   2  deliver 3% of messages twice until t=6.000
+   3  delay each message 17 to 210 ms until t=6.000
+   5  alan crashes at t=3.949, restarts from its disk at t=6.000
+   7  tom crashes at t=1.409, restarts from its disk at t=4.352
+   8  ruth crashes at t=5.537 and stays down
+  11  ruth cut off from t=2.517 to t=3.643
+777 events
+every rule held

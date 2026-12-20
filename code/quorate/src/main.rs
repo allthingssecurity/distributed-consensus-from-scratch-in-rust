@@ -37,6 +37,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         quorate::linearize::main,
     ),
     (
+        "hunt",
+        "chapter 8: hunt seeds for broken rules: quorate hunt --seeds 1..2000",
+        quorate::hunt::main,
+    ),
+    (
         "quiz",
         "the chapter's questions, offline: quorate quiz ch01",
         quorate::quiz::main,

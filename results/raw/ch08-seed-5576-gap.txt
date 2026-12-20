@@ -1,0 +1,28 @@
+# command: cargo run -q --release -- hunt --seed 5576 --plant prevote-gap (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 5576: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms; planted bug: chapter 7's PreVote, refusals taken for nothing
+the seed's schedule, 10 fault(s):
+   1  lose 10% of messages until t=6.000
+   2  delay each message 16 to 42 ms until t=6.000
+   3  tom crashes at t=3.215, restarts from its disk at t=5.239
+   4  alan crashes at t=5.147, restarts from its disk at t=5.921
+   5  tom crashes at t=1.859, restarts from its disk at t=2.471
+   6  tom crashes at t=1.534 and stays down
+   7  ruth cut off from t=1.109 to t=2.356
+   8  ruth cut off from t=0.741 to t=3.095
+   9  alan cut off from t=0.212 to t=1.127
+  10  alan cannot reach tom from t=5.505 to t=6.000
+399 events
+liveness broken at t=9.149: no leader that every running shop follows by t=9.000; alan pre-candidate in term 2, last line (0, term 0); ruth pre-candidate in term 1, last line (5, term 1); tom down
+shrunk in 14 runs: 4 of 10 fault(s) still break liveness:
+   2  delay each message 16 to 42 ms until t=6.000
+   6  tom crashes at t=1.534 and stays down
+   7  ruth cut off from t=1.109 to t=2.356
+   9  alan cut off from t=0.212 to t=1.127
+liveness broken at t=9.016: no leader that every running shop follows by t=9.000; alan pre-candidate in term 2, last line (0, term 0); ruth pre-candidate in term 1, last line (9, term 1); tom down
+replay: quorate hunt --seed 5576 --keep 2,6,7,9 --plant prevote-gap

@@ -1,0 +1,41 @@
+# command: cargo run -q --release -- hunt --seed 228 --keep 1,2,3,5,7,8,11 --plant prevote-gap --trace 6100..6210 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 228: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms; planted bug: chapter 7's PreVote, refusals taken for nothing
+faults kept: 7 of the seed's 11:
+   1  lose 9% of messages until t=6.000
+   2  deliver 3% of messages twice until t=6.000
+   3  delay each message 17 to 210 ms until t=6.000
+   5  alan crashes at t=3.949, restarts from its disk at t=6.000
+   7  tom crashes at t=1.409, restarts from its disk at t=4.352
+   8  ruth crashes at t=5.537 and stays down
+  11  ruth cut off from t=2.517 to t=3.643
+t=6.121 sim      the customer dropped: ruth is down
+t=6.127 tom      heard no leader for 939 ms: pre-candidate for term 8, still in term 7; election timer 299 ms
+t=6.127 tom      message 179 to ruth: PreVote for term 8, last_log_index 0, last_log_term 0
+t=6.127 tom      message 180 to alan: PreVote for term 8, last_log_index 0, last_log_term 0
+t=6.133 sim      message 179 dropped: ruth is down
+t=6.139 alan     message 180 from tom: PreVote for term 8, last_log_index 0, last_log_term 0
+t=6.139 alan     refused tom's pre-vote: its last line (2, term 5) is more up to date than tom's (0, term 0)
+t=6.139 alan     message 181 to tom: pre-vote refused, term 6
+t=6.151 tom      message 181 from alan: pre-vote refused, term 6
+t=6.158 tom      customer: write key 2 = 74
+t=6.158 tom      answers customer's request 74 after 0 ms
+t=6.158 tom      to customer: error 11: no leader known
+t=6.189 alan     heard no leader for 6189 ms: pre-candidate for term 7, still in term 6; election timer 271 ms
+t=6.189 alan     message 182 to ruth: PreVote for term 7, last_log_index 2, last_log_term 5
+t=6.189 alan     message 183 to tom: PreVote for term 7, last_log_index 2, last_log_term 5
+t=6.191 alan     customer: write key 2 = 51
+t=6.191 alan     answers customer's request 51 after 0 ms
+t=6.191 alan     to customer: error 11: no leader known
+t=6.193 tom      message 183 from alan: PreVote for term 7, last_log_index 2, last_log_term 5
+t=6.193 tom      refused alan's pre-vote: term 7 is not after its term 7
+t=6.193 tom      message 184 to alan: pre-vote refused, term 7
+t=6.197 sim      message 182 dropped: ruth is down
+t=6.202 alan     message 184 from tom: pre-vote refused, term 7
+419 events
+liveness broken at t=9.044: no leader that every running shop follows by t=9.000; alan pre-candidate in term 6, last line (2, term 5); ruth down; tom pre-candidate in term 7, last line (0, term 0)

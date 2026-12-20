@@ -48,6 +48,9 @@ pub mod disk;
 // chapter 7: a linearizability checker (reads and leases are in raft/)
 pub mod linearize;
 
+// chapter 8: the hunt, a seed-driven search for broken rules
+pub mod hunt;
+
 pub mod quiz;
 
 /// The version `quorate --version` prints: 0.N.0 at tag chNN.

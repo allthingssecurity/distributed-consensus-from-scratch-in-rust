@@ -1,0 +1,138 @@
+# command: cargo run -q --release -- hunt --seeds 1..500 --plant vote-twice (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+hunting seeds 1 to 500: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms; planted bug: a shop votes again in a term it has voted in
+seed 3: election safety broken at t=0.399: ruth and tom are both leaders in term 1
+seed 4: election safety broken at t=0.481: alan and ruth are both leaders in term 1
+seed 6: election safety broken at t=0.397: ruth and alan are both leaders in term 1
+seed 8: election safety broken at t=0.387: tom and alan are both leaders in term 1
+seed 17: election safety broken at t=0.406: alan and tom are both leaders in term 1
+seed 22: election safety broken at t=0.629: tom and alan are both leaders in term 1
+seed 25: election safety broken at t=0.529: tom and ruth are both leaders in term 1
+seed 27: election safety broken at t=0.374: ruth and alan are both leaders in term 1
+seed 33: election safety broken at t=0.429: alan and tom are both leaders in term 1
+seed 35: election safety broken at t=0.176: tom and alan are both leaders in term 1
+seed 40: election safety broken at t=3.062: tom and ruth are both leaders in term 3
+seed 41: election safety broken at t=3.851: ruth and alan are both leaders in term 3
+seed 43: election safety broken at t=0.397: tom and ruth are both leaders in term 1
+seed 44: election safety broken at t=1.714: alan and tom are both leaders in term 2
+seed 49: election safety broken at t=0.417: tom and alan are both leaders in term 1
+seed 55: election safety broken at t=5.581: ruth and tom are both leaders in term 5
+seed 59: election safety broken at t=0.231: alan and ruth are both leaders in term 1
+seed 66: election safety broken at t=0.433: tom and ruth are both leaders in term 1
+seed 67: election safety broken at t=3.541: tom and alan are both leaders in term 2
+seed 74: election safety broken at t=0.546: ruth and alan are both leaders in term 1
+seed 75: election safety broken at t=0.331: alan and tom are both leaders in term 1
+seed 89: election safety broken at t=0.668: alan and tom are both leaders in term 1
+seed 90: election safety broken at t=0.255: ruth and tom are both leaders in term 1
+seed 95: election safety broken at t=6.204: ruth and alan are both leaders in term 2
+seed 104: election safety broken at t=0.479: alan and ruth are both leaders in term 1
+seed 106: election safety broken at t=0.358: tom and ruth are both leaders in term 1
+seed 108: election safety broken at t=0.255: alan and tom are both leaders in term 1
+seed 109: election safety broken at t=0.441: tom and ruth are both leaders in term 1
+seed 120: election safety broken at t=0.222: tom and ruth are both leaders in term 1
+seed 121: election safety broken at t=0.235: alan and ruth are both leaders in term 1
+seed 124: election safety broken at t=0.524: alan and tom are both leaders in term 1
+seed 126: election safety broken at t=0.417: ruth and alan are both leaders in term 1
+seed 128: election safety broken at t=0.278: ruth and tom are both leaders in term 1
+seed 132: election safety broken at t=0.428: tom and alan are both leaders in term 1
+seed 151: election safety broken at t=0.359: tom and ruth are both leaders in term 1
+seed 153: election safety broken at t=1.236: ruth and tom are both leaders in term 1
+seed 155: election safety broken at t=0.434: tom and ruth are both leaders in term 1
+seed 158: election safety broken at t=0.311: ruth and alan are both leaders in term 1
+seed 159: election safety broken at t=0.531: ruth and alan are both leaders in term 1
+seed 163: election safety broken at t=0.407: alan and tom are both leaders in term 1
+seed 170: election safety broken at t=1.259: tom and alan are both leaders in term 2
+seed 173: election safety broken at t=0.330: ruth and alan are both leaders in term 1
+seed 180: election safety broken at t=5.955: tom and ruth are both leaders in term 4
+seed 188: election safety broken at t=1.341: tom and ruth are both leaders in term 3
+seed 191: election safety broken at t=0.379: alan and ruth are both leaders in term 1
+seed 199: election safety broken at t=2.205: alan and ruth are both leaders in term 3
+seed 200: election safety broken at t=0.399: ruth and alan are both leaders in term 1
+seed 201: election safety broken at t=1.166: ruth and tom are both leaders in term 2
+seed 205: election safety broken at t=0.458: tom and ruth are both leaders in term 1
+seed 210: election safety broken at t=5.676: tom and ruth are both leaders in term 3
+seed 211: election safety broken at t=0.470: alan and tom are both leaders in term 1
+seed 227: election safety broken at t=0.410: ruth and alan are both leaders in term 1
+seed 230: election safety broken at t=0.425: tom and ruth are both leaders in term 1
+seed 231: election safety broken at t=0.327: tom and alan are both leaders in term 1
+seed 232: election safety broken at t=2.578: alan and tom are both leaders in term 2
+seed 234: election safety broken at t=1.867: tom and ruth are both leaders in term 4
+seed 237: election safety broken at t=4.894: ruth and tom are both leaders in term 3
+seed 242: election safety broken at t=0.237: ruth and tom are both leaders in term 1
+seed 243: election safety broken at t=0.973: ruth and tom are both leaders in term 2
+seed 250: election safety broken at t=5.624: alan and ruth are both leaders in term 4
+seed 262: election safety broken at t=0.350: ruth and tom are both leaders in term 1
+seed 271: election safety broken at t=1.158: alan and tom are both leaders in term 2
+seed 279: election safety broken at t=0.418: tom and ruth are both leaders in term 1
+seed 282: election safety broken at t=0.600: alan and tom are both leaders in term 1
+seed 287: election safety broken at t=0.395: tom and ruth are both leaders in term 1
+seed 292: election safety broken at t=6.207: tom and alan are both leaders in term 3
+seed 294: election safety broken at t=0.392: ruth and tom are both leaders in term 1
+seed 295: election safety broken at t=1.117: ruth and alan are both leaders in term 2
+seed 296: election safety broken at t=0.422: tom and ruth are both leaders in term 1
+seed 299: election safety broken at t=0.556: ruth and alan are both leaders in term 1
+seed 308: election safety broken at t=0.270: ruth and tom are both leaders in term 1
+seed 311: election safety broken at t=0.354: alan and tom are both leaders in term 1
+seed 314: election safety broken at t=0.353: alan and ruth are both leaders in term 1
+seed 318: election safety broken at t=1.576: alan and tom are both leaders in term 3
+seed 321: election safety broken at t=0.380: tom and alan are both leaders in term 1
+seed 323: election safety broken at t=0.199: alan and ruth are both leaders in term 1
+seed 325: election safety broken at t=0.536: alan and tom are both leaders in term 1
+seed 331: election safety broken at t=0.301: tom and alan are both leaders in term 1
+seed 334: election safety broken at t=0.528: ruth and tom are both leaders in term 1
+seed 336: election safety broken at t=0.292: tom and ruth are both leaders in term 1
+seed 342: election safety broken at t=0.283: tom and alan are both leaders in term 1
+seed 343: election safety broken at t=0.504: ruth and alan are both leaders in term 1
+seed 346: election safety broken at t=0.476: alan and ruth are both leaders in term 1
+seed 347: election safety broken at t=0.406: tom and ruth are both leaders in term 1
+seed 357: election safety broken at t=0.233: ruth and alan are both leaders in term 1
+seed 361: election safety broken at t=0.209: alan and ruth are both leaders in term 1
+seed 365: election safety broken at t=2.006: ruth and tom are both leaders in term 3
+seed 372: election safety broken at t=3.048: tom and alan are both leaders in term 4
+seed 376: election safety broken at t=0.284: ruth and alan are both leaders in term 1
+seed 377: election safety broken at t=0.194: alan and ruth are both leaders in term 1
+seed 380: election safety broken at t=0.613: alan and ruth are both leaders in term 1
+seed 381: election safety broken at t=0.638: ruth and tom are both leaders in term 1
+seed 382: election safety broken at t=6.279: tom and alan are both leaders in term 4
+seed 383: election safety broken at t=4.260: tom and alan are both leaders in term 2
+seed 385: election safety broken at t=0.476: alan and tom are both leaders in term 1
+seed 389: election safety broken at t=0.431: ruth and tom are both leaders in term 1
+seed 392: election safety broken at t=2.085: tom and alan are both leaders in term 2
+seed 393: election safety broken at t=0.387: tom and ruth are both leaders in term 1
+seed 400: election safety broken at t=2.479: tom and alan are both leaders in term 4
+seed 402: election safety broken at t=0.194: tom and ruth are both leaders in term 1
+seed 405: election safety broken at t=0.333: alan and tom are both leaders in term 1
+seed 406: election safety broken at t=0.272: alan and tom are both leaders in term 1
+seed 408: election safety broken at t=0.455: ruth and alan are both leaders in term 1
+seed 409: election safety broken at t=0.512: tom and alan are both leaders in term 1
+seed 410: election safety broken at t=1.918: tom and ruth are both leaders in term 3
+seed 416: election safety broken at t=1.253: tom and alan are both leaders in term 3
+seed 418: election safety broken at t=0.405: ruth and alan are both leaders in term 1
+seed 422: election safety broken at t=5.260: tom and ruth are both leaders in term 3
+seed 432: election safety broken at t=0.356: alan and tom are both leaders in term 1
+seed 439: election safety broken at t=0.497: ruth and tom are both leaders in term 1
+seed 440: election safety broken at t=3.794: tom and ruth are both leaders in term 2
+seed 448: election safety broken at t=0.467: ruth and tom are both leaders in term 1
+seed 453: election safety broken at t=4.787: tom and alan are both leaders in term 2
+seed 457: election safety broken at t=0.315: ruth and tom are both leaders in term 1
+seed 458: election safety broken at t=0.322: ruth and tom are both leaders in term 1
+seed 459: election safety broken at t=0.192: ruth and alan are both leaders in term 1
+seed 470: election safety broken at t=0.239: alan and ruth are both leaders in term 1
+seed 472: election safety broken at t=1.065: tom and ruth are both leaders in term 2
+seed 480: election safety broken at t=0.464: tom and ruth are both leaders in term 1
+seed 484: election safety broken at t=0.492: ruth and tom are both leaders in term 1
+seed 490: election safety broken at t=0.282: alan and ruth are both leaders in term 1
+seed 496: election safety broken at t=0.373: tom and alan are both leaders in term 1
+seed 499: election safety broken at t=0.491: ruth and alan are both leaders in term 1
+500 seeds, 561649 events: 377 passed, 123 broke a rule
+  election safety       123 (first: seed 3)
+  log matching          0
+  leader completeness   0
+  state machine safety  0
+  linearizability       0
+  liveness              0

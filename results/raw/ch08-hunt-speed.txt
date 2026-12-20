@@ -1,0 +1,18 @@
+# command: cargo run -q --release -- hunt --seeds 1..1000 (in code/), timed
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# runs: 5 (wall time: the median, and the fastest and slowest)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+hunting seeds 1 to 1000: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms
+1000 seeds, 1448139 events: 1000 passed, 0 broke a rule
+  election safety       0
+  log matching          0
+  leader completeness   0
+  state machine safety  0
+  linearizability       0
+  liveness              0
+# wall: median 2.34 s, min 2.34 s, max 2.40 s, 5 runs

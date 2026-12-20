@@ -1,0 +1,19 @@
+# command: cargo run -q --release -- hunt --seed 3 --plant vote-twice (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 3: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms; planted bug: a shop votes again in a term it has voted in
+the seed's schedule, 4 fault(s):
+   1  lose 11% of messages until t=6.000
+   2  delay each message 11 to 89 ms until t=6.000
+   3  alan crashes at t=3.226, restarts from its disk at t=5.953
+   4  ruth cut off from t=0.921 to t=2.204
+27 events
+election safety broken at t=0.399: ruth and tom are both leaders in term 1
+shrunk in 5 runs: 1 of 4 fault(s) still break election safety:
+   2  delay each message 11 to 89 ms until t=6.000
+election safety broken at t=0.399: ruth and tom are both leaders in term 1
+replay: quorate hunt --seed 3 --keep 2 --plant vote-twice

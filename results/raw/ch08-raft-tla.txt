@@ -1,0 +1,30 @@
+# command: sh ../../lab/tlc.sh -config MCraft.cfg MCraft.tla -simulate num=1000 -depth 60 -seed 1 (in code/lab/out/ch08/raft-tla/), then the same without -simulate, stopped after 75 s
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# input: code/lab/out/ch08/raft-tla/raft.tla (20059 bytes, sha256 2cf54dbedc5d)
+# input: code/lab/out/ch08/raft-tla/MCraft.tla (1033 bytes, sha256 5afbf47d47cf)
+# input: code/lab/out/ch08/raft-tla/MCraft.cfg (467 bytes, sha256 a5b0dfa9314d)
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+raft.tla at 6ecbdbcf1bcd: 471 lines, in code/lab/out/ch08/raft-tla
+# simulation mode: TLC's exit status 0
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running Random Simulation with seed 1 with 2 workers on 12 cores with 1820MB heap and 64MB offheap memory [pid: 18564] (Mac OS X 27.2.1 aarch64, Eclipse Adoptium 25.0.5.1 64bit).
+Starting... (2026-12-20 09:49:38)
+Computed 1 initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-20 09:49:38.
+Progress: 981130 states checked, 2000 traces generated (trace length: mean=52, var(x)=65, sd=8)
+The number of states generated: 981130
+Simulation using seed 1 and aril 0
+Finished in 12s at (2026-12-20 09:49:48)
+# exhaustive: stopped by an alarm after 75 s (exit status 142); TLC's lines up to then
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 45 and seed 575668252431096598 with 2 workers on 12 cores with 1820MB heap and 64MB offheap memory [pid: 18620] (Mac OS X 27.2.1 aarch64, Eclipse Adoptium 25.0.5.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Starting... (2026-12-20 09:49:49)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-20 09:49:50.
+Progress(11) at 2026-12-20 09:49:53: 111,959 states generated (111,959 s/min), 15,501 distinct states found (15,501 ds/min), 8,227 states left on queue.
+Progress(17) at 2026-12-20 09:50:53: 5,069,961 states generated (4,958,002 s/min), 547,506 distinct states found (532,005 ds/min), 227,388 states left on queue.

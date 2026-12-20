@@ -1,0 +1,70 @@
+# command: cargo run -q --release -- hunt --seed 228 --keep 1,2,3,5,7,8,11 --trace 6270..6500 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# the hunt's seeds are the numbers on its command line; QUORATE_SEED is not used
+seed 228: 3 shops (ruth tom alan), PreVote and CheckQuorum, ReadIndex reads, 80 customer requests; faults until t=6.000, then a leader within 3000 ms
+faults kept: 7 of the seed's 11:
+   1  lose 9% of messages until t=6.000
+   2  deliver 3% of messages twice until t=6.000
+   3  delay each message 17 to 210 ms until t=6.000
+   5  alan crashes at t=3.949, restarts from its disk at t=6.000
+   7  tom crashes at t=1.409, restarts from its disk at t=4.352
+   8  ruth crashes at t=5.537 and stays down
+  11  ruth cut off from t=2.517 to t=3.643
+t=6.271 alan     heard no leader for 6271 ms: pre-candidate for term 6, still in term 5; election timer 181 ms
+t=6.271 alan     message 182 to ruth: PreVote for term 6, last_log_index 1, last_log_term 4
+t=6.271 alan     message 183 to tom: PreVote for term 6, last_log_index 1, last_log_term 4
+t=6.275 tom      message 183 from alan: PreVote for term 6, last_log_index 1, last_log_term 4
+t=6.275 tom      refused alan's pre-vote: term 6 is not after its term 8
+t=6.275 tom      message 184 to alan: pre-vote refused, term 8
+t=6.279 sim      message 182 dropped: ruth is down
+t=6.284 alan     message 184 from tom: pre-vote refused, term 8
+t=6.284 alan     term 5 -> 8: follower
+t=6.324 tom      heard no leader for 6324 ms: pre-candidate for term 9, still in term 8; election timer 299 ms
+t=6.324 tom      message 185 to ruth: PreVote for term 9, last_log_index 0, last_log_term 0
+t=6.324 tom      message 186 to alan: PreVote for term 9, last_log_index 0, last_log_term 0
+t=6.331 alan     message 186 from tom: PreVote for term 9, last_log_index 0, last_log_term 0
+t=6.331 alan     refused tom's pre-vote: its last line (1, term 4) is more up to date than tom's (0, term 0)
+t=6.331 alan     message 187 to tom: pre-vote refused, term 8
+t=6.333 sim      message 185 dropped: ruth is down
+t=6.340 tom      message 187 from alan: pre-vote refused, term 8
+t=6.342 tom      customer: write key 2 = 25
+t=6.342 tom      answers customer's request 25 after 0 ms
+t=6.342 tom      to customer: error 11: no leader known
+t=6.435 tom      customer: write key 1 = 38
+t=6.435 tom      answers customer's request 38 after 0 ms
+t=6.435 tom      to customer: error 11: no leader known
+t=6.452 alan     heard no leader for 6452 ms: pre-candidate for term 9, still in term 8; election timer 189 ms
+t=6.452 alan     message 188 to ruth: PreVote for term 9, last_log_index 1, last_log_term 4
+t=6.452 alan     message 189 to tom: PreVote for term 9, last_log_index 1, last_log_term 4
+t=6.460 tom      message 189 from alan: PreVote for term 9, last_log_index 1, last_log_term 4
+t=6.460 tom      grants alan a pre-vote for term 9
+t=6.460 tom      message 190 to alan: pre-vote granted for term 9
+t=6.461 sim      message 188 dropped: ruth is down
+t=6.467 alan     message 190 from tom: pre-vote granted for term 9
+t=6.467 alan     pre-votes from alan, tom: candidate in term 9, votes for itself; election timer 271 ms
+t=6.467 alan     message 191 to ruth: RequestVote term 9, last_log_index 1, last_log_term 4
+t=6.467 alan     message 192 to tom: RequestVote term 9, last_log_index 1, last_log_term 4
+t=6.470 sim      message 191 dropped: ruth is down
+t=6.472 tom      message 192 from alan: RequestVote term 9, last_log_index 1, last_log_term 4
+t=6.472 tom      term 8 -> 9: follower
+t=6.472 tom      votes for alan in term 9
+t=6.472 tom      message 193 to alan: vote granted, term 9
+t=6.480 alan     message 193 from tom: vote granted, term 9
+t=6.480 alan     leader in term 9 with votes from alan, tom
+t=6.480 alan     writes line 2: a blank line for term 9
+t=6.480 alan     message 194 to ruth: AppendEntries term 9, prev_log_index 1, prev_log_term 4, entries [t9], leader_commit 0
+t=6.480 alan     message 195 to tom: AppendEntries term 9, prev_log_index 1, prev_log_term 4, entries [t9], leader_commit 0
+t=6.482 sim      message 194 dropped: ruth is down
+t=6.489 tom      message 195 from alan: AppendEntries term 9, prev_log_index 1, prev_log_term 4, entries [t9], leader_commit 0
+t=6.489 tom      follows alan in term 9
+t=6.489 tom      refused alan's append: it has no line 1
+t=6.489 tom      message 196 to alan: append refused, term 9, match_index 0
+t=6.494 alan     message 196 from tom: append refused, term 9, match_index 0
+t=6.494 alan     next_index for tom: 2 -> 1
+t=6.494 alan     message 197 to tom: AppendEntries term 9, prev_log_index 0, prev_log_term 0, entries [t4 t9], leader_commit 0
+777 events
+every rule held
