@@ -6,12 +6,18 @@
 //!
 //!   quorate raft --start-at MS --until SECONDS [--timeout MIN..MAX]
 //!       [--heartbeat MS] [--prevote on|off] [--check-quorum on|off]
+//!       [--prefer SHOP] [--writes MS]
 //!
 //! The defaults are etcd's timings (an election timeout from 1000 to
 //! 2000 ms, a heartbeat every 100 ms) with PreVote and CheckQuorum on.
 //! The node's election timeouts come from QUORATE_SEED and the shop's name.
+//! Chapter 5: `--prefer SHOP` draws that shop's election timeouts from
+//! half the shortest to just below it, so it stands first and the leader
+//! starts there; `--writes MS` has a customer at each shop write every MS
+//! ms, from 2 s after the start to 2 s before the end (ledger::writes).
 
 use super::Msg;
+use super::ledger::writes;
 use super::node::{Liveness, Raft, Timing};
 use crate::rng::Stream;
 use crate::scenario::{range, seed_from_env};
@@ -31,6 +37,8 @@ pub fn main(args: &[String]) -> Result<(), String> {
     let mut liveness = Liveness::BOTH;
     let mut start_at = wall() + 1000;
     let mut until = 10_000;
+    let mut prefer = None;
+    let mut every = None;
     let mut it = args.iter();
     while let Some(flag) = it.next() {
         let value = it.next().ok_or(format!("{flag} needs a value"))?;
@@ -49,6 +57,8 @@ pub fn main(args: &[String]) -> Result<(), String> {
             "--heartbeat" => timing.heartbeat = num(value)?.max(1),
             "--prevote" => liveness.prevote = on_off(flag, value)?,
             "--check-quorum" => liveness.check_quorum = on_off(flag, value)?,
+            "--prefer" => prefer = Some(value.clone()),
+            "--writes" => every = Some(num(value)?.max(1)),
             _ => return Err(format!("no option {flag}")),
         }
     }
@@ -56,10 +66,20 @@ pub fn main(args: &[String]) -> Result<(), String> {
         return Err("--timeout: the shortest timeout must be above 0".into());
     }
     let seed = seed_from_env();
+    let customers = match every {
+        Some(ms) => {
+            let all = crate::udp::peers(
+                &std::env::var("QUORATE_PEERS").unwrap_or_default(),
+            )?;
+            let all: Vec<String> = all.keys().cloned().collect();
+            writes(&all, ms, 2_000, until.saturating_sub(2_000))
+        }
+        None => Vec::new(),
+    };
     let plan = Plan {
         start_at,
         until,
-        customers: Vec::new(),
+        customers,
         hide: Msg::is_heartbeat,
         changes: false,
     };
@@ -73,7 +93,11 @@ pub fn main(args: &[String]) -> Result<(), String> {
     run(
         |me, all| {
             let rng = Stream::new(&seed, &format!("timeout/{me}"));
-            Raft::new(me, all, timing, liveness, rng)
+            let mut t = timing;
+            if prefer.as_deref() == Some(me) {
+                t = t.preferred();
+            }
+            Raft::new(me, all, t, liveness, rng)
         },
         plan,
     )

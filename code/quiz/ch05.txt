@@ -1,0 +1,109 @@
+# Chapter 5, "The ledger".
+# Numbers come from `check byhand ch05 --answers` and results/raw/ch05-*.txt.
+# No question asks for a measured time or for a Maelstrom count: only
+# majorities, indexes, terms, commit indexes and the simulator's seeded runs.
+
+id: ch05-1
+ask: Three shops. The leader's ledger has 5 lines; its match indexes for the
+  other two are 4 and 2, and line 4 is from the leader's own term. What is
+  the commit index?
+hint: Sort the three numbers from high to low: the leader counts its own 5.
+hint: A majority of 3 is 2: take the 2nd highest.
+answer: 4: 5, 4, 2 sorted high to low, and the 2nd of 3 is 4; line 4 is of
+  the leader's term, so it counts (check byhand ch05, §5.4).
+accept: number 4
+skill: I can work out a commit index from the match indexes.
+
+id: ch05-2
+ask: Five shops hold lines up to 9, 7, 7, 5 and 3. Which line is on a
+  majority?
+hint: A majority of 5 is 3.
+hint: The 3rd highest of the five.
+answer: 7: sorted high to low, the 3rd of 5 is 7 (check byhand ch05, §5.4).
+accept: number 7
+skill: I can find the highest line a majority holds.
+
+id: ch05-3
+ask: Tom's ledger is t1 t1 t1 t1. The leader sends AppendEntries with
+  prev_log_index 3 and prev_log_term 2. What does Tom do?
+  (a) writes the new lines after line 3
+  (b) refuses: his line 3 is from term 1, not term 2
+  (c) removes all four lines and writes the leader's
+hint: The check compares one line: the one prev_log_index names.
+hint: Tom's line 3 is t1.
+answer: (b): his line 3 is from term 1, not term 2, so he refuses and the
+  leader tries one line further back (results/raw/ch05-refused-mismatch.txt).
+accept: choice b
+skill: I can apply the consistency check to a follower's ledger.
+
+id: ch05-4
+ask: In the swaledale figure-8 run, Ruth leads term 5 and her line 2, from
+  term 2, reaches Tom: it is on 2 of the 3 shops. What is Ruth's commit index
+  then?
+hint: Which term must the counted line be from?
+hint: Line 2 is from term 2; Ruth's term is 5.
+answer: 0: line 2 is on a majority, but it is from term 2, not term 5, so
+  Ruth does not count it (results/raw/ch05-refused-own-term.txt; check byhand
+  ch05, G5.2).
+accept: number 0
+skill: I can say when the commit rule holds a line back.
+
+id: ch05-5
+ask: In that same run, Ruth is cut off before her term-5 line reaches Tom.
+  Alan comes back. What happens to Tom's line 2?
+  (a) it stays: it was on a majority
+  (b) it is replaced by Alan's line 2, from term 3
+  (c) Alan cannot win, so nothing changes
+hint: Compare Alan's last line (2, term 3) with Tom's (2, term 2).
+hint: Alan is up to date for Tom's vote, wins, and repairs Tom's ledger.
+answer: (b): Alan wins with Tom's vote and his line 2 (term 3) replaces
+  Tom's; no customer had been told line 2 was done
+  (results/raw/ch05-figure-8.txt).
+accept: choice b
+skill: I can follow the Raft paper's Figure 8 on three shops.
+
+id: ch05-6
+ask: Why may a book-keeper count copies only for lines of its own term?
+hint: A line keeps the term it was written in, whoever copies it later.
+hint: Could a shop with a later last line win an election without that line?
+answer: A line from an earlier term can be on a majority and still be
+  replaced: a shop whose last line has a later term can win without it, as
+  Alan did. Once a line of the leader's own term is on a majority, no shop
+  without it can win, and every line before it is safe too.
+accept: words later term|replace|overwrit|win without|own term|up to date|up-to-date
+skill: I can say why the commit rule counts only the leader's own term.
+
+id: ch05-7
+ask: Why does a new leader write a blank line at the start of its term?
+hint: Which lines can it count copies for?
+answer: Only lines of its own term can be committed by counting copies. The
+  blank line is one at once, so as soon as it is on a majority every line
+  before it is committed too, without waiting for a customer.
+accept: words own term|commit|earlier|before|blank|no-op
+skill: I can say what the start-of-term blank line is for.
+
+id: ch05-8
+ask: A customer asks at a follower, which passes the request to the leader.
+  How many one-way trips do messages make before the customer is answered,
+  if the leader answers once one follower holds the line?
+hint: To the leader, the line out, its answer back, the answer to the shop
+  the customer asked at.
+answer: 4: to the leader, the line out to a follower, its answer back, and
+  the answer to the customer's shop; at 60 ms a trip that is 240 ms (check
+  byhand ch05, G5.1; the append run, results/raw/ch05-append.txt).
+accept: number 4
+skill: I can count the trips a request makes through a follower.
+
+id: ch05-9
+ask: The leader is in London; the other shops are in us-east and Mumbai.
+  Whose answer commits a line first, most of the time?
+  (a) us-east's
+  (b) Mumbai's
+  (c) both are needed
+hint: A majority of 3 is 2: the leader and one more.
+hint: London to us-east and back is 96.5 ms; London to Mumbai, 395 ms.
+answer: (a): the leader and one shop make a majority, and us-east answers
+  about four times sooner than Mumbai (code/lab/world-rtt.tsv; check byhand
+  ch05, §5.9).
+accept: choice a
+skill: I can say which shop's answer commits a line.

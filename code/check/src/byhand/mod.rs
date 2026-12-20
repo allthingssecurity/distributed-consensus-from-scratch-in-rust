@@ -14,6 +14,7 @@ mod ch01;
 mod ch02;
 mod ch03;
 mod ch04;
+mod ch05;
 
 /// (chapter, its printer), one line per chapter: `("ch01", ch01::run)`.
 const CHAPTERS: &[(&str, Printer)] = &[
@@ -22,6 +23,7 @@ const CHAPTERS: &[(&str, Printer)] = &[
     ("ch02", ch02::run),
     ("ch03", ch03::run),
     ("ch04", ch04::run),
+    ("ch05", ch05::run),
 ];
 
 /// The chapter's by-hand printer, if its writer has added one.

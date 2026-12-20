@@ -1,0 +1,11 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario figure-8 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# shown: the first run: ruth hears that tom holds line 2, from results/raw/ch05-figure-8.txt
+t=0.629 ruth     line 2 is on ruth, tom, but it is from term 2, not term 5: the commit index stays 0
+t=0.629 ruth     message 27 to tom: AppendEntries term 5, prev_log_index 2, prev_log_term 2, entries [t5], leader_commit 0
+t=0.629 ruth     line 2 is on ruth, tom, but it is from term 2, not term 5: the commit index stays 0
+t=0.629 ruth     message 27 to tom: AppendEntries term 5, prev_log_index 2, prev_log_term 2, entries [t5], leader_commit 0

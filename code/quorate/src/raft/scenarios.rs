@@ -20,27 +20,27 @@ use crate::sim::{Cut, Faults, OneWay, Sim};
 use crate::wan::Wan;
 
 /// The three shops, in the book's order.
-const SHOPS: [&str; 3] = ["ruth", "tom", "alan"];
+pub(super) const SHOPS: [&str; 3] = ["ruth", "tom", "alan"];
 
 /// Spread on top of half a measured round trip, percent (`Wan`).
 pub const JITTER: u64 = 10;
 
 /// The world lab's round trips (code/lab/world-rtt.tsv), for `far`.
-const WORLD_RTT: &str = include_str!("../../../lab/world-rtt.tsv");
+pub(super) const WORLD_RTT: &str = include_str!("../../../lab/world-rtt.tsv");
 
-fn shops() -> Vec<NodeId> {
+pub(super) fn shops() -> Vec<NodeId> {
     SHOPS.map(String::from).to_vec()
 }
 
 /// A network that loses nothing, each message taking 60 ms.
-fn calm(rates: &Rates) -> Faults {
+pub(super) fn calm(rates: &Rates) -> Faults {
     rates.over(Faults::none(60))
 }
 
 /// Three Raft shops in the simulator. `ledgers` gives a shop a ledger
 /// (the term of each line) and a starting term; the others start empty,
 /// in term 0.
-fn three(
+pub(super) fn three(
     seed: &str,
     rates: &Rates,
     faults: Faults,
@@ -67,7 +67,7 @@ fn three(
 }
 
 /// The first lines of a run: its name, seed, faults and settings.
-fn head(
+pub(super) fn head(
     name: &str,
     sim: &Sim<Raft>,
     timing: Timing,
@@ -87,7 +87,7 @@ fn head(
 }
 
 /// One trace line's time, shop and words.
-fn parts(line: &str) -> Option<(&str, &str, &str)> {
+pub(super) fn parts(line: &str) -> Option<(&str, &str, &str)> {
     let rest = line.strip_prefix("t=")?;
     let (t, rest) = rest.split_once(' ')?;
     let rest = rest.trim_start();
@@ -152,7 +152,7 @@ fn summary(sim: &Sim<Raft>) -> Vec<String> {
 }
 
 /// The whole of a run: settings, trace, each shop's state, the summary.
-fn report(
+pub(super) fn report(
     mut out: Vec<String>,
     sim: &mut Sim<Raft>,
     until: Millis,
@@ -165,7 +165,7 @@ fn report(
 }
 
 /// The leader after `warm` ms, and the other two shops in book order.
-fn roles(
+pub(super) fn roles(
     sim: &mut Sim<Raft>,
     warm: Millis,
 ) -> Option<(NodeId, NodeId, NodeId)> {
@@ -203,7 +203,7 @@ fn both_ways(
 }
 
 /// Two runs, one after the other, with a blank line between.
-fn runs(parts: Vec<Vec<String>>) -> Vec<String> {
+pub(super) fn runs(parts: Vec<Vec<String>>) -> Vec<String> {
     let mut out = Vec::new();
     for p in parts {
         if !out.is_empty() {
@@ -476,7 +476,8 @@ mod tests {
         assert!(has(&out, "tom is leader at the end"));
         let out = rejoin("swaledale", &r);
         assert!(out.iter().any(|l| {
-            l.contains("refused tom's vote: its last line (3, term 2)")
+            // chapter 5: the leader's blank line is line 4, of term 3
+            l.contains("refused tom's vote: its last line (4, term 3)")
         }));
         let out = far("swaledale", &r);
         assert!(has(
@@ -503,7 +504,10 @@ mod tests {
                 })
                 .count()
         };
-        assert!(leaders(plain) > 5);
+        // from chapter 5 the leaders' blank lines leave the cut-off
+        // shop's ledger behind, so fewer of its elections succeed than in
+        // chapter 4, but still more than with PreVote
+        assert!(leaders(plain) > leaders(pre));
         assert_eq!(leaders(pre), 1);
     }
 }

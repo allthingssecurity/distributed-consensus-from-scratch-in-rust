@@ -1,0 +1,95 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario append (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario append: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+plain Raft; election timeouts 150..300 ms; heartbeat every 50 ms (heartbeats and their replies are not shown)
+customers: at t=1.000 at tom, write key 1 = 5; at t=1.300 at alan, set key 1 to 4 if it is 5; at t=1.600 at ruth, read key 1
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 269 ms
+t=0.000 tom      follower in term 0, last line (0, term 0); election timer 161 ms
+t=0.000 alan     follower in term 0, last line (0, term 0); election timer 204 ms
+t=0.161 tom      heard no leader for 161 ms: candidate in term 1, votes for itself; election timer 197 ms
+t=0.161 tom      message 1 to ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.161 tom      message 2 to alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.204 alan     heard no leader for 204 ms: candidate in term 1, votes for itself; election timer 250 ms
+t=0.204 alan     message 3 to ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.204 alan     message 4 to tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.221 ruth     message 1 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.221 ruth     term 0 -> 1: follower
+t=0.221 ruth     votes for tom in term 1
+t=0.221 ruth     message 5 to tom: vote granted, term 1
+t=0.221 alan     message 2 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.221 alan     refused tom's vote: voted for alan in term 1
+t=0.221 alan     message 6 to tom: vote refused, term 1
+t=0.264 ruth     message 3 from alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.264 ruth     refused alan's vote: voted for tom in term 1
+t=0.264 ruth     message 7 to alan: vote refused, term 1
+t=0.264 tom      message 4 from alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.264 tom      refused alan's vote: voted for tom in term 1
+t=0.264 tom      message 8 to alan: vote refused, term 1
+t=0.281 tom      message 5 from ruth: vote granted, term 1
+t=0.281 tom      leader in term 1 with votes from ruth, tom
+t=0.281 tom      writes line 1: a blank line for term 1
+t=0.281 tom      message 9 to ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.281 tom      message 10 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.281 tom      message 6 from alan: vote refused, term 1
+t=0.324 alan     message 7 from ruth: vote refused, term 1
+t=0.324 alan     message 8 from tom: vote refused, term 1
+t=0.341 ruth     message 9 from tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.341 ruth     follows tom in term 1
+t=0.341 ruth     writes line 1 (t1)
+t=0.341 alan     message 10 from tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.341 alan     follows tom in term 1
+t=0.341 alan     writes line 1 (t1)
+t=0.401 tom      commit index 0 -> 1: line 1, from term 1, is on tom, ruth
+t=1.000 tom      customer: write key 1 = 5
+t=1.000 tom      message 67 to ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=1.000 tom      message 68 to alan: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=1.060 ruth     message 67 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=1.060 ruth     writes line 2 (t1)
+t=1.060 alan     message 68 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=1.060 alan     writes line 2 (t1)
+t=1.120 tom      commit index 1 -> 2: line 2, from term 1, is on tom, ruth
+t=1.120 tom      answers customer's request 1 after 120 ms
+t=1.120 tom      to customer: written
+t=1.300 alan     customer: set key 1 to 4 if it is 5
+t=1.300 alan     message 95 to tom: for customer: set key 1 to 4 if it is 5
+t=1.360 tom      message 95 from alan: for customer: set key 1 to 4 if it is 5
+t=1.360 tom      message 100 to ruth: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1], leader_commit 2
+t=1.360 tom      message 101 to alan: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1], leader_commit 2
+t=1.420 ruth     message 100 from tom: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1], leader_commit 2
+t=1.420 ruth     writes line 3 (t1)
+t=1.420 alan     message 101 from tom: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1], leader_commit 2
+t=1.420 alan     writes line 3 (t1)
+t=1.480 tom      commit index 2 -> 3: line 3, from term 1, is on tom, ruth
+t=1.480 tom      message 112 to alan: answer for customer: done
+t=1.540 alan     message 112 from tom: answer for customer: done
+t=1.540 alan     answers customer's request 2 after 240 ms
+t=1.540 alan     to customer: done
+t=1.600 ruth     customer: read key 1
+t=1.600 ruth     message 125 to tom: for customer: read key 1
+t=1.660 tom      message 125 from ruth: for customer: read key 1
+t=1.660 tom      message 130 to ruth: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1], leader_commit 3
+t=1.660 tom      message 131 to alan: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1], leader_commit 3
+t=1.720 ruth     message 130 from tom: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1], leader_commit 3
+t=1.720 ruth     writes line 4 (t1)
+t=1.720 alan     message 131 from tom: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1], leader_commit 3
+t=1.720 alan     writes line 4 (t1)
+t=1.780 tom      commit index 3 -> 4: line 4, from term 1, is on tom, ruth
+t=1.780 tom      message 142 to ruth: answer for customer: it is 4
+t=1.840 ruth     message 142 from tom: answer for customer: it is 4
+t=1.840 ruth     answers customer's request 3 after 240 ms
+t=1.840 ruth     to customer: it is 4
+at the end (t=1.991):
+  alan     follower in term 1, leader tom, voted for alan; ledger t1 t1 t1 t1; commit 4
+  ruth     follower in term 1, leader tom, voted for tom; ledger t1 t1 t1 t1; commit 4
+  tom      leader in term 1, voted for tom; ledger t1 t1 t1 t1; commit 4
+1 leader(s) elected; a shop stood 2 time(s); 0 pre-vote round(s); highest term 1
+tom is leader at the end
+  tom leader in term 1 at t=0.281
+        line   1    2    3    4
+ruth          t1   t1   t1   t1     commit 4
+tom           t1   t1   t1   t1     commit 4
+alan          t1   t1   t1   t1     commit 4

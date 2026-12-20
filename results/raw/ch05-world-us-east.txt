@@ -1,0 +1,96 @@
+# command: sh lab/world.sh start 'QUORATE_PEERS=(renamed) ./quorate raft --start-at START --until 30 --prefer alan --writes 1000'; then run 'cat quorate.log'  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+# shop to machine: ruth london, alan us-east, tom mumbai; etcd's timings (alan's election timeouts 500..999 ms), PreVote and CheckQuorum on; seed swaledale
+# the leader's lines and each shop's answers (heartbeats and the lines' messages are not shown)
+t=0.991 alan     leader in term 1 with votes from alan, ruth
+t=2.092 alan     answers customer's request 1 after 88 ms
+t=2.514 ruth     answers customer's request 1 after 175 ms
+t=3.046 tom      answers customer's request 1 after 377 ms
+t=3.088 alan     answers customer's request 2 after 88 ms
+t=3.515 ruth     answers customer's request 2 after 176 ms
+t=4.046 tom      answers customer's request 2 after 377 ms
+t=4.092 alan     answers customer's request 3 after 88 ms
+t=4.514 ruth     answers customer's request 3 after 175 ms
+t=5.050 tom      answers customer's request 3 after 377 ms
+t=5.092 alan     answers customer's request 4 after 88 ms
+t=5.513 ruth     answers customer's request 4 after 174 ms
+t=6.050 tom      answers customer's request 4 after 377 ms
+t=6.092 alan     answers customer's request 5 after 88 ms
+t=6.514 ruth     answers customer's request 5 after 175 ms
+t=7.050 tom      answers customer's request 5 after 377 ms
+t=7.092 alan     answers customer's request 6 after 88 ms
+t=7.515 ruth     answers customer's request 6 after 176 ms
+t=8.046 tom      answers customer's request 6 after 377 ms
+t=8.093 alan     answers customer's request 7 after 89 ms
+t=8.513 ruth     answers customer's request 7 after 176 ms
+t=9.046 tom      answers customer's request 7 after 377 ms
+t=9.092 alan     answers customer's request 8 after 88 ms
+t=9.514 ruth     answers customer's request 8 after 175 ms
+t=10.046 tom      answers customer's request 8 after 377 ms
+t=10.091 alan     answers customer's request 9 after 87 ms
+t=10.514 ruth     answers customer's request 9 after 175 ms
+t=11.046 tom      answers customer's request 9 after 377 ms
+t=11.092 alan     answers customer's request 10 after 88 ms
+t=11.514 ruth     answers customer's request 10 after 175 ms
+t=12.049 tom      answers customer's request 10 after 376 ms
+t=12.092 alan     answers customer's request 11 after 88 ms
+t=12.514 ruth     answers customer's request 11 after 175 ms
+t=13.046 tom      answers customer's request 11 after 377 ms
+t=13.092 alan     answers customer's request 12 after 87 ms
+t=13.514 ruth     answers customer's request 12 after 175 ms
+t=14.050 tom      answers customer's request 12 after 377 ms
+t=14.092 alan     answers customer's request 13 after 88 ms
+t=14.514 ruth     answers customer's request 13 after 175 ms
+t=15.046 tom      answers customer's request 13 after 377 ms
+t=15.092 alan     answers customer's request 14 after 88 ms
+t=15.514 ruth     answers customer's request 14 after 175 ms
+t=16.046 tom      answers customer's request 14 after 377 ms
+t=16.089 alan     answers customer's request 15 after 88 ms
+t=16.514 ruth     answers customer's request 15 after 175 ms
+t=17.045 tom      answers customer's request 15 after 376 ms
+t=17.092 alan     answers customer's request 16 after 88 ms
+t=17.514 ruth     answers customer's request 16 after 175 ms
+t=18.051 tom      answers customer's request 16 after 378 ms
+t=18.092 alan     answers customer's request 17 after 88 ms
+t=18.514 ruth     answers customer's request 17 after 175 ms
+t=19.050 tom      answers customer's request 17 after 377 ms
+t=19.092 alan     answers customer's request 18 after 88 ms
+t=19.514 ruth     answers customer's request 18 after 175 ms
+t=20.050 tom      answers customer's request 18 after 377 ms
+t=20.092 alan     answers customer's request 19 after 88 ms
+t=20.514 ruth     answers customer's request 19 after 175 ms
+t=21.050 tom      answers customer's request 19 after 377 ms
+t=21.092 alan     answers customer's request 20 after 88 ms
+t=21.514 ruth     answers customer's request 20 after 175 ms
+t=22.050 tom      answers customer's request 20 after 377 ms
+t=22.088 alan     answers customer's request 21 after 88 ms
+t=22.514 ruth     answers customer's request 21 after 175 ms
+t=23.046 tom      answers customer's request 21 after 377 ms
+t=23.089 alan     answers customer's request 22 after 89 ms
+t=23.514 ruth     answers customer's request 22 after 175 ms
+t=24.045 tom      answers customer's request 22 after 376 ms
+t=24.092 alan     answers customer's request 23 after 88 ms
+t=24.514 ruth     answers customer's request 23 after 175 ms
+t=25.043 tom      answers customer's request 23 after 377 ms
+t=25.092 alan     answers customer's request 24 after 87 ms
+t=25.514 ruth     answers customer's request 24 after 175 ms
+t=26.051 tom      answers customer's request 24 after 378 ms
+t=26.092 alan     answers customer's request 25 after 88 ms
+t=26.514 ruth     answers customer's request 25 after 175 ms
+t=27.050 tom      answers customer's request 25 after 377 ms
+t=27.092 alan     answers customer's request 26 after 88 ms
+t=27.514 ruth     answers customer's request 26 after 175 ms
+t=28.045 tom      answers customer's request 26 after 376 ms
+at the end (t=30.003): ruth follower in term 1, leader alan, voted for alan; ledger of 79 lines, the last from term 1; commit 79
+at the end (t=30.000): alan leader in term 1, voted for alan; ledger of 79 lines, the last from term 1; commit 79
+at the end (t=30.005): tom follower in term 1, leader alan, voted for alan; ledger of 79 lines, the last from term 1; commit 79
+# answers:
+ruth: 26 answers, median 175 ms, fastest 174 ms, slowest 176 ms
+alan: 26 answers, median 88 ms, fastest 87 ms, slowest 89 ms
+tom: 26 answers, median 377 ms, fastest 376 ms, slowest 378 ms

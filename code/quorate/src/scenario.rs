@@ -138,6 +138,26 @@ pub const SCENARIOS: &[(&str, &str, Scenario)] = &[
         "london, us-east and mumbai; two timeout ranges",
         crate::raft::scenarios::far,
     ),
+    (
+        "append",
+        "customers at the leader and at both followers",
+        crate::raft::ledger::append,
+    ),
+    (
+        "repair",
+        "a follower's ledger disagrees with the new leader's",
+        crate::raft::ledger::repair,
+    ),
+    (
+        "figure-8",
+        "the Raft paper's Figure 8 on three shops, twice",
+        crate::raft::ledger::figure_8,
+    ),
+    (
+        "far-writes",
+        "london, us-east and mumbai; writes at each; london cut off",
+        crate::raft::ledger::far_writes,
+    ),
 ];
 
 /// The three shops: ruth keeps the book, which starts at `sacks`.

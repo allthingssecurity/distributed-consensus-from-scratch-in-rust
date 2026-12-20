@@ -132,7 +132,7 @@ port() {
   case $1 in
     etcd-client) _b=4700; _max=3 ;;   # etcd's client URLs, e1 to e3
     etcd-peer) _b=4710; _max=3 ;;     # etcd's peer URLs
-    peer) _b=4720; _max=5 ;;          # quorate's TCP driver, node to node
+    peer) _b=4720; _max=5 ;;          # quorate's UDP driver, node to node
     kv) _b=4730; _max=5 ;;            # quorate's key-value clients
     serve) echo 4780; return 0 ;;     # maelstrom serve -b 127.0.0.1 -p 4780
     scratch)                          # a writer's own one-off checks

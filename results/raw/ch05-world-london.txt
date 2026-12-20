@@ -1,0 +1,1537 @@
+# command: sh lab/world.sh start 'QUORATE_PEERS=(renamed) ./quorate raft --start-at START --until 60 --prefer ruth --writes 1000'; at 20 s cut london us-east, cut london mumbai; at 40 s heal; then run 'cat quorate.log'  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+# shop to machine: ruth london, alan us-east, tom mumbai; etcd's timings (ruth's election timeouts 500..999 ms), PreVote and CheckQuorum on; seed swaledale
+# heartbeats are not shown; each shop's t= is from the common start on its own machine's clock
+# the Mac's steps (seconds after the start on the Mac's clock; each cut takes effect when world.sh finishes it):
+t=20.062 mac      world.sh cut london us-east
+t=27.058 mac      world.sh cut london mumbai
+t=40.043 mac      world.sh heal
+# the traces as one, in time order
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 838 ms
+t=0.000 alan     follower in term 0, last line (0, term 0); election timer 1041 ms
+t=0.000 tom      follower in term 0, last line (0, term 0); election timer 1958 ms
+t=0.847 ruth     heard no leader for 847 ms: pre-candidate for term 1, still in term 0; election timer 599 ms
+t=0.890 alan     from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.890 alan     grants ruth a pre-vote for term 1
+t=0.938 ruth     from alan: pre-vote granted for term 1
+t=0.938 ruth     pre-votes from alan, ruth: candidate in term 1, votes for itself; election timer 519 ms
+t=0.979 alan     from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.979 alan     term 0 -> 1: follower
+t=0.979 alan     votes for ruth in term 1
+t=1.025 ruth     from alan: vote granted, term 1
+t=1.025 ruth     leader in term 1 with votes from alan, ruth
+t=1.025 ruth     writes line 1: a blank line for term 1
+t=1.043 tom      from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=1.043 tom      grants ruth a pre-vote for term 1
+t=1.066 alan     from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=1.066 alan     follows ruth in term 1
+t=1.066 alan     writes line 1 (t1)
+t=1.113 ruth     commit index 0 -> 1: line 1, from term 1, is on ruth, alan
+t=1.132 tom      from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=1.132 tom      term 0 -> 1: follower
+t=1.132 tom      votes for ruth in term 1
+t=1.220 tom      from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=1.220 tom      follows ruth in term 1
+t=1.220 tom      writes line 1 (t1)
+t=1.244 ruth     from tom: pre-vote granted for term 1
+t=1.332 ruth     from tom: vote granted, term 1
+t=2.000 alan     customer: write key 1 = 1
+t=2.047 ruth     from alan: for customer: write key 1 = 1
+t=2.088 alan     from ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=2.088 alan     writes line 2 (t1)
+t=2.135 ruth     commit index 1 -> 2: line 2, from term 1, is on ruth, alan
+t=2.176 alan     from ruth: answer for customer: written
+t=2.176 alan     answers customer's request 1 after 176 ms
+t=2.176 alan     to customer: written
+t=2.241 tom      from ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=2.241 tom      writes line 2 (t1)
+t=2.339 ruth     customer: write key 2 = 1
+t=2.380 alan     from ruth: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1], leader_commit 2
+t=2.380 alan     writes line 3 (t1)
+t=2.426 ruth     commit index 2 -> 3: line 3, from term 1, is on ruth, alan
+t=2.426 ruth     answers customer's request 1 after 87 ms
+t=2.426 ruth     to customer: written
+t=2.533 tom      from ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1], leader_commit 2
+t=2.533 tom      writes line 3 (t1)
+t=2.636 tom      from ruth: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1], leader_commit 3
+t=2.673 tom      customer: write key 3 = 1
+t=2.873 ruth     from tom: for customer: write key 3 = 1
+t=2.915 alan     from ruth: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1], leader_commit 3
+t=2.915 alan     writes line 4 (t1)
+t=2.961 ruth     commit index 3 -> 4: line 4, from term 1, is on ruth, alan
+t=3.000 alan     customer: write key 1 = 2
+t=3.047 ruth     from alan: for customer: write key 1 = 2
+t=3.068 tom      from ruth: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1], leader_commit 3
+t=3.068 tom      writes line 4 (t1)
+t=3.088 alan     from ruth: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1], leader_commit 4
+t=3.088 alan     writes line 5 (t1)
+t=3.134 ruth     commit index 4 -> 5: line 5, from term 1, is on ruth, alan
+t=3.155 tom      from ruth: answer for customer: written
+t=3.155 tom      answers customer's request 1 after 482 ms
+t=3.155 tom      to customer: written
+t=3.175 alan     from ruth: answer for customer: written
+t=3.175 alan     answers customer's request 2 after 174 ms
+t=3.175 alan     to customer: written
+t=3.241 tom      from ruth: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1 t1], leader_commit 4
+t=3.241 tom      writes line 5 (t1)
+t=3.339 ruth     customer: write key 2 = 2
+t=3.380 alan     from ruth: AppendEntries term 1, prev_log_index 5, prev_log_term 1, entries [t1], leader_commit 5
+t=3.380 alan     writes line 6 (t1)
+t=3.427 ruth     commit index 5 -> 6: line 6, from term 1, is on ruth, alan
+t=3.427 ruth     answers customer's request 2 after 88 ms
+t=3.427 ruth     to customer: written
+t=3.462 tom      from ruth: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1], leader_commit 5
+t=3.533 tom      from ruth: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1], leader_commit 5
+t=3.533 tom      writes line 6 (t1)
+t=3.635 tom      from ruth: AppendEntries term 1, prev_log_index 5, prev_log_term 1, entries [t1], leader_commit 6
+t=3.669 tom      customer: write key 3 = 2
+t=3.869 ruth     from tom: for customer: write key 3 = 2
+t=3.910 alan     from ruth: AppendEntries term 1, prev_log_index 6, prev_log_term 1, entries [t1], leader_commit 6
+t=3.910 alan     writes line 7 (t1)
+t=3.957 ruth     commit index 6 -> 7: line 7, from term 1, is on ruth, alan
+t=4.004 alan     customer: write key 1 = 3
+t=4.051 ruth     from alan: for customer: write key 1 = 3
+t=4.063 tom      from ruth: AppendEntries term 1, prev_log_index 6, prev_log_term 1, entries [t1], leader_commit 6
+t=4.063 tom      writes line 7 (t1)
+t=4.092 alan     from ruth: AppendEntries term 1, prev_log_index 7, prev_log_term 1, entries [t1], leader_commit 7
+t=4.092 alan     writes line 8 (t1)
+t=4.139 ruth     commit index 7 -> 8: line 8, from term 1, is on ruth, alan
+t=4.151 tom      from ruth: answer for customer: written
+t=4.151 tom      answers customer's request 2 after 482 ms
+t=4.151 tom      to customer: written
+t=4.180 alan     from ruth: answer for customer: written
+t=4.180 alan     answers customer's request 3 after 176 ms
+t=4.180 alan     to customer: written
+t=4.245 tom      from ruth: AppendEntries term 1, prev_log_index 6, prev_log_term 1, entries [t1 t1], leader_commit 7
+t=4.246 tom      writes line 8 (t1)
+t=4.339 ruth     customer: write key 2 = 3
+t=4.380 alan     from ruth: AppendEntries term 1, prev_log_index 8, prev_log_term 1, entries [t1], leader_commit 8
+t=4.380 alan     writes line 9 (t1)
+t=4.426 ruth     commit index 8 -> 9: line 9, from term 1, is on ruth, alan
+t=4.426 ruth     answers customer's request 3 after 87 ms
+t=4.426 ruth     to customer: written
+t=4.457 tom      from ruth: AppendEntries term 1, prev_log_index 7, prev_log_term 1, entries [t1], leader_commit 8
+t=4.533 tom      from ruth: AppendEntries term 1, prev_log_index 7, prev_log_term 1, entries [t1 t1], leader_commit 8
+t=4.533 tom      writes line 9 (t1)
+t=4.640 tom      from ruth: AppendEntries term 1, prev_log_index 8, prev_log_term 1, entries [t1], leader_commit 9
+t=4.669 tom      customer: write key 3 = 3
+t=4.869 ruth     from tom: for customer: write key 3 = 3
+t=4.910 alan     from ruth: AppendEntries term 1, prev_log_index 9, prev_log_term 1, entries [t1], leader_commit 9
+t=4.910 alan     writes line 10 (t1)
+t=4.957 ruth     commit index 9 -> 10: line 10, from term 1, is on ruth, alan
+t=5.000 alan     customer: write key 1 = 4
+t=5.047 ruth     from alan: for customer: write key 1 = 4
+t=5.063 tom      from ruth: AppendEntries term 1, prev_log_index 9, prev_log_term 1, entries [t1], leader_commit 9
+t=5.063 tom      writes line 10 (t1)
+t=5.088 alan     from ruth: AppendEntries term 1, prev_log_index 10, prev_log_term 1, entries [t1], leader_commit 10
+t=5.088 alan     writes line 11 (t1)
+t=5.134 ruth     commit index 10 -> 11: line 11, from term 1, is on ruth, alan
+t=5.150 tom      from ruth: answer for customer: written
+t=5.151 tom      answers customer's request 3 after 482 ms
+t=5.151 tom      to customer: written
+t=5.176 alan     from ruth: answer for customer: written
+t=5.176 alan     answers customer's request 4 after 176 ms
+t=5.176 alan     to customer: written
+t=5.241 tom      from ruth: AppendEntries term 1, prev_log_index 9, prev_log_term 1, entries [t1 t1], leader_commit 10
+t=5.241 tom      writes line 11 (t1)
+t=5.338 ruth     customer: write key 2 = 4
+t=5.379 alan     from ruth: AppendEntries term 1, prev_log_index 11, prev_log_term 1, entries [t1], leader_commit 11
+t=5.379 alan     writes line 12 (t1)
+t=5.426 ruth     commit index 11 -> 12: line 12, from term 1, is on ruth, alan
+t=5.426 ruth     answers customer's request 4 after 87 ms
+t=5.426 ruth     to customer: written
+t=5.457 tom      from ruth: AppendEntries term 1, prev_log_index 10, prev_log_term 1, entries [t1], leader_commit 11
+t=5.532 tom      from ruth: AppendEntries term 1, prev_log_index 10, prev_log_term 1, entries [t1 t1], leader_commit 11
+t=5.532 tom      writes line 12 (t1)
+t=5.635 tom      from ruth: AppendEntries term 1, prev_log_index 11, prev_log_term 1, entries [t1], leader_commit 12
+t=5.673 tom      customer: write key 3 = 4
+t=5.873 ruth     from tom: for customer: write key 3 = 4
+t=5.914 alan     from ruth: AppendEntries term 1, prev_log_index 12, prev_log_term 1, entries [t1], leader_commit 12
+t=5.914 alan     writes line 13 (t1)
+t=5.961 ruth     commit index 12 -> 13: line 13, from term 1, is on ruth, alan
+t=6.000 alan     customer: write key 1 = 5
+t=6.047 ruth     from alan: for customer: write key 1 = 5
+t=6.067 tom      from ruth: AppendEntries term 1, prev_log_index 12, prev_log_term 1, entries [t1], leader_commit 12
+t=6.067 tom      writes line 13 (t1)
+t=6.088 alan     from ruth: AppendEntries term 1, prev_log_index 13, prev_log_term 1, entries [t1], leader_commit 13
+t=6.088 alan     writes line 14 (t1)
+t=6.135 ruth     commit index 13 -> 14: line 14, from term 1, is on ruth, alan
+t=6.155 tom      from ruth: answer for customer: written
+t=6.155 tom      answers customer's request 4 after 482 ms
+t=6.155 tom      to customer: written
+t=6.176 alan     from ruth: answer for customer: written
+t=6.176 alan     answers customer's request 5 after 176 ms
+t=6.176 alan     to customer: written
+t=6.241 tom      from ruth: AppendEntries term 1, prev_log_index 12, prev_log_term 1, entries [t1 t1], leader_commit 13
+t=6.241 tom      writes line 14 (t1)
+t=6.339 ruth     customer: write key 2 = 5
+t=6.380 alan     from ruth: AppendEntries term 1, prev_log_index 14, prev_log_term 1, entries [t1], leader_commit 14
+t=6.380 alan     writes line 15 (t1)
+t=6.426 ruth     commit index 14 -> 15: line 15, from term 1, is on ruth, alan
+t=6.426 ruth     answers customer's request 5 after 87 ms
+t=6.426 ruth     to customer: written
+t=6.462 tom      from ruth: AppendEntries term 1, prev_log_index 13, prev_log_term 1, entries [t1], leader_commit 14
+t=6.533 tom      from ruth: AppendEntries term 1, prev_log_index 13, prev_log_term 1, entries [t1 t1], leader_commit 14
+t=6.533 tom      writes line 15 (t1)
+t=6.636 tom      from ruth: AppendEntries term 1, prev_log_index 14, prev_log_term 1, entries [t1], leader_commit 15
+t=6.673 tom      customer: write key 3 = 5
+t=6.873 ruth     from tom: for customer: write key 3 = 5
+t=6.914 alan     from ruth: AppendEntries term 1, prev_log_index 15, prev_log_term 1, entries [t1], leader_commit 15
+t=6.914 alan     writes line 16 (t1)
+t=6.961 ruth     commit index 15 -> 16: line 16, from term 1, is on ruth, alan
+t=7.000 alan     customer: write key 1 = 6
+t=7.047 ruth     from alan: for customer: write key 1 = 6
+t=7.067 tom      from ruth: AppendEntries term 1, prev_log_index 15, prev_log_term 1, entries [t1], leader_commit 15
+t=7.067 tom      writes line 16 (t1)
+t=7.088 alan     from ruth: AppendEntries term 1, prev_log_index 16, prev_log_term 1, entries [t1], leader_commit 16
+t=7.088 alan     writes line 17 (t1)
+t=7.135 ruth     commit index 16 -> 17: line 17, from term 1, is on ruth, alan
+t=7.154 tom      from ruth: answer for customer: written
+t=7.154 tom      answers customer's request 5 after 481 ms
+t=7.154 tom      to customer: written
+t=7.176 alan     from ruth: answer for customer: written
+t=7.176 alan     answers customer's request 6 after 176 ms
+t=7.176 alan     to customer: written
+t=7.241 tom      from ruth: AppendEntries term 1, prev_log_index 15, prev_log_term 1, entries [t1 t1], leader_commit 16
+t=7.241 tom      writes line 17 (t1)
+t=7.339 ruth     customer: write key 2 = 6
+t=7.380 alan     from ruth: AppendEntries term 1, prev_log_index 17, prev_log_term 1, entries [t1], leader_commit 17
+t=7.380 alan     writes line 18 (t1)
+t=7.427 ruth     commit index 17 -> 18: line 18, from term 1, is on ruth, alan
+t=7.427 ruth     answers customer's request 6 after 88 ms
+t=7.427 ruth     to customer: written
+t=7.461 tom      from ruth: AppendEntries term 1, prev_log_index 16, prev_log_term 1, entries [t1], leader_commit 17
+t=7.533 tom      from ruth: AppendEntries term 1, prev_log_index 16, prev_log_term 1, entries [t1 t1], leader_commit 17
+t=7.534 tom      writes line 18 (t1)
+t=7.635 tom      from ruth: AppendEntries term 1, prev_log_index 17, prev_log_term 1, entries [t1], leader_commit 18
+t=7.673 tom      customer: write key 3 = 6
+t=7.873 ruth     from tom: for customer: write key 3 = 6
+t=7.914 alan     from ruth: AppendEntries term 1, prev_log_index 18, prev_log_term 1, entries [t1], leader_commit 18
+t=7.914 alan     writes line 19 (t1)
+t=7.961 ruth     commit index 18 -> 19: line 19, from term 1, is on ruth, alan
+t=8.000 alan     customer: write key 1 = 7
+t=8.047 ruth     from alan: for customer: write key 1 = 7
+t=8.067 tom      from ruth: AppendEntries term 1, prev_log_index 18, prev_log_term 1, entries [t1], leader_commit 18
+t=8.067 tom      writes line 19 (t1)
+t=8.088 alan     from ruth: AppendEntries term 1, prev_log_index 19, prev_log_term 1, entries [t1], leader_commit 19
+t=8.088 alan     writes line 20 (t1)
+t=8.135 ruth     commit index 19 -> 20: line 20, from term 1, is on ruth, alan
+t=8.155 tom      from ruth: answer for customer: written
+t=8.155 tom      answers customer's request 6 after 482 ms
+t=8.155 tom      to customer: written
+t=8.176 alan     from ruth: answer for customer: written
+t=8.176 alan     answers customer's request 7 after 176 ms
+t=8.176 alan     to customer: written
+t=8.241 tom      from ruth: AppendEntries term 1, prev_log_index 18, prev_log_term 1, entries [t1 t1], leader_commit 19
+t=8.241 tom      writes line 20 (t1)
+t=8.333 ruth     customer: write key 2 = 7
+t=8.373 alan     from ruth: AppendEntries term 1, prev_log_index 20, prev_log_term 1, entries [t1], leader_commit 20
+t=8.373 alan     writes line 21 (t1)
+t=8.420 ruth     commit index 20 -> 21: line 21, from term 1, is on ruth, alan
+t=8.420 ruth     answers customer's request 7 after 87 ms
+t=8.420 ruth     to customer: written
+t=8.462 tom      from ruth: AppendEntries term 1, prev_log_index 19, prev_log_term 1, entries [t1], leader_commit 20
+t=8.527 tom      from ruth: AppendEntries term 1, prev_log_index 19, prev_log_term 1, entries [t1 t1], leader_commit 20
+t=8.527 tom      writes line 21 (t1)
+t=8.635 tom      from ruth: AppendEntries term 1, prev_log_index 20, prev_log_term 1, entries [t1], leader_commit 21
+t=8.669 tom      customer: write key 3 = 7
+t=8.870 ruth     from tom: for customer: write key 3 = 7
+t=8.911 alan     from ruth: AppendEntries term 1, prev_log_index 21, prev_log_term 1, entries [t1], leader_commit 21
+t=8.911 alan     writes line 22 (t1)
+t=8.957 ruth     commit index 21 -> 22: line 22, from term 1, is on ruth, alan
+t=9.004 alan     customer: write key 1 = 8
+t=9.051 ruth     from alan: for customer: write key 1 = 8
+t=9.064 tom      from ruth: AppendEntries term 1, prev_log_index 21, prev_log_term 1, entries [t1], leader_commit 21
+t=9.064 tom      writes line 22 (t1)
+t=9.093 alan     from ruth: AppendEntries term 1, prev_log_index 22, prev_log_term 1, entries [t1], leader_commit 22
+t=9.093 alan     writes line 23 (t1)
+t=9.139 ruth     commit index 22 -> 23: line 23, from term 1, is on ruth, alan
+t=9.151 tom      from ruth: answer for customer: written
+t=9.151 tom      answers customer's request 7 after 482 ms
+t=9.151 tom      to customer: written
+t=9.180 alan     from ruth: answer for customer: written
+t=9.180 alan     answers customer's request 8 after 176 ms
+t=9.180 alan     to customer: written
+t=9.246 tom      from ruth: AppendEntries term 1, prev_log_index 21, prev_log_term 1, entries [t1 t1], leader_commit 22
+t=9.246 tom      writes line 23 (t1)
+t=9.339 ruth     customer: write key 2 = 8
+t=9.380 alan     from ruth: AppendEntries term 1, prev_log_index 23, prev_log_term 1, entries [t1], leader_commit 23
+t=9.380 alan     writes line 24 (t1)
+t=9.426 ruth     commit index 23 -> 24: line 24, from term 1, is on ruth, alan
+t=9.426 ruth     answers customer's request 8 after 87 ms
+t=9.426 ruth     to customer: written
+t=9.458 tom      from ruth: AppendEntries term 1, prev_log_index 22, prev_log_term 1, entries [t1], leader_commit 23
+t=9.533 tom      from ruth: AppendEntries term 1, prev_log_index 22, prev_log_term 1, entries [t1 t1], leader_commit 23
+t=9.533 tom      writes line 24 (t1)
+t=9.640 tom      from ruth: AppendEntries term 1, prev_log_index 23, prev_log_term 1, entries [t1], leader_commit 24
+t=9.669 tom      customer: write key 3 = 8
+t=9.870 ruth     from tom: for customer: write key 3 = 8
+t=9.911 alan     from ruth: AppendEntries term 1, prev_log_index 24, prev_log_term 1, entries [t1], leader_commit 24
+t=9.911 alan     writes line 25 (t1)
+t=9.958 ruth     commit index 24 -> 25: line 25, from term 1, is on ruth, alan
+t=10.000 alan     customer: write key 1 = 9
+t=10.047 ruth     from alan: for customer: write key 1 = 9
+t=10.064 tom      from ruth: AppendEntries term 1, prev_log_index 24, prev_log_term 1, entries [t1], leader_commit 24
+t=10.064 tom      writes line 25 (t1)
+t=10.088 alan     from ruth: AppendEntries term 1, prev_log_index 25, prev_log_term 1, entries [t1], leader_commit 25
+t=10.088 alan     writes line 26 (t1)
+t=10.135 ruth     commit index 25 -> 26: line 26, from term 1, is on ruth, alan
+t=10.151 tom      from ruth: answer for customer: written
+t=10.151 tom      answers customer's request 8 after 482 ms
+t=10.151 tom      to customer: written
+t=10.176 alan     from ruth: answer for customer: written
+t=10.176 alan     answers customer's request 9 after 176 ms
+t=10.176 alan     to customer: written
+t=10.241 tom      from ruth: AppendEntries term 1, prev_log_index 24, prev_log_term 1, entries [t1 t1], leader_commit 25
+t=10.241 tom      writes line 26 (t1)
+t=10.339 ruth     customer: write key 2 = 9
+t=10.380 alan     from ruth: AppendEntries term 1, prev_log_index 26, prev_log_term 1, entries [t1], leader_commit 26
+t=10.380 alan     writes line 27 (t1)
+t=10.427 ruth     commit index 26 -> 27: line 27, from term 1, is on ruth, alan
+t=10.427 ruth     answers customer's request 9 after 88 ms
+t=10.427 ruth     to customer: written
+t=10.458 tom      from ruth: AppendEntries term 1, prev_log_index 25, prev_log_term 1, entries [t1], leader_commit 26
+t=10.533 tom      from ruth: AppendEntries term 1, prev_log_index 25, prev_log_term 1, entries [t1 t1], leader_commit 26
+t=10.533 tom      writes line 27 (t1)
+t=10.635 tom      from ruth: AppendEntries term 1, prev_log_index 26, prev_log_term 1, entries [t1], leader_commit 27
+t=10.669 tom      customer: write key 3 = 9
+t=10.869 ruth     from tom: for customer: write key 3 = 9
+t=10.910 alan     from ruth: AppendEntries term 1, prev_log_index 27, prev_log_term 1, entries [t1], leader_commit 27
+t=10.910 alan     writes line 28 (t1)
+t=10.957 ruth     commit index 27 -> 28: line 28, from term 1, is on ruth, alan
+t=11.004 alan     customer: write key 1 = 10
+t=11.051 ruth     from alan: for customer: write key 1 = 10
+t=11.063 tom      from ruth: AppendEntries term 1, prev_log_index 27, prev_log_term 1, entries [t1], leader_commit 27
+t=11.063 tom      writes line 28 (t1)
+t=11.092 alan     from ruth: AppendEntries term 1, prev_log_index 28, prev_log_term 1, entries [t1], leader_commit 28
+t=11.092 alan     writes line 29 (t1)
+t=11.139 ruth     commit index 28 -> 29: line 29, from term 1, is on ruth, alan
+t=11.150 tom      from ruth: answer for customer: written
+t=11.150 tom      answers customer's request 9 after 481 ms
+t=11.150 tom      to customer: written
+t=11.180 alan     from ruth: answer for customer: written
+t=11.180 alan     answers customer's request 10 after 176 ms
+t=11.180 alan     to customer: written
+t=11.245 tom      from ruth: AppendEntries term 1, prev_log_index 27, prev_log_term 1, entries [t1 t1], leader_commit 28
+t=11.245 tom      writes line 29 (t1)
+t=11.339 ruth     customer: write key 2 = 10
+t=11.379 alan     from ruth: AppendEntries term 1, prev_log_index 29, prev_log_term 1, entries [t1], leader_commit 29
+t=11.379 alan     writes line 30 (t1)
+t=11.426 ruth     commit index 29 -> 30: line 30, from term 1, is on ruth, alan
+t=11.426 ruth     answers customer's request 10 after 87 ms
+t=11.426 ruth     to customer: written
+t=11.457 tom      from ruth: AppendEntries term 1, prev_log_index 28, prev_log_term 1, entries [t1], leader_commit 29
+t=11.533 tom      from ruth: AppendEntries term 1, prev_log_index 28, prev_log_term 1, entries [t1 t1], leader_commit 29
+t=11.533 tom      writes line 30 (t1)
+t=11.639 tom      from ruth: AppendEntries term 1, prev_log_index 29, prev_log_term 1, entries [t1], leader_commit 30
+t=11.669 tom      customer: write key 3 = 10
+t=11.870 ruth     from tom: for customer: write key 3 = 10
+t=11.910 alan     from ruth: AppendEntries term 1, prev_log_index 30, prev_log_term 1, entries [t1], leader_commit 30
+t=11.910 alan     writes line 31 (t1)
+t=11.957 ruth     commit index 30 -> 31: line 31, from term 1, is on ruth, alan
+t=12.004 alan     customer: write key 1 = 11
+t=12.051 ruth     from alan: for customer: write key 1 = 11
+t=12.063 tom      from ruth: AppendEntries term 1, prev_log_index 30, prev_log_term 1, entries [t1], leader_commit 30
+t=12.063 tom      writes line 31 (t1)
+t=12.092 alan     from ruth: AppendEntries term 1, prev_log_index 31, prev_log_term 1, entries [t1], leader_commit 31
+t=12.092 alan     writes line 32 (t1)
+t=12.139 ruth     commit index 31 -> 32: line 32, from term 1, is on ruth, alan
+t=12.150 tom      from ruth: answer for customer: written
+t=12.150 tom      answers customer's request 10 after 481 ms
+t=12.150 tom      to customer: written
+t=12.179 alan     from ruth: answer for customer: written
+t=12.179 alan     answers customer's request 11 after 175 ms
+t=12.179 alan     to customer: written
+t=12.245 tom      from ruth: AppendEntries term 1, prev_log_index 30, prev_log_term 1, entries [t1 t1], leader_commit 31
+t=12.245 tom      writes line 32 (t1)
+t=12.339 ruth     customer: write key 2 = 11
+t=12.379 alan     from ruth: AppendEntries term 1, prev_log_index 32, prev_log_term 1, entries [t1], leader_commit 32
+t=12.379 alan     writes line 33 (t1)
+t=12.426 ruth     commit index 32 -> 33: line 33, from term 1, is on ruth, alan
+t=12.426 ruth     answers customer's request 11 after 87 ms
+t=12.426 ruth     to customer: written
+t=12.458 tom      from ruth: AppendEntries term 1, prev_log_index 31, prev_log_term 1, entries [t1], leader_commit 32
+t=12.533 tom      from ruth: AppendEntries term 1, prev_log_index 31, prev_log_term 1, entries [t1 t1], leader_commit 32
+t=12.533 tom      writes line 33 (t1)
+t=12.639 tom      from ruth: AppendEntries term 1, prev_log_index 32, prev_log_term 1, entries [t1], leader_commit 33
+t=12.669 tom      customer: write key 3 = 11
+t=12.870 ruth     from tom: for customer: write key 3 = 11
+t=12.911 alan     from ruth: AppendEntries term 1, prev_log_index 33, prev_log_term 1, entries [t1], leader_commit 33
+t=12.911 alan     writes line 34 (t1)
+t=12.958 ruth     commit index 33 -> 34: line 34, from term 1, is on ruth, alan
+t=13.004 alan     customer: write key 1 = 12
+t=13.051 ruth     from alan: for customer: write key 1 = 12
+t=13.064 tom      from ruth: AppendEntries term 1, prev_log_index 33, prev_log_term 1, entries [t1], leader_commit 33
+t=13.064 tom      writes line 34 (t1)
+t=13.092 alan     from ruth: AppendEntries term 1, prev_log_index 34, prev_log_term 1, entries [t1], leader_commit 34
+t=13.092 alan     writes line 35 (t1)
+t=13.139 ruth     commit index 34 -> 35: line 35, from term 1, is on ruth, alan
+t=13.153 tom      from ruth: answer for customer: written
+t=13.153 tom      answers customer's request 11 after 484 ms
+t=13.153 tom      to customer: written
+t=13.180 alan     from ruth: answer for customer: written
+t=13.180 alan     answers customer's request 12 after 176 ms
+t=13.180 alan     to customer: written
+t=13.245 tom      from ruth: AppendEntries term 1, prev_log_index 33, prev_log_term 1, entries [t1 t1], leader_commit 34
+t=13.245 tom      writes line 35 (t1)
+t=13.339 ruth     customer: write key 2 = 12
+t=13.379 alan     from ruth: AppendEntries term 1, prev_log_index 35, prev_log_term 1, entries [t1], leader_commit 35
+t=13.379 alan     writes line 36 (t1)
+t=13.426 ruth     commit index 35 -> 36: line 36, from term 1, is on ruth, alan
+t=13.426 ruth     answers customer's request 12 after 87 ms
+t=13.426 ruth     to customer: written
+t=13.458 tom      from ruth: AppendEntries term 1, prev_log_index 34, prev_log_term 1, entries [t1], leader_commit 35
+t=13.532 tom      from ruth: AppendEntries term 1, prev_log_index 34, prev_log_term 1, entries [t1 t1], leader_commit 35
+t=13.532 tom      writes line 36 (t1)
+t=13.639 tom      from ruth: AppendEntries term 1, prev_log_index 35, prev_log_term 1, entries [t1], leader_commit 36
+t=13.673 tom      customer: write key 3 = 12
+t=13.874 ruth     from tom: for customer: write key 3 = 12
+t=13.914 alan     from ruth: AppendEntries term 1, prev_log_index 36, prev_log_term 1, entries [t1], leader_commit 36
+t=13.914 alan     writes line 37 (t1)
+t=13.961 ruth     commit index 36 -> 37: line 37, from term 1, is on ruth, alan
+t=14.004 alan     customer: write key 1 = 13
+t=14.052 ruth     from alan: for customer: write key 1 = 13
+t=14.067 tom      from ruth: AppendEntries term 1, prev_log_index 36, prev_log_term 1, entries [t1], leader_commit 36
+t=14.067 tom      writes line 37 (t1)
+t=14.092 alan     from ruth: AppendEntries term 1, prev_log_index 37, prev_log_term 1, entries [t1], leader_commit 37
+t=14.092 alan     writes line 38 (t1)
+t=14.139 ruth     commit index 37 -> 38: line 38, from term 1, is on ruth, alan
+t=14.155 tom      from ruth: answer for customer: written
+t=14.155 tom      answers customer's request 12 after 482 ms
+t=14.155 tom      to customer: written
+t=14.180 alan     from ruth: answer for customer: written
+t=14.180 alan     answers customer's request 13 after 176 ms
+t=14.180 alan     to customer: written
+t=14.245 tom      from ruth: AppendEntries term 1, prev_log_index 36, prev_log_term 1, entries [t1 t1], leader_commit 37
+t=14.245 tom      writes line 38 (t1)
+t=14.339 ruth     customer: write key 2 = 13
+t=14.379 alan     from ruth: AppendEntries term 1, prev_log_index 38, prev_log_term 1, entries [t1], leader_commit 38
+t=14.379 alan     writes line 39 (t1)
+t=14.426 ruth     commit index 38 -> 39: line 39, from term 1, is on ruth, alan
+t=14.426 ruth     answers customer's request 13 after 87 ms
+t=14.426 ruth     to customer: written
+t=14.461 tom      from ruth: AppendEntries term 1, prev_log_index 37, prev_log_term 1, entries [t1], leader_commit 38
+t=14.532 tom      from ruth: AppendEntries term 1, prev_log_index 37, prev_log_term 1, entries [t1 t1], leader_commit 38
+t=14.532 tom      writes line 39 (t1)
+t=14.639 tom      from ruth: AppendEntries term 1, prev_log_index 38, prev_log_term 1, entries [t1], leader_commit 39
+t=14.668 tom      customer: write key 3 = 13
+t=14.869 ruth     from tom: for customer: write key 3 = 13
+t=14.909 alan     from ruth: AppendEntries term 1, prev_log_index 39, prev_log_term 1, entries [t1], leader_commit 39
+t=14.909 alan     writes line 40 (t1)
+t=14.957 ruth     commit index 39 -> 40: line 40, from term 1, is on ruth, alan
+t=15.004 alan     customer: write key 1 = 14
+t=15.052 ruth     from alan: for customer: write key 1 = 14
+t=15.062 tom      from ruth: AppendEntries term 1, prev_log_index 39, prev_log_term 1, entries [t1], leader_commit 39
+t=15.062 tom      writes line 40 (t1)
+t=15.092 alan     from ruth: AppendEntries term 1, prev_log_index 40, prev_log_term 1, entries [t1], leader_commit 40
+t=15.092 alan     writes line 41 (t1)
+t=15.139 ruth     commit index 40 -> 41: line 41, from term 1, is on ruth, alan
+t=15.150 tom      from ruth: answer for customer: written
+t=15.150 tom      answers customer's request 13 after 482 ms
+t=15.150 tom      to customer: written
+t=15.179 alan     from ruth: answer for customer: written
+t=15.179 alan     answers customer's request 14 after 175 ms
+t=15.179 alan     to customer: written
+t=15.245 tom      from ruth: AppendEntries term 1, prev_log_index 39, prev_log_term 1, entries [t1 t1], leader_commit 40
+t=15.245 tom      writes line 41 (t1)
+t=15.339 ruth     customer: write key 2 = 14
+t=15.379 alan     from ruth: AppendEntries term 1, prev_log_index 41, prev_log_term 1, entries [t1], leader_commit 41
+t=15.379 alan     writes line 42 (t1)
+t=15.426 ruth     commit index 41 -> 42: line 42, from term 1, is on ruth, alan
+t=15.426 ruth     answers customer's request 14 after 87 ms
+t=15.426 ruth     to customer: written
+t=15.456 tom      from ruth: AppendEntries term 1, prev_log_index 40, prev_log_term 1, entries [t1], leader_commit 41
+t=15.532 tom      from ruth: AppendEntries term 1, prev_log_index 40, prev_log_term 1, entries [t1 t1], leader_commit 41
+t=15.532 tom      writes line 42 (t1)
+t=15.639 tom      from ruth: AppendEntries term 1, prev_log_index 41, prev_log_term 1, entries [t1], leader_commit 42
+t=15.669 tom      customer: write key 3 = 14
+t=15.870 ruth     from tom: for customer: write key 3 = 14
+t=15.910 alan     from ruth: AppendEntries term 1, prev_log_index 42, prev_log_term 1, entries [t1], leader_commit 42
+t=15.910 alan     writes line 43 (t1)
+t=15.957 ruth     commit index 42 -> 43: line 43, from term 1, is on ruth, alan
+t=16.004 alan     customer: write key 1 = 15
+t=16.052 ruth     from alan: for customer: write key 1 = 15
+t=16.063 tom      from ruth: AppendEntries term 1, prev_log_index 42, prev_log_term 1, entries [t1], leader_commit 42
+t=16.063 tom      writes line 43 (t1)
+t=16.092 alan     from ruth: AppendEntries term 1, prev_log_index 43, prev_log_term 1, entries [t1], leader_commit 43
+t=16.092 alan     writes line 44 (t1)
+t=16.139 ruth     commit index 43 -> 44: line 44, from term 1, is on ruth, alan
+t=16.151 tom      from ruth: answer for customer: written
+t=16.151 tom      answers customer's request 14 after 482 ms
+t=16.151 tom      to customer: written
+t=16.179 alan     from ruth: answer for customer: written
+t=16.179 alan     answers customer's request 15 after 175 ms
+t=16.179 alan     to customer: written
+t=16.245 tom      from ruth: AppendEntries term 1, prev_log_index 42, prev_log_term 1, entries [t1 t1], leader_commit 43
+t=16.245 tom      writes line 44 (t1)
+t=16.339 ruth     customer: write key 2 = 15
+t=16.379 alan     from ruth: AppendEntries term 1, prev_log_index 44, prev_log_term 1, entries [t1], leader_commit 44
+t=16.379 alan     writes line 45 (t1)
+t=16.426 ruth     commit index 44 -> 45: line 45, from term 1, is on ruth, alan
+t=16.426 ruth     answers customer's request 15 after 87 ms
+t=16.426 ruth     to customer: written
+t=16.458 tom      from ruth: AppendEntries term 1, prev_log_index 43, prev_log_term 1, entries [t1], leader_commit 44
+t=16.532 tom      from ruth: AppendEntries term 1, prev_log_index 43, prev_log_term 1, entries [t1 t1], leader_commit 44
+t=16.532 tom      writes line 45 (t1)
+t=16.639 tom      from ruth: AppendEntries term 1, prev_log_index 44, prev_log_term 1, entries [t1], leader_commit 45
+t=16.669 tom      customer: write key 3 = 15
+t=16.870 ruth     from tom: for customer: write key 3 = 15
+t=16.910 alan     from ruth: AppendEntries term 1, prev_log_index 45, prev_log_term 1, entries [t1], leader_commit 45
+t=16.910 alan     writes line 46 (t1)
+t=16.957 ruth     commit index 45 -> 46: line 46, from term 1, is on ruth, alan
+t=17.004 alan     customer: write key 1 = 16
+t=17.052 ruth     from alan: for customer: write key 1 = 16
+t=17.063 tom      from ruth: AppendEntries term 1, prev_log_index 45, prev_log_term 1, entries [t1], leader_commit 45
+t=17.063 tom      writes line 46 (t1)
+t=17.093 alan     from ruth: AppendEntries term 1, prev_log_index 46, prev_log_term 1, entries [t1], leader_commit 46
+t=17.093 alan     writes line 47 (t1)
+t=17.140 ruth     commit index 46 -> 47: line 47, from term 1, is on ruth, alan
+t=17.151 tom      from ruth: answer for customer: written
+t=17.151 tom      answers customer's request 15 after 482 ms
+t=17.151 tom      to customer: written
+t=17.180 alan     from ruth: answer for customer: written
+t=17.180 alan     answers customer's request 16 after 176 ms
+t=17.180 alan     to customer: written
+t=17.246 tom      from ruth: AppendEntries term 1, prev_log_index 45, prev_log_term 1, entries [t1 t1], leader_commit 46
+t=17.246 tom      writes line 47 (t1)
+t=17.339 ruth     customer: write key 2 = 16
+t=17.379 alan     from ruth: AppendEntries term 1, prev_log_index 47, prev_log_term 1, entries [t1], leader_commit 47
+t=17.379 alan     writes line 48 (t1)
+t=17.426 ruth     commit index 47 -> 48: line 48, from term 1, is on ruth, alan
+t=17.426 ruth     answers customer's request 16 after 87 ms
+t=17.426 ruth     to customer: written
+t=17.457 tom      from ruth: AppendEntries term 1, prev_log_index 46, prev_log_term 1, entries [t1], leader_commit 47
+t=17.532 tom      from ruth: AppendEntries term 1, prev_log_index 46, prev_log_term 1, entries [t1 t1], leader_commit 47
+t=17.532 tom      writes line 48 (t1)
+t=17.640 tom      from ruth: AppendEntries term 1, prev_log_index 47, prev_log_term 1, entries [t1], leader_commit 48
+t=17.668 tom      customer: write key 3 = 16
+t=17.869 ruth     from tom: for customer: write key 3 = 16
+t=17.909 alan     from ruth: AppendEntries term 1, prev_log_index 48, prev_log_term 1, entries [t1], leader_commit 48
+t=17.909 alan     writes line 49 (t1)
+t=17.957 ruth     commit index 48 -> 49: line 49, from term 1, is on ruth, alan
+t=18.004 alan     customer: write key 1 = 17
+t=18.052 ruth     from alan: for customer: write key 1 = 17
+t=18.062 tom      from ruth: AppendEntries term 1, prev_log_index 48, prev_log_term 1, entries [t1], leader_commit 48
+t=18.062 tom      writes line 49 (t1)
+t=18.092 alan     from ruth: AppendEntries term 1, prev_log_index 49, prev_log_term 1, entries [t1], leader_commit 49
+t=18.092 alan     writes line 50 (t1)
+t=18.140 ruth     commit index 49 -> 50: line 50, from term 1, is on ruth, alan
+t=18.150 tom      from ruth: answer for customer: written
+t=18.150 tom      answers customer's request 16 after 482 ms
+t=18.150 tom      to customer: written
+t=18.180 alan     from ruth: answer for customer: written
+t=18.180 alan     answers customer's request 17 after 176 ms
+t=18.180 alan     to customer: written
+t=18.245 tom      from ruth: AppendEntries term 1, prev_log_index 48, prev_log_term 1, entries [t1 t1], leader_commit 49
+t=18.245 tom      writes line 50 (t1)
+t=18.339 ruth     customer: write key 2 = 17
+t=18.379 alan     from ruth: AppendEntries term 1, prev_log_index 50, prev_log_term 1, entries [t1], leader_commit 50
+t=18.379 alan     writes line 51 (t1)
+t=18.427 ruth     commit index 50 -> 51: line 51, from term 1, is on ruth, alan
+t=18.427 ruth     answers customer's request 17 after 88 ms
+t=18.427 ruth     to customer: written
+t=18.456 tom      from ruth: AppendEntries term 1, prev_log_index 49, prev_log_term 1, entries [t1], leader_commit 50
+t=18.532 tom      from ruth: AppendEntries term 1, prev_log_index 49, prev_log_term 1, entries [t1 t1], leader_commit 50
+t=18.532 tom      writes line 51 (t1)
+t=18.639 tom      from ruth: AppendEntries term 1, prev_log_index 50, prev_log_term 1, entries [t1], leader_commit 51
+t=18.673 tom      customer: write key 3 = 17
+t=18.874 ruth     from tom: for customer: write key 3 = 17
+t=18.914 alan     from ruth: AppendEntries term 1, prev_log_index 51, prev_log_term 1, entries [t1], leader_commit 51
+t=18.914 alan     writes line 52 (t1)
+t=18.961 ruth     commit index 51 -> 52: line 52, from term 1, is on ruth, alan
+t=19.004 alan     customer: write key 1 = 18
+t=19.052 ruth     from alan: for customer: write key 1 = 18
+t=19.067 tom      from ruth: AppendEntries term 1, prev_log_index 51, prev_log_term 1, entries [t1], leader_commit 51
+t=19.067 tom      writes line 52 (t1)
+t=19.092 alan     from ruth: AppendEntries term 1, prev_log_index 52, prev_log_term 1, entries [t1], leader_commit 52
+t=19.092 alan     writes line 53 (t1)
+t=19.139 ruth     commit index 52 -> 53: line 53, from term 1, is on ruth, alan
+t=19.154 tom      from ruth: answer for customer: written
+t=19.154 tom      answers customer's request 17 after 481 ms
+t=19.154 tom      to customer: written
+t=19.179 alan     from ruth: answer for customer: written
+t=19.179 alan     answers customer's request 18 after 175 ms
+t=19.179 alan     to customer: written
+t=19.245 tom      from ruth: AppendEntries term 1, prev_log_index 51, prev_log_term 1, entries [t1 t1], leader_commit 52
+t=19.245 tom      writes line 53 (t1)
+t=19.335 ruth     customer: write key 2 = 18
+t=19.375 alan     from ruth: AppendEntries term 1, prev_log_index 53, prev_log_term 1, entries [t1], leader_commit 53
+t=19.375 alan     writes line 54 (t1)
+t=19.422 ruth     commit index 53 -> 54: line 54, from term 1, is on ruth, alan
+t=19.422 ruth     answers customer's request 18 after 87 ms
+t=19.422 ruth     to customer: written
+t=19.461 tom      from ruth: AppendEntries term 1, prev_log_index 52, prev_log_term 1, entries [t1], leader_commit 53
+t=19.528 tom      from ruth: AppendEntries term 1, prev_log_index 52, prev_log_term 1, entries [t1 t1], leader_commit 53
+t=19.528 tom      writes line 54 (t1)
+t=19.639 tom      from ruth: AppendEntries term 1, prev_log_index 53, prev_log_term 1, entries [t1], leader_commit 54
+t=19.669 tom      customer: write key 3 = 18
+t=19.870 ruth     from tom: for customer: write key 3 = 18
+t=19.910 alan     from ruth: AppendEntries term 1, prev_log_index 54, prev_log_term 1, entries [t1], leader_commit 54
+t=19.910 alan     writes line 55 (t1)
+t=19.957 ruth     commit index 54 -> 55: line 55, from term 1, is on ruth, alan
+t=20.004 alan     customer: write key 1 = 19
+t=20.052 ruth     from alan: for customer: write key 1 = 19
+t=20.063 tom      from ruth: AppendEntries term 1, prev_log_index 54, prev_log_term 1, entries [t1], leader_commit 54
+t=20.063 tom      writes line 55 (t1)
+t=20.092 alan     from ruth: AppendEntries term 1, prev_log_index 55, prev_log_term 1, entries [t1], leader_commit 55
+t=20.092 alan     writes line 56 (t1)
+t=20.139 ruth     commit index 55 -> 56: line 56, from term 1, is on ruth, alan
+t=20.151 tom      from ruth: answer for customer: written
+t=20.151 tom      answers customer's request 18 after 482 ms
+t=20.151 tom      to customer: written
+t=20.179 alan     from ruth: answer for customer: written
+t=20.179 alan     answers customer's request 19 after 175 ms
+t=20.179 alan     to customer: written
+t=20.245 tom      from ruth: AppendEntries term 1, prev_log_index 54, prev_log_term 1, entries [t1 t1], leader_commit 55
+t=20.245 tom      writes line 56 (t1)
+t=20.339 ruth     customer: write key 2 = 19
+t=20.379 alan     from ruth: AppendEntries term 1, prev_log_index 56, prev_log_term 1, entries [t1], leader_commit 56
+t=20.379 alan     writes line 57 (t1)
+t=20.428 ruth     commit index 56 -> 57: line 57, from term 1, is on ruth, alan
+t=20.428 ruth     answers customer's request 19 after 89 ms
+t=20.428 ruth     to customer: written
+t=20.457 tom      from ruth: AppendEntries term 1, prev_log_index 55, prev_log_term 1, entries [t1], leader_commit 56
+t=20.532 tom      from ruth: AppendEntries term 1, prev_log_index 55, prev_log_term 1, entries [t1 t1], leader_commit 56
+t=20.532 tom      writes line 57 (t1)
+t=20.639 tom      from ruth: AppendEntries term 1, prev_log_index 56, prev_log_term 1, entries [t1], leader_commit 57
+t=20.669 tom      customer: write key 3 = 19
+t=20.870 ruth     from tom: for customer: write key 3 = 19
+t=20.910 alan     from ruth: AppendEntries term 1, prev_log_index 57, prev_log_term 1, entries [t1], leader_commit 57
+t=20.910 alan     writes line 58 (t1)
+t=20.957 ruth     commit index 57 -> 58: line 58, from term 1, is on ruth, alan
+t=21.004 alan     customer: write key 1 = 20
+t=21.052 ruth     from alan: for customer: write key 1 = 20
+t=21.063 tom      from ruth: AppendEntries term 1, prev_log_index 57, prev_log_term 1, entries [t1], leader_commit 57
+t=21.063 tom      writes line 58 (t1)
+t=21.092 alan     from ruth: AppendEntries term 1, prev_log_index 58, prev_log_term 1, entries [t1], leader_commit 58
+t=21.092 alan     writes line 59 (t1)
+t=21.139 ruth     commit index 58 -> 59: line 59, from term 1, is on ruth, alan
+t=21.150 tom      from ruth: answer for customer: written
+t=21.150 tom      answers customer's request 19 after 481 ms
+t=21.150 tom      to customer: written
+t=21.180 alan     from ruth: answer for customer: written
+t=21.180 alan     answers customer's request 20 after 176 ms
+t=21.180 alan     to customer: written
+t=21.245 tom      from ruth: AppendEntries term 1, prev_log_index 57, prev_log_term 1, entries [t1 t1], leader_commit 58
+t=21.245 tom      writes line 59 (t1)
+t=21.339 ruth     customer: write key 2 = 20
+t=21.380 alan     from ruth: AppendEntries term 1, prev_log_index 59, prev_log_term 1, entries [t1], leader_commit 59
+t=21.380 alan     writes line 60 (t1)
+t=21.427 ruth     commit index 59 -> 60: line 60, from term 1, is on ruth, alan
+t=21.427 ruth     answers customer's request 20 after 88 ms
+t=21.427 ruth     to customer: written
+t=21.457 tom      from ruth: AppendEntries term 1, prev_log_index 58, prev_log_term 1, entries [t1], leader_commit 59
+t=21.533 tom      from ruth: AppendEntries term 1, prev_log_index 58, prev_log_term 1, entries [t1 t1], leader_commit 59
+t=21.533 tom      writes line 60 (t1)
+t=21.639 tom      from ruth: AppendEntries term 1, prev_log_index 59, prev_log_term 1, entries [t1], leader_commit 60
+t=21.673 tom      customer: write key 3 = 20
+t=21.873 ruth     from tom: for customer: write key 3 = 20
+t=21.914 alan     from ruth: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1], leader_commit 60
+t=21.914 alan     writes line 61 (t1)
+t=21.960 ruth     commit index 60 -> 61: line 61, from term 1, is on ruth, alan
+t=22.000 alan     customer: write key 1 = 21
+t=22.047 ruth     from alan: for customer: write key 1 = 21
+t=22.067 tom      from ruth: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1], leader_commit 60
+t=22.067 tom      writes line 61 (t1)
+t=22.088 alan     from ruth: AppendEntries term 1, prev_log_index 61, prev_log_term 1, entries [t1], leader_commit 61
+t=22.088 alan     writes line 62 (t1)
+t=22.134 ruth     commit index 61 -> 62: line 62, from term 1, is on ruth, alan
+t=22.155 tom      from ruth: answer for customer: written
+t=22.155 tom      answers customer's request 20 after 482 ms
+t=22.155 tom      to customer: written
+t=22.175 alan     from ruth: answer for customer: written
+t=22.175 alan     answers customer's request 21 after 175 ms
+t=22.175 alan     to customer: written
+t=22.241 tom      from ruth: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1 t1], leader_commit 61
+t=22.241 tom      writes line 62 (t1)
+t=22.337 ruth     customer: write key 2 = 21
+t=22.378 alan     from ruth: AppendEntries term 1, prev_log_index 62, prev_log_term 1, entries [t1], leader_commit 62
+t=22.378 alan     writes line 63 (t1)
+t=22.424 ruth     commit index 62 -> 63: line 63, from term 1, is on ruth, alan
+t=22.424 ruth     answers customer's request 21 after 87 ms
+t=22.424 ruth     to customer: written
+t=22.461 tom      from ruth: AppendEntries term 1, prev_log_index 61, prev_log_term 1, entries [t1], leader_commit 62
+t=22.531 tom      from ruth: AppendEntries term 1, prev_log_index 61, prev_log_term 1, entries [t1 t1], leader_commit 62
+t=22.531 tom      writes line 63 (t1)
+t=22.636 tom      from ruth: AppendEntries term 1, prev_log_index 62, prev_log_term 1, entries [t1], leader_commit 63
+t=22.673 tom      customer: write key 3 = 21
+t=22.872 ruth     from tom: for customer: write key 3 = 21
+t=22.914 alan     from ruth: AppendEntries term 1, prev_log_index 63, prev_log_term 1, entries [t1], leader_commit 63
+t=22.914 alan     writes line 64 (t1)
+t=22.960 ruth     commit index 63 -> 64: line 64, from term 1, is on ruth, alan
+t=23.004 alan     customer: write key 1 = 22
+t=23.050 ruth     from alan: for customer: write key 1 = 22
+t=23.067 tom      from ruth: AppendEntries term 1, prev_log_index 63, prev_log_term 1, entries [t1], leader_commit 63
+t=23.067 tom      writes line 64 (t1)
+t=23.092 alan     from ruth: AppendEntries term 1, prev_log_index 64, prev_log_term 1, entries [t1], leader_commit 64
+t=23.092 alan     writes line 65 (t1)
+t=23.137 ruth     commit index 64 -> 65: line 65, from term 1, is on ruth, alan
+t=23.154 tom      from ruth: answer for customer: written
+t=23.154 tom      answers customer's request 21 after 481 ms
+t=23.154 tom      to customer: written
+t=23.179 alan     from ruth: answer for customer: written
+t=23.179 alan     answers customer's request 22 after 174 ms
+t=23.179 alan     to customer: written
+t=23.245 tom      from ruth: AppendEntries term 1, prev_log_index 63, prev_log_term 1, entries [t1 t1], leader_commit 64
+t=23.245 tom      writes line 65 (t1)
+t=23.339 ruth     customer: write key 2 = 22
+t=23.381 alan     from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1], leader_commit 65
+t=23.381 alan     writes line 66 (t1)
+t=23.461 tom      from ruth: AppendEntries term 1, prev_log_index 64, prev_log_term 1, entries [t1], leader_commit 65
+t=23.534 tom      from ruth: AppendEntries term 1, prev_log_index 64, prev_log_term 1, entries [t1 t1], leader_commit 65
+t=23.534 tom      writes line 66 (t1)
+t=23.639 tom      from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1], leader_commit 65
+t=23.669 tom      customer: write key 3 = 22
+t=23.733 ruth     commit index 65 -> 66: line 66, from term 1, is on ruth, tom
+t=23.733 ruth     answers customer's request 22 after 394 ms
+t=23.733 ruth     to customer: written
+t=23.867 ruth     from tom: for customer: write key 3 = 22
+t=23.910 alan     from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1 t1], leader_commit 66
+t=23.910 alan     writes line 67 (t1)
+t=24.004 alan     customer: write key 1 = 23
+t=24.063 tom      from ruth: AppendEntries term 1, prev_log_index 66, prev_log_term 1, entries [t1], leader_commit 66
+t=24.063 tom      writes line 67 (t1)
+t=24.261 ruth     commit index 66 -> 67: line 67, from term 1, is on ruth, tom
+t=24.335 ruth     customer: write key 2 = 23
+t=24.379 alan     from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1 t1 t1], leader_commit 67
+t=24.379 alan     writes line 68 (t1)
+t=24.457 tom      from ruth: answer for customer: written
+t=24.457 tom      answers customer's request 22 after 788 ms
+t=24.457 tom      to customer: written
+t=24.532 tom      from ruth: AppendEntries term 1, prev_log_index 67, prev_log_term 1, entries [t1], leader_commit 67
+t=24.532 tom      writes line 68 (t1)
+t=24.669 tom      customer: write key 3 = 23
+t=24.729 ruth     commit index 67 -> 68: line 68, from term 1, is on ruth, tom
+t=24.729 ruth     answers customer's request 23 after 394 ms
+t=24.729 ruth     to customer: written
+t=24.867 ruth     from tom: for customer: write key 3 = 23
+t=24.898 alan     from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1 t1 t1], leader_commit 68
+t=24.910 alan     from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 68
+t=24.910 alan     writes line 69 (t1)
+t=25.002 alan     customer: write key 1 = 24
+t=25.063 tom      from ruth: AppendEntries term 1, prev_log_index 68, prev_log_term 1, entries [t1], leader_commit 68
+t=25.063 tom      writes line 69 (t1)
+t=25.261 ruth     commit index 68 -> 69: line 69, from term 1, is on ruth, tom
+t=25.339 ruth     customer: write key 2 = 24
+t=25.383 alan     from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1 t1 t1 t1 t1], leader_commit 69
+t=25.383 alan     writes line 70 (t1)
+t=25.457 tom      from ruth: answer for customer: written
+t=25.457 tom      answers customer's request 23 after 788 ms
+t=25.457 tom      to customer: written
+t=25.536 tom      from ruth: AppendEntries term 1, prev_log_index 69, prev_log_term 1, entries [t1], leader_commit 69
+t=25.536 tom      writes line 70 (t1)
+t=25.669 tom      customer: write key 3 = 24
+t=25.733 ruth     commit index 69 -> 70: line 70, from term 1, is on ruth, tom
+t=25.733 ruth     answers customer's request 24 after 394 ms
+t=25.733 ruth     to customer: written
+t=25.866 ruth     from tom: for customer: write key 3 = 24
+t=25.910 alan     from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1 t1 t1 t1 t1 t1], leader_commit 70
+t=25.910 alan     writes line 71 (t1)
+t=26.004 alan     customer: write key 1 = 25
+t=26.063 tom      from ruth: AppendEntries term 1, prev_log_index 70, prev_log_term 1, entries [t1], leader_commit 70
+t=26.063 tom      writes line 71 (t1)
+t=26.260 ruth     commit index 70 -> 71: line 71, from term 1, is on ruth, tom
+t=26.339 ruth     customer: write key 2 = 25
+t=26.384 alan     from ruth: AppendEntries term 1, prev_log_index 65, prev_log_term 1, entries [t1 t1 t1 t1 t1 t1 t1], leader_commit 71
+t=26.384 alan     writes line 72 (t1)
+t=26.457 tom      from ruth: answer for customer: written
+t=26.457 tom      answers customer's request 24 after 788 ms
+t=26.457 tom      to customer: written
+t=26.536 tom      from ruth: AppendEntries term 1, prev_log_index 71, prev_log_term 1, entries [t1], leader_commit 71
+t=26.536 tom      writes line 72 (t1)
+t=26.669 tom      customer: write key 3 = 25
+t=26.734 ruth     commit index 71 -> 72: line 72, from term 1, is on ruth, tom
+t=26.734 ruth     answers customer's request 25 after 395 ms
+t=26.734 ruth     to customer: written
+t=26.866 ruth     from tom: for customer: write key 3 = 25
+t=27.004 alan     customer: write key 1 = 26
+t=27.063 tom      from ruth: AppendEntries term 1, prev_log_index 72, prev_log_term 1, entries [t1], leader_commit 72
+t=27.063 tom      writes line 73 (t1)
+t=27.260 ruth     commit index 72 -> 73: line 73, from term 1, is on ruth, tom
+t=27.335 ruth     customer: write key 2 = 26
+t=27.457 tom      from ruth: answer for customer: written
+t=27.457 tom      answers customer's request 25 after 788 ms
+t=27.457 tom      to customer: written
+t=27.533 tom      from ruth: AppendEntries term 1, prev_log_index 73, prev_log_term 1, entries [t1], leader_commit 73
+t=27.533 tom      writes line 74 (t1)
+t=27.669 tom      customer: write key 3 = 26
+t=27.730 ruth     commit index 73 -> 74: line 74, from term 1, is on ruth, tom
+t=27.730 ruth     answers customer's request 26 after 395 ms
+t=27.730 ruth     to customer: written
+t=27.866 ruth     from tom: for customer: write key 3 = 26
+t=27.976 alan     heard no leader for 1209 ms: pre-candidate for term 2, still in term 1; election timer 1431 ms
+t=28.004 alan     customer: write key 1 = 27
+t=28.005 alan     answers customer's request 27 after 0 ms
+t=28.005 alan     to customer: error 11: no leader known
+t=28.063 tom      from ruth: AppendEntries term 1, prev_log_index 74, prev_log_term 1, entries [t1], leader_commit 74
+t=28.063 tom      writes line 75 (t1)
+t=28.111 tom      from alan: PreVote for term 2, last_log_index 72, last_log_term 1
+t=28.111 tom      refused alan's pre-vote: heard from ruth 47 ms ago
+t=28.260 ruth     commit index 74 -> 75: line 75, from term 1, is on ruth, tom
+t=28.267 alan     from tom: pre-vote refused for term 2
+t=28.339 ruth     customer: write key 2 = 27
+t=28.457 tom      from ruth: answer for customer: written
+t=28.457 tom      answers customer's request 26 after 788 ms
+t=28.457 tom      to customer: written
+t=28.537 tom      from ruth: AppendEntries term 1, prev_log_index 75, prev_log_term 1, entries [t1], leader_commit 75
+t=28.537 tom      writes line 76 (t1)
+t=28.669 tom      customer: write key 3 = 27
+t=28.734 ruth     commit index 75 -> 76: line 76, from term 1, is on ruth, tom
+t=28.734 ruth     answers customer's request 27 after 395 ms
+t=28.734 ruth     to customer: written
+t=28.866 ruth     from tom: for customer: write key 3 = 27
+t=29.032 alan     customer: write key 1 = 28
+t=29.033 alan     answers customer's request 28 after 0 ms
+t=29.033 alan     to customer: error 11: no leader known
+t=29.064 tom      from ruth: AppendEntries term 1, prev_log_index 76, prev_log_term 1, entries [t1], leader_commit 76
+t=29.064 tom      writes line 77 (t1)
+t=29.260 ruth     commit index 76 -> 77: line 77, from term 1, is on ruth, tom
+t=29.339 ruth     customer: write key 2 = 28
+t=29.416 alan     heard no leader for 2649 ms: pre-candidate for term 2, still in term 1; election timer 1793 ms
+t=29.459 tom      from ruth: answer for customer: written
+t=29.459 tom      answers customer's request 27 after 790 ms
+t=29.459 tom      to customer: written
+t=29.537 tom      from ruth: AppendEntries term 1, prev_log_index 77, prev_log_term 1, entries [t1], leader_commit 77
+t=29.537 tom      writes line 78 (t1)
+t=29.550 tom      from alan: PreVote for term 2, last_log_index 72, last_log_term 1
+t=29.550 tom      refused alan's pre-vote: heard from ruth 13 ms ago
+t=29.673 tom      customer: write key 3 = 28
+t=29.706 alan     from tom: pre-vote refused for term 2
+t=29.734 ruth     commit index 77 -> 78: line 78, from term 1, is on ruth, tom
+t=29.734 ruth     answers customer's request 28 after 395 ms
+t=29.734 ruth     to customer: written
+t=29.870 ruth     from tom: for customer: write key 3 = 28
+t=30.024 alan     customer: write key 1 = 29
+t=30.024 alan     answers customer's request 29 after 0 ms
+t=30.024 alan     to customer: error 11: no leader known
+t=30.067 tom      from ruth: AppendEntries term 1, prev_log_index 78, prev_log_term 1, entries [t1], leader_commit 78
+t=30.067 tom      writes line 79 (t1)
+t=30.339 ruth     customer: write key 2 = 29
+t=30.536 tom      from ruth: AppendEntries term 1, prev_log_index 78, prev_log_term 1, entries [t1 t1], leader_commit 78
+t=30.537 tom      writes line 80 (t1)
+t=30.669 tom      customer: write key 3 = 29
+t=30.755 ruth     steps down in term 1: heard from 1 of 3 shops in 500 ms; election timer 643 ms
+t=31.016 alan     customer: write key 1 = 30
+t=31.017 alan     answers customer's request 30 after 0 ms
+t=31.017 alan     to customer: error 11: no leader known
+t=31.212 alan     heard no leader for 4445 ms: pre-candidate for term 2, still in term 1; election timer 1186 ms
+t=31.343 ruth     customer: write key 2 = 30
+t=31.343 ruth     answers customer's request 30 after 0 ms
+t=31.343 ruth     to customer: error 11: no leader known
+t=31.346 tom      from alan: PreVote for term 2, last_log_index 72, last_log_term 1
+t=31.347 tom      refused alan's pre-vote: heard from ruth 475 ms ago
+t=31.403 ruth     heard no leader for 728 ms: pre-candidate for term 2, still in term 1; election timer 605 ms
+t=31.502 alan     from tom: pre-vote refused for term 2
+t=31.673 tom      customer: write key 3 = 30
+t=31.989 tom      heard no leader for 1117 ms: pre-candidate for term 2, still in term 1; election timer 1488 ms
+t=32.008 alan     customer: write key 1 = 31
+t=32.009 alan     answers customer's request 31 after 0 ms
+t=32.009 alan     to customer: error 11: no leader known
+t=32.015 ruth     heard no leader for 1340 ms: pre-candidate for term 2, still in term 1; election timer 800 ms
+t=32.144 alan     from tom: PreVote for term 2, last_log_index 80, last_log_term 1
+t=32.144 alan     grants tom a pre-vote for term 2
+t=32.278 tom      from alan: pre-vote granted for term 2
+t=32.278 tom      pre-votes from alan, tom: candidate in term 2, votes for itself; election timer 1412 ms
+t=32.367 ruth     customer: write key 2 = 31
+t=32.367 ruth     answers customer's request 31 after 0 ms
+t=32.367 ruth     to customer: error 11: no leader known
+t=32.424 alan     heard no leader for 5657 ms: pre-candidate for term 2, still in term 1; election timer 1197 ms
+t=32.433 alan     from tom: RequestVote term 2, last_log_index 80, last_log_term 1
+t=32.433 alan     term 1 -> 2: follower
+t=32.433 alan     votes for tom in term 2
+t=32.558 tom      from alan: PreVote for term 2, last_log_index 72, last_log_term 1
+t=32.558 tom      refused alan's pre-vote: term 2 is not after its term 2
+t=32.567 tom      from alan: vote granted, term 2
+t=32.567 tom      leader in term 2 with votes from alan, tom
+t=32.567 tom      writes line 81: a blank line for term 2
+t=32.669 tom      customer: write key 3 = 31
+t=32.714 alan     from tom: pre-vote refused for term 2
+t=32.722 alan     from tom: AppendEntries term 2, prev_log_index 80, prev_log_term 1, entries [t2], leader_commit 78
+t=32.722 alan     follows tom in term 2
+t=32.722 alan     refused tom's append: it has no line 80
+t=32.824 alan     refused tom's append: it has no line 80
+t=32.824 alan     from tom: AppendEntries term 2, prev_log_index 80, prev_log_term 1, entries [t2 t2], leader_commit 78
+t=32.824 alan     refused tom's append: it has no line 80
+t=32.847 ruth     heard no leader for 2172 ms: pre-candidate for term 2, still in term 1; election timer 974 ms
+t=32.856 tom      from alan: append refused, term 2, match_index 72
+t=32.856 tom      next_index for alan: 81 -> 73
+t=32.928 alan     refused tom's append: it has no line 80
+t=32.958 tom      from alan: append refused, term 2, match_index 72
+t=32.958 tom      from alan: append refused, term 2, match_index 72
+t=33.000 alan     customer: write key 1 = 32
+t=33.012 alan     from tom: AppendEntries term 2, prev_log_index 72, prev_log_term 1, entries [t1 t1 t1 t1 t1 t1 t1 t1 t2 t2], leader_commit 78
+t=33.012 alan     writes lines 73 (t1), 74 (t1), 75 (t1), 76 (t1), 77 (t1), 78 (t1), 79 (t1), 80 (t1), 81 (t2), 82 (t2)
+t=33.062 tom      from alan: append refused, term 2, match_index 72
+t=33.134 tom      from alan: for customer: write key 1 = 32
+t=33.146 tom      commit index 78 -> 82: line 82, from term 2, is on tom, alan
+t=33.146 tom      answers customer's request 31 after 477 ms
+t=33.146 tom      to customer: written
+t=33.290 alan     from tom: AppendEntries term 2, prev_log_index 72, prev_log_term 1, entries [t1 t1 t1 t1 t1 t1 t1 t1 t2 t2 t2], leader_commit 78
+t=33.290 alan     writes line 83 (t2)
+t=33.301 alan     from tom: AppendEntries term 2, prev_log_index 82, prev_log_term 2, entries [t2], leader_commit 82
+t=33.359 ruth     customer: write key 2 = 32
+t=33.359 ruth     answers customer's request 32 after 0 ms
+t=33.359 ruth     to customer: error 11: no leader known
+t=33.424 tom      commit index 82 -> 83: line 83, from term 2, is on tom, alan
+t=33.579 alan     from tom: answer for customer: written
+t=33.579 alan     answers customer's request 32 after 578 ms
+t=33.579 alan     to customer: written
+t=33.673 tom      customer: write key 3 = 32
+t=33.828 alan     from tom: AppendEntries term 2, prev_log_index 83, prev_log_term 2, entries [t2], leader_commit 83
+t=33.828 alan     writes line 84 (t2)
+t=33.839 ruth     heard no leader for 3164 ms: pre-candidate for term 2, still in term 1; election timer 622 ms
+t=33.962 tom      commit index 83 -> 84: line 84, from term 2, is on tom, alan
+t=33.962 tom      answers customer's request 32 after 289 ms
+t=33.962 tom      to customer: written
+t=34.000 alan     customer: write key 1 = 33
+t=34.134 tom      from alan: for customer: write key 1 = 33
+t=34.290 alan     from tom: AppendEntries term 2, prev_log_index 84, prev_log_term 2, entries [t2], leader_commit 84
+t=34.290 alan     writes line 85 (t2)
+t=34.351 ruth     customer: write key 2 = 33
+t=34.351 ruth     answers customer's request 33 after 0 ms
+t=34.351 ruth     to customer: error 11: no leader known
+t=34.423 tom      commit index 84 -> 85: line 85, from term 2, is on tom, alan
+t=34.467 ruth     heard no leader for 3792 ms: pre-candidate for term 2, still in term 1; election timer 999 ms
+t=34.579 alan     from tom: answer for customer: written
+t=34.579 alan     answers customer's request 33 after 579 ms
+t=34.579 alan     to customer: written
+t=34.673 tom      customer: write key 3 = 33
+t=34.828 alan     from tom: AppendEntries term 2, prev_log_index 85, prev_log_term 2, entries [t2], leader_commit 85
+t=34.828 alan     writes line 86 (t2)
+t=34.962 tom      commit index 85 -> 86: line 86, from term 2, is on tom, alan
+t=34.962 tom      answers customer's request 33 after 289 ms
+t=34.962 tom      to customer: written
+t=35.004 alan     customer: write key 1 = 34
+t=35.138 tom      from alan: for customer: write key 1 = 34
+t=35.294 alan     from tom: AppendEntries term 2, prev_log_index 86, prev_log_term 2, entries [t2], leader_commit 86
+t=35.294 alan     writes line 87 (t2)
+t=35.343 ruth     customer: write key 2 = 34
+t=35.343 ruth     answers customer's request 34 after 0 ms
+t=35.343 ruth     to customer: error 11: no leader known
+t=35.428 tom      commit index 86 -> 87: line 87, from term 2, is on tom, alan
+t=35.471 ruth     heard no leader for 4796 ms: pre-candidate for term 2, still in term 1; election timer 571 ms
+t=35.583 alan     from tom: answer for customer: written
+t=35.583 alan     answers customer's request 34 after 579 ms
+t=35.583 alan     to customer: written
+t=35.669 tom      customer: write key 3 = 34
+t=35.824 alan     from tom: AppendEntries term 2, prev_log_index 87, prev_log_term 2, entries [t2], leader_commit 87
+t=35.824 alan     writes line 88 (t2)
+t=35.958 tom      commit index 87 -> 88: line 88, from term 2, is on tom, alan
+t=35.958 tom      answers customer's request 34 after 289 ms
+t=35.958 tom      to customer: written
+t=36.000 alan     customer: write key 1 = 35
+t=36.047 ruth     heard no leader for 5372 ms: pre-candidate for term 2, still in term 1; election timer 718 ms
+t=36.134 tom      from alan: for customer: write key 1 = 35
+t=36.290 alan     from tom: AppendEntries term 2, prev_log_index 88, prev_log_term 2, entries [t2], leader_commit 88
+t=36.290 alan     writes line 89 (t2)
+t=36.367 ruth     customer: write key 2 = 35
+t=36.367 ruth     answers customer's request 35 after 0 ms
+t=36.367 ruth     to customer: error 11: no leader known
+t=36.424 tom      commit index 88 -> 89: line 89, from term 2, is on tom, alan
+t=36.579 alan     from tom: answer for customer: written
+t=36.579 alan     answers customer's request 35 after 579 ms
+t=36.579 alan     to customer: written
+t=36.673 tom      customer: write key 3 = 35
+t=36.783 ruth     heard no leader for 6108 ms: pre-candidate for term 2, still in term 1; election timer 770 ms
+t=36.828 alan     from tom: AppendEntries term 2, prev_log_index 89, prev_log_term 2, entries [t2], leader_commit 89
+t=36.828 alan     writes line 90 (t2)
+t=36.962 tom      commit index 89 -> 90: line 90, from term 2, is on tom, alan
+t=36.962 tom      answers customer's request 35 after 289 ms
+t=36.962 tom      to customer: written
+t=37.000 alan     customer: write key 1 = 36
+t=37.134 tom      from alan: for customer: write key 1 = 36
+t=37.290 alan     from tom: AppendEntries term 2, prev_log_index 90, prev_log_term 2, entries [t2], leader_commit 90
+t=37.290 alan     writes line 91 (t2)
+t=37.359 ruth     customer: write key 2 = 36
+t=37.359 ruth     answers customer's request 36 after 0 ms
+t=37.359 ruth     to customer: error 11: no leader known
+t=37.424 tom      commit index 90 -> 91: line 91, from term 2, is on tom, alan
+t=37.559 ruth     heard no leader for 6884 ms: pre-candidate for term 2, still in term 1; election timer 882 ms
+t=37.579 alan     from tom: answer for customer: written
+t=37.579 alan     answers customer's request 36 after 579 ms
+t=37.579 alan     to customer: written
+t=37.673 tom      customer: write key 3 = 36
+t=37.828 alan     from tom: AppendEntries term 2, prev_log_index 91, prev_log_term 2, entries [t2], leader_commit 91
+t=37.828 alan     writes line 92 (t2)
+t=37.962 tom      commit index 91 -> 92: line 92, from term 2, is on tom, alan
+t=37.962 tom      answers customer's request 36 after 289 ms
+t=37.962 tom      to customer: written
+t=38.000 alan     customer: write key 1 = 37
+t=38.134 tom      from alan: for customer: write key 1 = 37
+t=38.290 alan     from tom: AppendEntries term 2, prev_log_index 92, prev_log_term 2, entries [t2], leader_commit 92
+t=38.290 alan     writes line 93 (t2)
+t=38.351 ruth     customer: write key 2 = 37
+t=38.351 ruth     answers customer's request 37 after 0 ms
+t=38.351 ruth     to customer: error 11: no leader known
+t=38.423 tom      commit index 92 -> 93: line 93, from term 2, is on tom, alan
+t=38.447 ruth     heard no leader for 7772 ms: pre-candidate for term 2, still in term 1; election timer 505 ms
+t=38.579 alan     from tom: answer for customer: written
+t=38.579 alan     answers customer's request 37 after 578 ms
+t=38.579 alan     to customer: written
+t=38.673 tom      customer: write key 3 = 37
+t=38.828 alan     from tom: AppendEntries term 2, prev_log_index 93, prev_log_term 2, entries [t2], leader_commit 93
+t=38.828 alan     writes line 94 (t2)
+t=38.959 ruth     heard no leader for 8284 ms: pre-candidate for term 2, still in term 1; election timer 645 ms
+t=38.962 tom      commit index 93 -> 94: line 94, from term 2, is on tom, alan
+t=38.962 tom      answers customer's request 37 after 289 ms
+t=38.962 tom      to customer: written
+t=39.000 alan     customer: write key 1 = 38
+t=39.134 tom      from alan: for customer: write key 1 = 38
+t=39.290 alan     from tom: AppendEntries term 2, prev_log_index 94, prev_log_term 2, entries [t2], leader_commit 94
+t=39.290 alan     writes line 95 (t2)
+t=39.343 ruth     customer: write key 2 = 38
+t=39.343 ruth     answers customer's request 38 after 0 ms
+t=39.343 ruth     to customer: error 11: no leader known
+t=39.423 tom      commit index 94 -> 95: line 95, from term 2, is on tom, alan
+t=39.579 alan     from tom: answer for customer: written
+t=39.579 alan     answers customer's request 38 after 579 ms
+t=39.579 alan     to customer: written
+t=39.631 ruth     heard no leader for 8956 ms: pre-candidate for term 2, still in term 1; election timer 872 ms
+t=39.673 tom      customer: write key 3 = 38
+t=39.828 alan     from tom: AppendEntries term 2, prev_log_index 95, prev_log_term 2, entries [t2], leader_commit 95
+t=39.828 alan     writes line 96 (t2)
+t=39.962 tom      commit index 95 -> 96: line 96, from term 2, is on tom, alan
+t=39.962 tom      answers customer's request 38 after 289 ms
+t=39.962 tom      to customer: written
+t=40.000 alan     customer: write key 1 = 39
+t=40.134 tom      from alan: for customer: write key 1 = 39
+t=40.290 alan     from tom: AppendEntries term 2, prev_log_index 96, prev_log_term 2, entries [t2], leader_commit 96
+t=40.290 alan     writes line 97 (t2)
+t=40.367 ruth     customer: write key 2 = 39
+t=40.367 ruth     answers customer's request 39 after 0 ms
+t=40.367 ruth     to customer: error 11: no leader known
+t=40.423 tom      commit index 96 -> 97: line 97, from term 2, is on tom, alan
+t=40.507 ruth     heard no leader for 9832 ms: pre-candidate for term 2, still in term 1; election timer 990 ms
+t=40.579 alan     from tom: answer for customer: written
+t=40.579 alan     answers customer's request 39 after 579 ms
+t=40.579 alan     to customer: written
+t=40.669 tom      customer: write key 3 = 39
+t=40.704 tom      from ruth: PreVote for term 2, last_log_index 80, last_log_term 1
+t=40.704 tom      refused ruth's pre-vote: term 2 is not after its term 2
+t=40.824 alan     from tom: AppendEntries term 2, prev_log_index 97, prev_log_term 2, entries [t2], leader_commit 97
+t=40.824 alan     writes line 98 (t2)
+t=40.958 tom      commit index 97 -> 98: line 98, from term 2, is on tom, alan
+t=40.958 tom      answers customer's request 39 after 289 ms
+t=40.958 tom      to customer: written
+t=41.004 alan     customer: write key 1 = 40
+t=41.138 tom      from alan: for customer: write key 1 = 40
+t=41.294 alan     from tom: AppendEntries term 2, prev_log_index 98, prev_log_term 2, entries [t2], leader_commit 98
+t=41.294 alan     writes line 99 (t2)
+t=41.359 ruth     customer: write key 2 = 40
+t=41.359 ruth     answers customer's request 40 after 0 ms
+t=41.359 ruth     to customer: error 11: no leader known
+t=41.428 tom      commit index 98 -> 99: line 99, from term 2, is on tom, alan
+t=41.503 ruth     heard no leader for 10828 ms: pre-candidate for term 2, still in term 1; election timer 768 ms
+t=41.583 alan     from tom: answer for customer: written
+t=41.583 alan     answers customer's request 40 after 579 ms
+t=41.583 alan     to customer: written
+t=41.673 tom      customer: write key 3 = 40
+t=41.700 tom      from ruth: PreVote for term 2, last_log_index 80, last_log_term 1
+t=41.700 tom      refused ruth's pre-vote: term 2 is not after its term 2
+t=41.828 alan     from tom: AppendEntries term 2, prev_log_index 99, prev_log_term 2, entries [t2], leader_commit 99
+t=41.828 alan     writes line 100 (t2)
+t=41.962 tom      commit index 99 -> 100: line 100, from term 2, is on tom, alan
+t=41.962 tom      answers customer's request 40 after 289 ms
+t=41.962 tom      to customer: written
+t=42.000 alan     customer: write key 1 = 41
+t=42.134 tom      from alan: for customer: write key 1 = 41
+t=42.287 ruth     heard no leader for 11612 ms: pre-candidate for term 2, still in term 1; election timer 817 ms
+t=42.290 alan     from tom: AppendEntries term 2, prev_log_index 100, prev_log_term 2, entries [t2], leader_commit 100
+t=42.290 alan     writes line 101 (t2)
+t=42.339 ruth     customer: write key 2 = 41
+t=42.339 ruth     answers customer's request 41 after 0 ms
+t=42.339 ruth     to customer: error 11: no leader known
+t=42.423 tom      commit index 100 -> 101: line 101, from term 2, is on tom, alan
+t=42.484 tom      from ruth: PreVote for term 2, last_log_index 80, last_log_term 1
+t=42.484 tom      refused ruth's pre-vote: term 2 is not after its term 2
+t=42.579 alan     from tom: answer for customer: written
+t=42.579 alan     answers customer's request 41 after 579 ms
+t=42.579 alan     to customer: written
+t=42.673 tom      customer: write key 3 = 41
+t=42.828 alan     from tom: AppendEntries term 2, prev_log_index 101, prev_log_term 2, entries [t2], leader_commit 101
+t=42.828 alan     writes line 102 (t2)
+t=42.962 tom      commit index 101 -> 102: line 102, from term 2, is on tom, alan
+t=42.962 tom      answers customer's request 41 after 289 ms
+t=42.962 tom      to customer: written
+t=43.004 alan     customer: write key 1 = 42
+t=43.119 ruth     heard no leader for 12444 ms: pre-candidate for term 2, still in term 1; election timer 989 ms
+t=43.138 tom      from alan: for customer: write key 1 = 42
+t=43.154 ruth     term 1 -> 2: follower
+t=43.154 ruth     follows tom in term 2
+t=43.294 alan     from tom: AppendEntries term 2, prev_log_index 102, prev_log_term 2, entries [t2], leader_commit 102
+t=43.294 alan     writes line 103 (t2)
+t=43.316 tom      from ruth: PreVote for term 2, last_log_index 80, last_log_term 1
+t=43.316 tom      refused ruth's pre-vote: term 2 is not after its term 2
+t=43.335 ruth     customer: write key 2 = 42
+t=43.337 ruth     from tom: AppendEntries term 2, prev_log_index 80, prev_log_term 1, entries [t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2], leader_commit 102
+t=43.337 ruth     writes lines 81 (t2), 82 (t2), 83 (t2), 84 (t2), 85 (t2), 86 (t2), 87 (t2), 88 (t2), 89 (t2), 90 (t2), 91 (t2), 92 (t2), 93 (t2), 94 (t2), 95 (t2), 96 (t2), 97 (t2), 98 (t2), 99 (t2), 100 (t2), 101 (t2), 102 (t2), 103 (t2)
+t=43.427 tom      commit index 102 -> 103: line 103, from term 2, is on tom, alan
+t=43.513 ruth     from tom: pre-vote refused for term 2
+t=43.532 tom      from ruth: for customer: write key 2 = 42
+t=43.550 ruth     from tom: AppendEntries term 2, prev_log_index 80, prev_log_term 1, entries [t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2], leader_commit 102
+t=43.583 alan     from tom: answer for customer: written
+t=43.583 alan     answers customer's request 42 after 579 ms
+t=43.583 alan     to customer: written
+t=43.669 tom      customer: write key 3 = 42
+t=43.687 alan     from tom: AppendEntries term 2, prev_log_index 103, prev_log_term 2, entries [t2], leader_commit 103
+t=43.687 alan     writes line 104 (t2)
+t=43.731 ruth     from tom: AppendEntries term 2, prev_log_index 80, prev_log_term 1, entries [t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2 t2], leader_commit 103
+t=43.731 ruth     writes line 104 (t2)
+t=43.731 ruth     from tom: AppendEntries term 2, prev_log_index 103, prev_log_term 2, entries [t2], leader_commit 103
+t=43.821 tom      commit index 103 -> 104: line 104, from term 2, is on tom, alan
+t=43.824 alan     from tom: AppendEntries term 2, prev_log_index 103, prev_log_term 2, entries [t2 t2], leader_commit 103
+t=43.824 alan     writes line 105 (t2)
+t=43.866 ruth     from tom: AppendEntries term 2, prev_log_index 103, prev_log_term 2, entries [t2 t2], leader_commit 103
+t=43.866 ruth     writes line 105 (t2)
+t=43.958 tom      commit index 104 -> 105: line 105, from term 2, is on tom, alan
+t=43.958 tom      answers customer's request 42 after 289 ms
+t=43.958 tom      to customer: written
+t=43.976 alan     from tom: AppendEntries term 2, prev_log_index 104, prev_log_term 2, entries [t2], leader_commit 104
+t=44.004 alan     customer: write key 1 = 43
+t=44.018 ruth     from tom: answer for customer: written
+t=44.018 ruth     answers customer's request 42 after 683 ms
+t=44.018 ruth     to customer: written
+t=44.126 ruth     from tom: AppendEntries term 2, prev_log_index 104, prev_log_term 2, entries [t2], leader_commit 104
+t=44.138 tom      from alan: for customer: write key 1 = 43
+t=44.294 alan     from tom: AppendEntries term 2, prev_log_index 105, prev_log_term 2, entries [t2], leader_commit 105
+t=44.294 alan     writes line 106 (t2)
+t=44.335 ruth     from tom: AppendEntries term 2, prev_log_index 105, prev_log_term 2, entries [t2], leader_commit 105
+t=44.336 ruth     customer: write key 2 = 43
+t=44.336 ruth     writes line 106 (t2)
+t=44.427 tom      commit index 105 -> 106: line 106, from term 2, is on tom, alan
+t=44.533 tom      from ruth: for customer: write key 2 = 43
+t=44.583 alan     from tom: answer for customer: written
+t=44.583 alan     answers customer's request 43 after 579 ms
+t=44.583 alan     to customer: written
+t=44.673 tom      customer: write key 3 = 43
+t=44.688 alan     from tom: AppendEntries term 2, prev_log_index 106, prev_log_term 2, entries [t2], leader_commit 106
+t=44.688 alan     writes line 107 (t2)
+t=44.730 ruth     from tom: AppendEntries term 2, prev_log_index 106, prev_log_term 2, entries [t2], leader_commit 106
+t=44.730 ruth     writes line 107 (t2)
+t=44.822 tom      commit index 106 -> 107: line 107, from term 2, is on tom, alan
+t=44.828 alan     from tom: AppendEntries term 2, prev_log_index 106, prev_log_term 2, entries [t2 t2], leader_commit 106
+t=44.828 alan     writes line 108 (t2)
+t=44.870 ruth     from tom: AppendEntries term 2, prev_log_index 106, prev_log_term 2, entries [t2 t2], leader_commit 106
+t=44.870 ruth     writes line 108 (t2)
+t=44.962 tom      commit index 107 -> 108: line 108, from term 2, is on tom, alan
+t=44.962 tom      answers customer's request 43 after 289 ms
+t=44.962 tom      to customer: written
+t=44.977 alan     from tom: AppendEntries term 2, prev_log_index 107, prev_log_term 2, entries [t2], leader_commit 107
+t=45.004 alan     customer: write key 1 = 44
+t=45.019 ruth     from tom: answer for customer: written
+t=45.019 ruth     answers customer's request 43 after 683 ms
+t=45.019 ruth     to customer: written
+t=45.124 ruth     from tom: AppendEntries term 2, prev_log_index 107, prev_log_term 2, entries [t2], leader_commit 107
+t=45.138 tom      from alan: for customer: write key 1 = 44
+t=45.293 alan     from tom: AppendEntries term 2, prev_log_index 108, prev_log_term 2, entries [t2], leader_commit 108
+t=45.293 alan     writes line 109 (t2)
+t=45.335 ruth     customer: write key 2 = 44
+t=45.335 ruth     from tom: AppendEntries term 2, prev_log_index 108, prev_log_term 2, entries [t2], leader_commit 108
+t=45.335 ruth     writes line 109 (t2)
+t=45.427 tom      commit index 108 -> 109: line 109, from term 2, is on tom, alan
+t=45.533 tom      from ruth: for customer: write key 2 = 44
+t=45.582 alan     from tom: answer for customer: written
+t=45.582 alan     answers customer's request 44 after 578 ms
+t=45.582 alan     to customer: written
+t=45.673 tom      customer: write key 3 = 44
+t=45.688 alan     from tom: AppendEntries term 2, prev_log_index 109, prev_log_term 2, entries [t2], leader_commit 109
+t=45.688 alan     writes line 110 (t2)
+t=45.730 ruth     from tom: AppendEntries term 2, prev_log_index 108, prev_log_term 2, entries [t2 t2], leader_commit 109
+t=45.730 ruth     writes line 110 (t2)
+t=45.730 ruth     from tom: AppendEntries term 2, prev_log_index 109, prev_log_term 2, entries [t2], leader_commit 109
+t=45.822 tom      commit index 109 -> 110: line 110, from term 2, is on tom, alan
+t=45.828 alan     from tom: AppendEntries term 2, prev_log_index 109, prev_log_term 2, entries [t2 t2], leader_commit 109
+t=45.828 alan     writes line 111 (t2)
+t=45.871 ruth     from tom: AppendEntries term 2, prev_log_index 109, prev_log_term 2, entries [t2 t2], leader_commit 109
+t=45.871 ruth     writes line 111 (t2)
+t=45.962 tom      commit index 110 -> 111: line 111, from term 2, is on tom, alan
+t=45.962 tom      answers customer's request 44 after 289 ms
+t=45.962 tom      to customer: written
+t=45.977 alan     from tom: AppendEntries term 2, prev_log_index 110, prev_log_term 2, entries [t2], leader_commit 110
+t=46.004 alan     customer: write key 1 = 45
+t=46.019 ruth     from tom: answer for customer: written
+t=46.019 ruth     answers customer's request 44 after 684 ms
+t=46.019 ruth     to customer: written
+t=46.124 ruth     from tom: AppendEntries term 2, prev_log_index 110, prev_log_term 2, entries [t2], leader_commit 110
+t=46.138 tom      from alan: for customer: write key 1 = 45
+t=46.294 alan     from tom: AppendEntries term 2, prev_log_index 111, prev_log_term 2, entries [t2], leader_commit 111
+t=46.294 alan     writes line 112 (t2)
+t=46.335 ruth     customer: write key 2 = 45
+t=46.335 ruth     from tom: AppendEntries term 2, prev_log_index 111, prev_log_term 2, entries [t2], leader_commit 111
+t=46.335 ruth     writes line 112 (t2)
+t=46.428 tom      commit index 111 -> 112: line 112, from term 2, is on tom, alan
+t=46.532 tom      from ruth: for customer: write key 2 = 45
+t=46.583 alan     from tom: answer for customer: written
+t=46.583 alan     answers customer's request 45 after 579 ms
+t=46.583 alan     to customer: written
+t=46.666 tom      customer: write key 3 = 45
+t=46.687 alan     from tom: AppendEntries term 2, prev_log_index 112, prev_log_term 2, entries [t2], leader_commit 112
+t=46.687 alan     writes line 113 (t2)
+t=46.729 ruth     from tom: AppendEntries term 2, prev_log_index 111, prev_log_term 2, entries [t2 t2], leader_commit 112
+t=46.729 ruth     writes line 113 (t2)
+t=46.729 ruth     from tom: AppendEntries term 2, prev_log_index 112, prev_log_term 2, entries [t2], leader_commit 112
+t=46.821 alan     from tom: AppendEntries term 2, prev_log_index 112, prev_log_term 2, entries [t2 t2], leader_commit 112
+t=46.821 alan     writes line 114 (t2)
+t=46.821 tom      commit index 112 -> 113: line 113, from term 2, is on tom, alan
+t=46.863 ruth     from tom: AppendEntries term 2, prev_log_index 112, prev_log_term 2, entries [t2 t2], leader_commit 112
+t=46.863 ruth     writes line 114 (t2)
+t=46.955 tom      commit index 113 -> 114: line 114, from term 2, is on tom, alan
+t=46.955 tom      answers customer's request 45 after 289 ms
+t=46.955 tom      to customer: written
+t=46.976 alan     from tom: AppendEntries term 2, prev_log_index 113, prev_log_term 2, entries [t2], leader_commit 113
+t=47.004 alan     customer: write key 1 = 46
+t=47.018 ruth     from tom: answer for customer: written
+t=47.018 ruth     answers customer's request 45 after 683 ms
+t=47.018 ruth     to customer: written
+t=47.123 ruth     from tom: AppendEntries term 2, prev_log_index 113, prev_log_term 2, entries [t2], leader_commit 113
+t=47.138 tom      from alan: for customer: write key 1 = 46
+t=47.294 alan     from tom: AppendEntries term 2, prev_log_index 114, prev_log_term 2, entries [t2], leader_commit 114
+t=47.294 alan     writes line 115 (t2)
+t=47.335 ruth     customer: write key 2 = 46
+t=47.336 ruth     from tom: AppendEntries term 2, prev_log_index 114, prev_log_term 2, entries [t2], leader_commit 114
+t=47.336 ruth     writes line 115 (t2)
+t=47.427 tom      commit index 114 -> 115: line 115, from term 2, is on tom, alan
+t=47.533 tom      from ruth: for customer: write key 2 = 46
+t=47.583 alan     from tom: answer for customer: written
+t=47.583 alan     answers customer's request 46 after 579 ms
+t=47.583 alan     to customer: written
+t=47.673 tom      customer: write key 3 = 46
+t=47.688 alan     from tom: AppendEntries term 2, prev_log_index 115, prev_log_term 2, entries [t2], leader_commit 115
+t=47.688 alan     writes line 116 (t2)
+t=47.730 ruth     from tom: AppendEntries term 2, prev_log_index 114, prev_log_term 2, entries [t2 t2], leader_commit 115
+t=47.730 ruth     writes line 116 (t2)
+t=47.730 ruth     from tom: AppendEntries term 2, prev_log_index 115, prev_log_term 2, entries [t2], leader_commit 115
+t=47.822 tom      commit index 115 -> 116: line 116, from term 2, is on tom, alan
+t=47.828 alan     from tom: AppendEntries term 2, prev_log_index 115, prev_log_term 2, entries [t2 t2], leader_commit 115
+t=47.828 alan     writes line 117 (t2)
+t=47.870 ruth     from tom: AppendEntries term 2, prev_log_index 115, prev_log_term 2, entries [t2 t2], leader_commit 115
+t=47.870 ruth     writes line 117 (t2)
+t=47.962 tom      commit index 116 -> 117: line 117, from term 2, is on tom, alan
+t=47.962 tom      answers customer's request 46 after 289 ms
+t=47.962 tom      to customer: written
+t=47.977 alan     from tom: AppendEntries term 2, prev_log_index 116, prev_log_term 2, entries [t2], leader_commit 116
+t=48.000 alan     customer: write key 1 = 47
+t=48.018 ruth     from tom: answer for customer: written
+t=48.018 ruth     answers customer's request 46 after 683 ms
+t=48.018 ruth     to customer: written
+t=48.124 ruth     from tom: AppendEntries term 2, prev_log_index 116, prev_log_term 2, entries [t2], leader_commit 116
+t=48.134 tom      from alan: for customer: write key 1 = 47
+t=48.289 alan     from tom: AppendEntries term 2, prev_log_index 117, prev_log_term 2, entries [t2], leader_commit 117
+t=48.290 alan     writes line 118 (t2)
+t=48.331 ruth     from tom: AppendEntries term 2, prev_log_index 117, prev_log_term 2, entries [t2], leader_commit 117
+t=48.331 ruth     writes line 118 (t2)
+t=48.339 ruth     customer: write key 2 = 47
+t=48.423 tom      commit index 117 -> 118: line 118, from term 2, is on tom, alan
+t=48.536 tom      from ruth: for customer: write key 2 = 47
+t=48.579 alan     from tom: answer for customer: written
+t=48.579 alan     answers customer's request 47 after 579 ms
+t=48.579 alan     to customer: written
+t=48.673 tom      customer: write key 3 = 47
+t=48.691 alan     from tom: AppendEntries term 2, prev_log_index 118, prev_log_term 2, entries [t2], leader_commit 118
+t=48.691 alan     writes line 119 (t2)
+t=48.733 ruth     from tom: AppendEntries term 2, prev_log_index 118, prev_log_term 2, entries [t2], leader_commit 118
+t=48.733 ruth     writes line 119 (t2)
+t=48.825 tom      commit index 118 -> 119: line 119, from term 2, is on tom, alan
+t=48.828 alan     from tom: AppendEntries term 2, prev_log_index 118, prev_log_term 2, entries [t2 t2], leader_commit 118
+t=48.828 alan     writes line 120 (t2)
+t=48.870 ruth     from tom: AppendEntries term 2, prev_log_index 118, prev_log_term 2, entries [t2 t2], leader_commit 118
+t=48.870 ruth     writes line 120 (t2)
+t=48.962 tom      commit index 119 -> 120: line 120, from term 2, is on tom, alan
+t=48.962 tom      answers customer's request 47 after 289 ms
+t=48.962 tom      to customer: written
+t=48.980 alan     from tom: AppendEntries term 2, prev_log_index 119, prev_log_term 2, entries [t2], leader_commit 119
+t=49.000 alan     customer: write key 1 = 48
+t=49.022 ruth     from tom: answer for customer: written
+t=49.022 ruth     answers customer's request 47 after 683 ms
+t=49.022 ruth     to customer: written
+t=49.128 ruth     from tom: AppendEntries term 2, prev_log_index 119, prev_log_term 2, entries [t2], leader_commit 119
+t=49.134 tom      from alan: for customer: write key 1 = 48
+t=49.290 alan     from tom: AppendEntries term 2, prev_log_index 120, prev_log_term 2, entries [t2], leader_commit 120
+t=49.290 alan     writes line 121 (t2)
+t=49.331 ruth     from tom: AppendEntries term 2, prev_log_index 120, prev_log_term 2, entries [t2], leader_commit 120
+t=49.332 ruth     writes line 121 (t2)
+t=49.339 ruth     customer: write key 2 = 48
+t=49.423 tom      commit index 120 -> 121: line 121, from term 2, is on tom, alan
+t=49.536 tom      from ruth: for customer: write key 2 = 48
+t=49.579 alan     from tom: answer for customer: written
+t=49.579 alan     answers customer's request 48 after 579 ms
+t=49.579 alan     to customer: written
+t=49.673 tom      customer: write key 3 = 48
+t=49.691 alan     from tom: AppendEntries term 2, prev_log_index 121, prev_log_term 2, entries [t2], leader_commit 121
+t=49.691 alan     writes line 122 (t2)
+t=49.733 ruth     from tom: AppendEntries term 2, prev_log_index 121, prev_log_term 2, entries [t2], leader_commit 121
+t=49.733 ruth     writes line 122 (t2)
+t=49.825 tom      commit index 121 -> 122: line 122, from term 2, is on tom, alan
+t=49.828 alan     from tom: AppendEntries term 2, prev_log_index 121, prev_log_term 2, entries [t2 t2], leader_commit 121
+t=49.828 alan     writes line 123 (t2)
+t=49.870 ruth     from tom: AppendEntries term 2, prev_log_index 121, prev_log_term 2, entries [t2 t2], leader_commit 121
+t=49.870 ruth     writes line 123 (t2)
+t=49.962 tom      commit index 122 -> 123: line 123, from term 2, is on tom, alan
+t=49.962 tom      answers customer's request 48 after 289 ms
+t=49.962 tom      to customer: written
+t=49.980 alan     from tom: AppendEntries term 2, prev_log_index 122, prev_log_term 2, entries [t2], leader_commit 122
+t=50.000 alan     customer: write key 1 = 49
+t=50.022 ruth     from tom: answer for customer: written
+t=50.022 ruth     answers customer's request 48 after 683 ms
+t=50.022 ruth     to customer: written
+t=50.128 ruth     from tom: AppendEntries term 2, prev_log_index 122, prev_log_term 2, entries [t2], leader_commit 122
+t=50.134 tom      from alan: for customer: write key 1 = 49
+t=50.289 alan     from tom: AppendEntries term 2, prev_log_index 123, prev_log_term 2, entries [t2], leader_commit 123
+t=50.289 alan     writes line 124 (t2)
+t=50.331 ruth     from tom: AppendEntries term 2, prev_log_index 123, prev_log_term 2, entries [t2], leader_commit 123
+t=50.331 ruth     writes line 124 (t2)
+t=50.339 ruth     customer: write key 2 = 49
+t=50.423 tom      commit index 123 -> 124: line 124, from term 2, is on tom, alan
+t=50.537 tom      from ruth: for customer: write key 2 = 49
+t=50.579 alan     from tom: answer for customer: written
+t=50.579 alan     answers customer's request 49 after 579 ms
+t=50.579 alan     to customer: written
+t=50.673 tom      customer: write key 3 = 49
+t=50.692 alan     from tom: AppendEntries term 2, prev_log_index 124, prev_log_term 2, entries [t2], leader_commit 124
+t=50.692 alan     writes line 125 (t2)
+t=50.734 ruth     from tom: AppendEntries term 2, prev_log_index 124, prev_log_term 2, entries [t2], leader_commit 124
+t=50.734 ruth     writes line 125 (t2)
+t=50.826 tom      commit index 124 -> 125: line 125, from term 2, is on tom, alan
+t=50.828 alan     from tom: AppendEntries term 2, prev_log_index 124, prev_log_term 2, entries [t2 t2], leader_commit 124
+t=50.828 alan     writes line 126 (t2)
+t=50.870 ruth     from tom: AppendEntries term 2, prev_log_index 124, prev_log_term 2, entries [t2 t2], leader_commit 124
+t=50.870 ruth     writes line 126 (t2)
+t=50.962 tom      commit index 125 -> 126: line 126, from term 2, is on tom, alan
+t=50.962 tom      answers customer's request 49 after 289 ms
+t=50.962 tom      to customer: written
+t=50.981 alan     from tom: AppendEntries term 2, prev_log_index 125, prev_log_term 2, entries [t2], leader_commit 125
+t=51.000 alan     customer: write key 1 = 50
+t=51.023 ruth     from tom: answer for customer: written
+t=51.023 ruth     answers customer's request 49 after 684 ms
+t=51.023 ruth     to customer: written
+t=51.128 ruth     from tom: AppendEntries term 2, prev_log_index 125, prev_log_term 2, entries [t2], leader_commit 125
+t=51.134 tom      from alan: for customer: write key 1 = 50
+t=51.289 alan     from tom: AppendEntries term 2, prev_log_index 126, prev_log_term 2, entries [t2], leader_commit 126
+t=51.289 alan     writes line 127 (t2)
+t=51.331 ruth     from tom: AppendEntries term 2, prev_log_index 126, prev_log_term 2, entries [t2], leader_commit 126
+t=51.331 ruth     writes line 127 (t2)
+t=51.339 ruth     customer: write key 2 = 50
+t=51.423 tom      commit index 126 -> 127: line 127, from term 2, is on tom, alan
+t=51.536 tom      from ruth: for customer: write key 2 = 50
+t=51.579 alan     from tom: answer for customer: written
+t=51.579 alan     answers customer's request 50 after 579 ms
+t=51.579 alan     to customer: written
+t=51.669 tom      customer: write key 3 = 50
+t=51.691 alan     from tom: AppendEntries term 2, prev_log_index 127, prev_log_term 2, entries [t2], leader_commit 127
+t=51.691 alan     writes line 128 (t2)
+t=51.733 ruth     from tom: AppendEntries term 2, prev_log_index 127, prev_log_term 2, entries [t2], leader_commit 127
+t=51.733 ruth     writes line 128 (t2)
+t=51.824 alan     from tom: AppendEntries term 2, prev_log_index 127, prev_log_term 2, entries [t2 t2], leader_commit 127
+t=51.824 alan     writes line 129 (t2)
+t=51.825 tom      commit index 127 -> 128: line 128, from term 2, is on tom, alan
+t=51.866 ruth     from tom: AppendEntries term 2, prev_log_index 127, prev_log_term 2, entries [t2 t2], leader_commit 127
+t=51.866 ruth     writes line 129 (t2)
+t=51.958 tom      commit index 128 -> 129: line 129, from term 2, is on tom, alan
+t=51.958 tom      answers customer's request 50 after 289 ms
+t=51.958 tom      to customer: written
+t=51.980 alan     from tom: AppendEntries term 2, prev_log_index 128, prev_log_term 2, entries [t2], leader_commit 128
+t=52.004 alan     customer: write key 1 = 51
+t=52.022 ruth     from tom: answer for customer: written
+t=52.022 ruth     answers customer's request 50 after 683 ms
+t=52.022 ruth     to customer: written
+t=52.127 ruth     from tom: AppendEntries term 2, prev_log_index 128, prev_log_term 2, entries [t2], leader_commit 128
+t=52.138 tom      from alan: for customer: write key 1 = 51
+t=52.294 alan     from tom: AppendEntries term 2, prev_log_index 129, prev_log_term 2, entries [t2], leader_commit 129
+t=52.294 alan     writes line 130 (t2)
+t=52.335 ruth     customer: write key 2 = 51
+t=52.335 ruth     from tom: AppendEntries term 2, prev_log_index 129, prev_log_term 2, entries [t2], leader_commit 129
+t=52.337 ruth     writes line 130 (t2)
+t=52.427 tom      commit index 129 -> 130: line 130, from term 2, is on tom, alan
+t=52.532 tom      from ruth: for customer: write key 2 = 51
+t=52.583 alan     from tom: answer for customer: written
+t=52.583 alan     answers customer's request 51 after 579 ms
+t=52.583 alan     to customer: written
+t=52.673 tom      customer: write key 3 = 51
+t=52.687 alan     from tom: AppendEntries term 2, prev_log_index 130, prev_log_term 2, entries [t2], leader_commit 130
+t=52.687 alan     writes line 131 (t2)
+t=52.729 ruth     from tom: AppendEntries term 2, prev_log_index 129, prev_log_term 2, entries [t2 t2], leader_commit 130
+t=52.729 ruth     writes line 131 (t2)
+t=52.730 ruth     from tom: AppendEntries term 2, prev_log_index 130, prev_log_term 2, entries [t2], leader_commit 130
+t=52.821 tom      commit index 130 -> 131: line 131, from term 2, is on tom, alan
+t=52.828 alan     from tom: AppendEntries term 2, prev_log_index 130, prev_log_term 2, entries [t2 t2], leader_commit 130
+t=52.828 alan     writes line 132 (t2)
+t=52.870 ruth     from tom: AppendEntries term 2, prev_log_index 130, prev_log_term 2, entries [t2 t2], leader_commit 130
+t=52.870 ruth     writes line 132 (t2)
+t=52.962 tom      commit index 131 -> 132: line 132, from term 2, is on tom, alan
+t=52.962 tom      answers customer's request 51 after 289 ms
+t=52.962 tom      to customer: written
+t=52.976 alan     from tom: AppendEntries term 2, prev_log_index 131, prev_log_term 2, entries [t2], leader_commit 131
+t=53.000 alan     customer: write key 1 = 52
+t=53.018 ruth     from tom: answer for customer: written
+t=53.018 ruth     answers customer's request 51 after 683 ms
+t=53.018 ruth     to customer: written
+t=53.123 ruth     from tom: AppendEntries term 2, prev_log_index 131, prev_log_term 2, entries [t2], leader_commit 131
+t=53.134 tom      from alan: for customer: write key 1 = 52
+t=53.289 alan     from tom: AppendEntries term 2, prev_log_index 132, prev_log_term 2, entries [t2], leader_commit 132
+t=53.289 alan     writes line 133 (t2)
+t=53.331 ruth     from tom: AppendEntries term 2, prev_log_index 132, prev_log_term 2, entries [t2], leader_commit 132
+t=53.331 ruth     writes line 133 (t2)
+t=53.339 ruth     customer: write key 2 = 52
+t=53.423 tom      commit index 132 -> 133: line 133, from term 2, is on tom, alan
+t=53.536 tom      from ruth: for customer: write key 2 = 52
+t=53.578 alan     from tom: answer for customer: written
+t=53.578 alan     answers customer's request 52 after 578 ms
+t=53.578 alan     to customer: written
+t=53.673 tom      customer: write key 3 = 52
+t=53.691 alan     from tom: AppendEntries term 2, prev_log_index 133, prev_log_term 2, entries [t2], leader_commit 133
+t=53.691 alan     writes line 134 (t2)
+t=53.733 ruth     from tom: AppendEntries term 2, prev_log_index 133, prev_log_term 2, entries [t2], leader_commit 133
+t=53.733 ruth     writes line 134 (t2)
+t=53.825 tom      commit index 133 -> 134: line 134, from term 2, is on tom, alan
+t=53.828 alan     from tom: AppendEntries term 2, prev_log_index 133, prev_log_term 2, entries [t2 t2], leader_commit 133
+t=53.828 alan     writes line 135 (t2)
+t=53.870 ruth     from tom: AppendEntries term 2, prev_log_index 133, prev_log_term 2, entries [t2 t2], leader_commit 133
+t=53.870 ruth     writes line 135 (t2)
+t=53.962 tom      commit index 134 -> 135: line 135, from term 2, is on tom, alan
+t=53.962 tom      answers customer's request 52 after 289 ms
+t=53.962 tom      to customer: written
+t=53.981 alan     from tom: AppendEntries term 2, prev_log_index 134, prev_log_term 2, entries [t2], leader_commit 134
+t=54.004 alan     customer: write key 1 = 53
+t=54.023 ruth     from tom: answer for customer: written
+t=54.023 ruth     answers customer's request 52 after 684 ms
+t=54.023 ruth     to customer: written
+t=54.127 ruth     from tom: AppendEntries term 2, prev_log_index 134, prev_log_term 2, entries [t2], leader_commit 134
+t=54.138 tom      from alan: for customer: write key 1 = 53
+t=54.294 alan     from tom: AppendEntries term 2, prev_log_index 135, prev_log_term 2, entries [t2], leader_commit 135
+t=54.294 alan     writes line 136 (t2)
+t=54.335 ruth     customer: write key 2 = 53
+t=54.335 ruth     from tom: AppendEntries term 2, prev_log_index 135, prev_log_term 2, entries [t2], leader_commit 135
+t=54.335 ruth     writes line 136 (t2)
+t=54.427 tom      commit index 135 -> 136: line 136, from term 2, is on tom, alan
+t=54.532 tom      from ruth: for customer: write key 2 = 53
+t=54.583 alan     from tom: answer for customer: written
+t=54.583 alan     answers customer's request 53 after 579 ms
+t=54.583 alan     to customer: written
+t=54.666 tom      customer: write key 3 = 53
+t=54.687 alan     from tom: AppendEntries term 2, prev_log_index 136, prev_log_term 2, entries [t2], leader_commit 136
+t=54.687 alan     writes line 137 (t2)
+t=54.729 ruth     from tom: AppendEntries term 2, prev_log_index 135, prev_log_term 2, entries [t2 t2], leader_commit 136
+t=54.729 ruth     writes line 137 (t2)
+t=54.729 ruth     from tom: AppendEntries term 2, prev_log_index 136, prev_log_term 2, entries [t2], leader_commit 136
+t=54.821 alan     from tom: AppendEntries term 2, prev_log_index 136, prev_log_term 2, entries [t2 t2], leader_commit 136
+t=54.821 alan     writes line 138 (t2)
+t=54.821 tom      commit index 136 -> 137: line 137, from term 2, is on tom, alan
+t=54.863 ruth     from tom: AppendEntries term 2, prev_log_index 136, prev_log_term 2, entries [t2 t2], leader_commit 136
+t=54.863 ruth     writes line 138 (t2)
+t=54.955 tom      commit index 137 -> 138: line 138, from term 2, is on tom, alan
+t=54.955 tom      answers customer's request 53 after 289 ms
+t=54.955 tom      to customer: written
+t=54.976 alan     from tom: AppendEntries term 2, prev_log_index 137, prev_log_term 2, entries [t2], leader_commit 137
+t=55.000 alan     customer: write key 1 = 54
+t=55.018 ruth     from tom: answer for customer: written
+t=55.018 ruth     answers customer's request 53 after 683 ms
+t=55.018 ruth     to customer: written
+t=55.123 ruth     from tom: AppendEntries term 2, prev_log_index 137, prev_log_term 2, entries [t2], leader_commit 137
+t=55.134 tom      from alan: for customer: write key 1 = 54
+t=55.289 alan     from tom: AppendEntries term 2, prev_log_index 138, prev_log_term 2, entries [t2], leader_commit 138
+t=55.290 alan     writes line 139 (t2)
+t=55.332 ruth     from tom: AppendEntries term 2, prev_log_index 138, prev_log_term 2, entries [t2], leader_commit 138
+t=55.332 ruth     writes line 139 (t2)
+t=55.339 ruth     customer: write key 2 = 54
+t=55.423 tom      commit index 138 -> 139: line 139, from term 2, is on tom, alan
+t=55.536 tom      from ruth: for customer: write key 2 = 54
+t=55.579 alan     from tom: answer for customer: written
+t=55.579 alan     answers customer's request 54 after 579 ms
+t=55.579 alan     to customer: written
+t=55.673 tom      customer: write key 3 = 54
+t=55.691 alan     from tom: AppendEntries term 2, prev_log_index 139, prev_log_term 2, entries [t2], leader_commit 139
+t=55.691 alan     writes line 140 (t2)
+t=55.733 ruth     from tom: AppendEntries term 2, prev_log_index 139, prev_log_term 2, entries [t2], leader_commit 139
+t=55.733 ruth     writes line 140 (t2)
+t=55.825 tom      commit index 139 -> 140: line 140, from term 2, is on tom, alan
+t=55.828 alan     from tom: AppendEntries term 2, prev_log_index 139, prev_log_term 2, entries [t2 t2], leader_commit 139
+t=55.828 alan     writes line 141 (t2)
+t=55.870 ruth     from tom: AppendEntries term 2, prev_log_index 139, prev_log_term 2, entries [t2 t2], leader_commit 139
+t=55.870 ruth     writes line 141 (t2)
+t=55.962 tom      commit index 140 -> 141: line 141, from term 2, is on tom, alan
+t=55.962 tom      answers customer's request 54 after 289 ms
+t=55.962 tom      to customer: written
+t=55.980 alan     from tom: AppendEntries term 2, prev_log_index 140, prev_log_term 2, entries [t2], leader_commit 140
+t=56.000 alan     customer: write key 1 = 55
+t=56.022 ruth     from tom: answer for customer: written
+t=56.022 ruth     answers customer's request 54 after 683 ms
+t=56.022 ruth     to customer: written
+t=56.127 ruth     from tom: AppendEntries term 2, prev_log_index 140, prev_log_term 2, entries [t2], leader_commit 140
+t=56.134 tom      from alan: for customer: write key 1 = 55
+t=56.290 alan     from tom: AppendEntries term 2, prev_log_index 141, prev_log_term 2, entries [t2], leader_commit 141
+t=56.290 alan     writes line 142 (t2)
+t=56.331 ruth     from tom: AppendEntries term 2, prev_log_index 141, prev_log_term 2, entries [t2], leader_commit 141
+t=56.331 ruth     writes line 142 (t2)
+t=56.339 ruth     customer: write key 2 = 55
+t=56.423 tom      commit index 141 -> 142: line 142, from term 2, is on tom, alan
+t=56.536 tom      from ruth: for customer: write key 2 = 55
+t=56.579 alan     from tom: answer for customer: written
+t=56.579 alan     answers customer's request 55 after 579 ms
+t=56.579 alan     to customer: written
+t=56.673 tom      customer: write key 3 = 55
+t=56.691 alan     from tom: AppendEntries term 2, prev_log_index 142, prev_log_term 2, entries [t2], leader_commit 142
+t=56.691 alan     writes line 143 (t2)
+t=56.733 ruth     from tom: AppendEntries term 2, prev_log_index 142, prev_log_term 2, entries [t2], leader_commit 142
+t=56.733 ruth     writes line 143 (t2)
+t=56.825 tom      commit index 142 -> 143: line 143, from term 2, is on tom, alan
+t=56.828 alan     from tom: AppendEntries term 2, prev_log_index 142, prev_log_term 2, entries [t2 t2], leader_commit 142
+t=56.828 alan     writes line 144 (t2)
+t=56.870 ruth     from tom: AppendEntries term 2, prev_log_index 142, prev_log_term 2, entries [t2 t2], leader_commit 142
+t=56.870 ruth     writes line 144 (t2)
+t=56.962 tom      commit index 143 -> 144: line 144, from term 2, is on tom, alan
+t=56.962 tom      answers customer's request 55 after 289 ms
+t=56.962 tom      to customer: written
+t=56.980 alan     from tom: AppendEntries term 2, prev_log_index 143, prev_log_term 2, entries [t2], leader_commit 143
+t=57.004 alan     customer: write key 1 = 56
+t=57.022 ruth     from tom: answer for customer: written
+t=57.022 ruth     answers customer's request 55 after 683 ms
+t=57.022 ruth     to customer: written
+t=57.127 ruth     from tom: AppendEntries term 2, prev_log_index 143, prev_log_term 2, entries [t2], leader_commit 143
+t=57.138 tom      from alan: for customer: write key 1 = 56
+t=57.293 alan     from tom: AppendEntries term 2, prev_log_index 144, prev_log_term 2, entries [t2], leader_commit 144
+t=57.294 alan     writes line 145 (t2)
+t=57.335 ruth     customer: write key 2 = 56
+t=57.335 ruth     from tom: AppendEntries term 2, prev_log_index 144, prev_log_term 2, entries [t2], leader_commit 144
+t=57.336 ruth     writes line 145 (t2)
+t=57.427 tom      commit index 144 -> 145: line 145, from term 2, is on tom, alan
+t=57.532 tom      from ruth: for customer: write key 2 = 56
+t=57.583 alan     from tom: answer for customer: written
+t=57.583 alan     answers customer's request 56 after 579 ms
+t=57.583 alan     to customer: written
+t=57.673 tom      customer: write key 3 = 56
+t=57.687 alan     from tom: AppendEntries term 2, prev_log_index 145, prev_log_term 2, entries [t2], leader_commit 145
+t=57.687 alan     writes line 146 (t2)
+t=57.729 ruth     from tom: AppendEntries term 2, prev_log_index 144, prev_log_term 2, entries [t2 t2], leader_commit 145
+t=57.729 ruth     writes line 146 (t2)
+t=57.730 ruth     from tom: AppendEntries term 2, prev_log_index 145, prev_log_term 2, entries [t2], leader_commit 145
+t=57.821 tom      commit index 145 -> 146: line 146, from term 2, is on tom, alan
+t=57.828 alan     from tom: AppendEntries term 2, prev_log_index 145, prev_log_term 2, entries [t2 t2], leader_commit 145
+t=57.828 alan     writes line 147 (t2)
+t=57.870 ruth     from tom: AppendEntries term 2, prev_log_index 145, prev_log_term 2, entries [t2 t2], leader_commit 145
+t=57.870 ruth     writes line 147 (t2)
+t=57.962 tom      commit index 146 -> 147: line 147, from term 2, is on tom, alan
+t=57.962 tom      answers customer's request 56 after 289 ms
+t=57.962 tom      to customer: written
+t=57.977 alan     from tom: AppendEntries term 2, prev_log_index 146, prev_log_term 2, entries [t2], leader_commit 146
+t=58.018 ruth     from tom: answer for customer: written
+t=58.019 ruth     answers customer's request 56 after 684 ms
+t=58.019 ruth     to customer: written
+t=58.124 ruth     from tom: AppendEntries term 2, prev_log_index 146, prev_log_term 2, entries [t2], leader_commit 146
+at the end (t=60.007): ruth follower in term 2, leader tom; ledger of 147 lines, the last from term 2; commit 147
+at the end (t=60.000): alan follower in term 2, leader tom, voted for tom; ledger of 147 lines, the last from term 2; commit 147
+at the end (t=60.005): tom leader in term 2, voted for tom; ledger of 147 lines, the last from term 2; commit 147
+# before the cut (answers given before t=20.000):
+ruth: 18 answers, median 87 ms, fastest 87 ms, slowest 88 ms
+alan: 18 answers, median 176 ms, fastest 174 ms, slowest 176 ms
+tom: 17 answers, median 482 ms, fastest 481 ms, slowest 484 ms
+# after the heal (answers given from t=45.000):
+ruth: 14 answers, median 683 ms, fastest 683 ms, slowest 684 ms
+alan: 13 answers, median 579 ms, fastest 578 ms, slowest 579 ms
+tom: 13 answers, median 289 ms, fastest 289 ms, slowest 289 ms
+never answered: alan request 23, alan request 24, alan request 25, alan request 26, tom request 28, ruth request 29, tom request 29, tom request 30

@@ -1,17 +1,22 @@
-//! The Raft node of chapter 4: one shop's part in electing a book-keeper.
+//! The Raft node of chapters 4 and 5: one shop's part in electing a
+//! book-keeper (chapter 4) and in keeping the ledger (chapter 5).
 //!
 //! A shop is a follower, a pre-candidate, a candidate or the leader. A
 //! follower that hears nothing from a leader for its election timeout
 //! stands: it raises its term, votes for itself and asks the others for
 //! their votes. A majority of votes makes it the leader of that term,
 //! and it sends a heartbeat every `heartbeat` milliseconds so nobody else
-//! stands. The node is sans-I/O: it is handed its own stream of random
-//! numbers when it is made (the driver seeds it), and it never reads a
-//! clock or touches the network.
+//! stands. The leader's heartbeats are AppendEntries messages: they carry
+//! the ledger lines a follower lacks, and a line counts once a majority
+//! holds it and a line of the leader's own term is among them. The node
+//! is sans-I/O: it is handed its own stream of random numbers when it is
+//! made (the driver seeds it), and it never reads a clock or touches the
+//! network.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Index, Msg, Term};
+use super::kv::{self, Kv};
+use super::{Cmd, Entry, Index, Msg, Term};
 use crate::node::{Effect, Input, Millis, Node, NodeId};
 use crate::rng::Stream;
 
@@ -84,7 +89,21 @@ impl Timing {
         election: (1000, 2000),
         heartbeat: 100,
     };
+
+    /// The timing for the shop the leader should live at: its election
+    /// timeouts are drawn from half the shortest to just below it, so it
+    /// stands before any other shop has timed out (chapter 5).
+    pub fn preferred(self) -> Timing {
+        let lo = self.election.0;
+        Timing {
+            election: (lo / 2, lo.saturating_sub(1).max(lo / 2)),
+            ..self
+        }
+    }
 }
+
+/// The most lines one AppendEntries carries, unless a scenario says.
+pub const PER_APPEND: usize = 64;
 
 /// One shop's Raft node.
 pub struct Raft {
@@ -97,8 +116,30 @@ pub struct Raft {
     // [P] Fig. 2's persistent state: the term, the vote, the ledger
     current_term: Term,
     voted_for: Option<NodeId>,
-    /// the ledger: the term of each line, line 1 first
-    log: Vec<Term>,
+    /// the ledger: line 1 first
+    log: Vec<Entry>,
+    // [P] Fig. 2's volatile state, on every shop
+    /// the highest line known to be committed
+    commit_index: Index,
+    /// the highest line applied to the store
+    last_applied: Index,
+    // [P] Fig. 2's volatile state on leaders, reset at each election
+    /// for each other shop, the next line to send it
+    next_index: BTreeMap<NodeId, Index>,
+    /// for each other shop, the highest line known to match the leader's
+    match_index: BTreeMap<NodeId, Index>,
+    /// the most lines one AppendEntries carries
+    per_append: usize,
+    /// the store the committed lines build
+    store: BTreeMap<i64, i64>,
+    /// customers waiting at this shop: (customer, request) -> since when
+    waiting: BTreeMap<(NodeId, i64), Millis>,
+    /// the last line the commit rule held back (its note is printed once)
+    held_back: Index,
+    /// for each other shop, when lines were last sent to it
+    sent_at: BTreeMap<NodeId, Millis>,
+    /// the time of the input being handled, as the driver gave it
+    now: Millis,
     role: Role,
     leader: Option<NodeId>,
     /// votes (or pre-votes) this shop holds in its current election
@@ -132,6 +173,16 @@ impl Raft {
             current_term: 0,
             voted_for: None,
             log: Vec::new(),
+            commit_index: 0,
+            last_applied: 0,
+            next_index: BTreeMap::new(),
+            match_index: BTreeMap::new(),
+            per_append: PER_APPEND,
+            store: BTreeMap::new(),
+            waiting: BTreeMap::new(),
+            held_back: 0,
+            sent_at: BTreeMap::new(),
+            now: 0,
             role: Role::Follower,
             leader: None,
             votes: BTreeSet::new(),
@@ -148,9 +199,45 @@ impl Raft {
     /// `term` (a scenario's starting point: how lines get there is not
     /// this chapter's).
     pub fn with_ledger(mut self, terms: &[Term], term: Term) -> Raft {
-        self.log = terms.to_vec();
+        let blank = |t: &Term| Entry {
+            term: *t,
+            cmd: None,
+        };
+        self.log = terms.iter().map(blank).collect();
         self.current_term = term;
         self
+    }
+
+    /// Start having voted for `shop` in the starting term.
+    pub fn with_vote(mut self, shop: &str) -> Raft {
+        self.voted_for = Some(shop.to_string());
+        self
+    }
+
+    /// Send at most `lines` lines in one AppendEntries (etcd's
+    /// MaxSizePerMsg counts bytes; quorate counts lines).
+    pub fn with_per_append(mut self, lines: usize) -> Raft {
+        self.per_append = lines.max(1);
+        self
+    }
+
+    /// The term of each ledger line, line 1 first.
+    pub fn log_terms(&self) -> Vec<Term> {
+        self.log.iter().map(|e| e.term).collect()
+    }
+
+    pub fn commit_index(&self) -> Index {
+        self.commit_index
+    }
+
+    /// The leader's match_index for `shop` (0 if it has none).
+    pub fn match_of(&self, shop: &str) -> Index {
+        self.match_index.get(shop).copied().unwrap_or(0)
+    }
+
+    /// This shop's copy of `key`, as the lines it has applied left it.
+    pub fn value(&self, key: i64) -> Option<i64> {
+        self.store.get(&key).copied()
     }
 
     pub fn role(&self) -> Role {
@@ -174,10 +261,17 @@ impl Raft {
     /// The number and the term of the ledger's last line (0 and 0 when
     /// it is empty).
     fn last_line(&self) -> (Index, Term) {
-        (
-            self.log.len() as Index,
-            self.log.last().copied().unwrap_or(0),
-        )
+        let last = self.log.len() as Index;
+        (last, self.term_at(last))
+    }
+
+    /// The term of line `i` (0 for line 0, before the first, and for a
+    /// line this shop does not have).
+    fn term_at(&self, i: Index) -> Term {
+        match i {
+            0 => 0,
+            _ => self.log.get(i as usize - 1).map_or(0, |e| e.term),
+        }
     }
 
     /// [P] §5.4.1: a candidate's ledger is at least as up to date as
@@ -296,7 +390,8 @@ impl Raft {
         }
     }
 
-    /// Won: heartbeats at once and then every `heartbeat` ms.
+    /// Won: a blank line of the new term, sent at once with any lines a
+    /// shop lacks, then a heartbeat every `heartbeat` ms.
     fn lead(&mut self, from: String) -> Vec<Effect<Msg>> {
         self.role = Role::Leader;
         self.leader = Some(self.me.clone());
@@ -305,9 +400,28 @@ impl Raft {
             "leader in term {} with votes from {from}",
             self.current_term
         ))];
-        out.extend(self.to_all(Msg::Heartbeat {
+        // [P] Fig. 2, State: nextIndex starts at the leader's last line
+        // + 1, matchIndex at 0
+        let (last, _) = self.last_line();
+        for p in &self.peers {
+            self.next_index.insert(p.clone(), last + 1);
+            self.match_index.insert(p.clone(), 0);
+        }
+        self.held_back = 0;
+        // [P] §8: "each leader commit[s] a blank no-op entry into the log
+        // at the start of its term"
+        self.log.push(Entry {
             term: self.current_term,
-        }));
+            cmd: None,
+        });
+        out.push(Raft::note(format!(
+            "writes line {}: a blank line for term {}",
+            last + 1,
+            self.current_term
+        )));
+        self.sent_at.clear();
+        out.extend(self.append_all(false));
+        out.extend(self.advance_commit());
         self.heartbeat_timer = self.new_timer();
         out.push(Effect::SetTimer {
             id: self.heartbeat_timer,
@@ -490,43 +604,13 @@ impl Raft {
             },
         ]
     }
-
-    /// A heartbeat from the leader of `term`.
-    fn heartbeat(
-        &mut self,
-        now: Millis,
-        from: &str,
-        term: Term,
-    ) -> Vec<Effect<Msg>> {
-        let mut out = self.see_term(term);
-        if term == self.current_term {
-            // [P] Fig. 2, Candidates: a leader of this term exists
-            let new = self.leader.as_deref() != Some(from);
-            self.role = Role::Follower;
-            self.leader = Some(from.to_string());
-            self.heard_leader = Some(now);
-            if new {
-                let note = format!("follows {from} in term {term}");
-                out.push(Raft::note(note));
-            }
-            out.push(self.reset_election_timer().1);
-        }
-        // the reply carries this shop's term; an older leader learns
-        // from it that a later term has begun
-        out.push(Effect::Send {
-            to: from.to_string(),
-            msg: Msg::HeartbeatReply {
-                term: self.current_term,
-            },
-        });
-        out
-    }
 }
 
 impl Node for Raft {
     type Msg = Msg;
 
     fn handle(&mut self, now: Millis, input: Input<Msg>) -> Vec<Effect<Msg>> {
+        self.now = now;
         let out = self.input(now, input);
         // a leader hears from a leader, itself, whenever it acts: once it
         // steps down, its wait for a leader counts from its last act
@@ -561,9 +645,7 @@ impl Raft {
                 self.timed_out(now)
             }
             Input::Timer(id) if id == self.heartbeat_timer => {
-                let mut out = self.to_all(Msg::Heartbeat {
-                    term: self.current_term,
-                });
+                let mut out = self.append_all(true);
                 self.heartbeat_timer = self.new_timer();
                 out.push(Effect::SetTimer {
                     id: self.heartbeat_timer,
@@ -591,10 +673,16 @@ impl Raft {
         if let Some(v) = &self.voted_for {
             s += &format!(", voted for {v}");
         }
-        if !self.log.is_empty() {
+        if self.log.len() > 8 {
+            let (n, t) = self.last_line();
+            s += &format!("; ledger of {n} lines, the last from term {t}");
+        } else if !self.log.is_empty() {
             let lines: Vec<String> =
-                self.log.iter().map(|t| format!("t{t}")).collect();
+                self.log.iter().map(|e| e.to_string()).collect();
             s += &format!("; ledger {}", lines.join(" "));
+        }
+        if self.commit_index > 0 {
+            s += &format!("; commit {}", self.commit_index);
         }
         s
     }
@@ -641,15 +729,395 @@ impl Raft {
                 }
                 vec![]
             }
-            Msg::Heartbeat { term } => self.heartbeat(now, from, term),
-            Msg::HeartbeatReply { term } => {
-                let out = self.see_term(term);
-                if self.role == Role::Leader && term == self.current_term {
-                    self.answered.insert(from.to_string());
-                }
-                out
+            Msg::AppendEntries {
+                term,
+                prev_log_index,
+                prev_log_term,
+                entries,
+                leader_commit,
+            } => {
+                let prev = (prev_log_index, prev_log_term);
+                self.append_entries(
+                    now,
+                    from,
+                    term,
+                    prev,
+                    entries,
+                    leader_commit,
+                )
+            }
+            Msg::AppendReply {
+                term,
+                success,
+                match_index,
+            } => self.append_reply(now, from, term, success, match_index),
+            Msg::Kv(req) => self.customer(now, from, req),
+            Msg::Forward { client, req } => {
+                self.forwarded(now, from, client, req)
+            }
+            Msg::Answer { client, reply } => self.answer(now, client, reply),
+        }
+    }
+}
+
+impl Raft {
+    /// The AppendEntries for `shop`: the lines from its next_index on
+    /// (at most `per_append` of them), and the line just before them. A
+    /// heartbeat (`beat`) carries lines only if the last lines sent to
+    /// the shop went one shortest election timeout ago or more, with no
+    /// answer since: a resend, in case they were lost.
+    fn append_to(&mut self, shop: &str, beat: bool) -> Effect<Msg> {
+        let (last, _) = self.last_line();
+        let next = self.next_index.get(shop).copied().unwrap_or(last + 1);
+        let prev = next - 1;
+        let mut upto = (last as usize).min(prev as usize + self.per_append);
+        let sent = self.sent_at.get(shop).copied();
+        let waited =
+            sent.is_none_or(|t| self.now - t >= self.timing.election.0);
+        if beat && !waited {
+            upto = prev as usize; // a heartbeat with no lines
+        }
+        if upto > prev as usize {
+            self.sent_at.insert(shop.to_string(), self.now);
+        }
+        Effect::Send {
+            to: shop.to_string(),
+            msg: Msg::AppendEntries {
+                term: self.current_term,
+                prev_log_index: prev,
+                prev_log_term: self.term_at(prev),
+                entries: self.log[prev as usize..upto].to_vec(),
+                leader_commit: self.commit_index,
+            },
+        }
+    }
+
+    fn append_all(&mut self, beat: bool) -> Vec<Effect<Msg>> {
+        let peers = self.peers.clone();
+        peers.iter().map(|p| self.append_to(p, beat)).collect()
+    }
+
+    fn reply(
+        &self,
+        to: &str,
+        success: bool,
+        match_index: Index,
+    ) -> Effect<Msg> {
+        Effect::Send {
+            to: to.to_string(),
+            msg: Msg::AppendReply {
+                term: self.current_term,
+                success,
+                match_index,
+            },
+        }
+    }
+
+    /// [P] Fig. 2, AppendEntries RPC, receiver implementation.
+    fn append_entries(
+        &mut self,
+        now: Millis,
+        from: &str,
+        term: Term,
+        (prev_log_index, prev_log_term): (Index, Term),
+        entries: Vec<Entry>,
+        leader_commit: Index,
+    ) -> Vec<Effect<Msg>> {
+        let mut out = self.see_term(term);
+        // 1. [P] Fig. 2, §5.1: reply false if term < currentTerm
+        if term < self.current_term {
+            out.push(Raft::note(format!(
+                "refused {from}'s append: term {term} is older than its \
+                 term {}",
+                self.current_term
+            )));
+            out.push(self.reply(from, false, 0));
+            return out;
+        }
+        // a leader of this term exists: follow it ([P] Fig. 2, Candidates)
+        let new = self.leader.as_deref() != Some(from);
+        self.role = Role::Follower;
+        self.leader = Some(from.to_string());
+        self.heard_leader = Some(now);
+        if new {
+            out.push(Raft::note(format!("follows {from} in term {term}")));
+        }
+        out.push(self.reset_election_timer().1);
+        // 2. [P] Fig. 2, §5.3: reply false if the log doesn't contain an
+        // entry at prevLogIndex whose term matches prevLogTerm
+        let (last, _) = self.last_line();
+        if prev_log_index > last {
+            out.push(Raft::note(format!(
+                "refused {from}'s append: it has no line {prev_log_index}"
+            )));
+            out.push(self.reply(from, false, last));
+            return out;
+        }
+        let mine = self.term_at(prev_log_index);
+        if mine != prev_log_term {
+            out.push(Raft::note(format!(
+                "refused {from}'s append: its line {prev_log_index} is from \
+                 term {mine}, not term {prev_log_term}"
+            )));
+            out.push(self.reply(from, false, prev_log_index - 1));
+            return out;
+        }
+        // 3. [P] Fig. 2: if an existing entry conflicts with a new one
+        // (same index but different terms), delete the existing entry
+        // and all that follow it. 4. Append any new entries not already
+        // in the log.
+        let mut index = prev_log_index;
+        let mut added = Vec::new();
+        for e in entries {
+            index += 1;
+            let have = self.term_at(index);
+            if have == e.term {
+                continue; // already here: a late or repeated message
+            }
+            if index <= self.log.len() as Index {
+                let gone: Vec<String> = self.log[index as usize - 1..]
+                    .iter()
+                    .map(|e| e.to_string())
+                    .collect();
+                let to = self.log.len();
+                let which = match index as usize == to {
+                    true => format!("line {index}"),
+                    false => format!("lines {index} to {to}"),
+                };
+                out.push(Raft::note(format!(
+                    "removes {which} ({}): line {index} conflicts with \
+                     {from}'s, from term {}",
+                    gone.join(" "),
+                    e.term
+                )));
+                self.log.truncate(index as usize - 1);
+            }
+            added.push(format!("{index} ({e})"));
+            self.log.push(e);
+        }
+        if !added.is_empty() {
+            let s = if added.len() == 1 { "" } else { "s" };
+            let lines = added.join(", ");
+            out.push(Raft::note(format!("writes line{s} {lines}")));
+        }
+        // 5. [P] Fig. 2: if leaderCommit > commitIndex, set commitIndex =
+        // min(leaderCommit, index of last new entry)
+        if leader_commit > self.commit_index {
+            let upto = leader_commit.min(index);
+            if upto > self.commit_index {
+                self.commit_index = upto;
             }
         }
+        out.extend(self.apply(now));
+        out.push(self.reply(from, true, index));
+        out
+    }
+
+    /// A shop's answer to the leader's AppendEntries.
+    fn append_reply(
+        &mut self,
+        now: Millis,
+        from: &str,
+        term: Term,
+        success: bool,
+        match_index: Index,
+    ) -> Vec<Effect<Msg>> {
+        let mut out = self.see_term(term);
+        if self.role != Role::Leader || term != self.current_term {
+            return out;
+        }
+        self.answered.insert(from.to_string()); // CheckQuorum
+        let (last, _) = self.last_line();
+        let had = self.match_of(from);
+        let next = self.next_index.get(from).copied().unwrap_or(last + 1);
+        if success {
+            let m = had.max(match_index);
+            self.match_index.insert(from.to_string(), m);
+            if m >= last {
+                self.sent_at.remove(from); // nothing left unanswered
+            }
+            self.next_index.insert(from.to_string(), next.max(m + 1));
+            out.extend(self.advance_commit());
+            out.extend(self.apply(now));
+            if m > had && m < last {
+                out.push(self.append_to(from, false)); // more to send
+            }
+        } else {
+            // [P] Fig. 2, Leaders: "If AppendEntries fails because of log
+            // inconsistency: decrement nextIndex and retry"; the reply says
+            // how far back to go
+            let back = next.min(match_index + 1).max(had + 1);
+            if back < next {
+                self.next_index.insert(from.to_string(), back);
+                out.push(Raft::note(format!(
+                    "next_index for {from}: {next} -> {back}"
+                )));
+                out.push(self.append_to(from, false));
+            }
+        }
+        out
+    }
+
+    /// [P] Fig. 2, Leaders: "If there exists an N such that N >
+    /// commitIndex, a majority of matchIndex[i] ≥ N, and log[N].term ==
+    /// currentTerm: set commitIndex = N (§5.3, §5.4)."
+    fn advance_commit(&mut self) -> Vec<Effect<Msg>> {
+        let (last, _) = self.last_line();
+        let mut held: Vec<Index> = self.match_index.values().copied().collect();
+        held.push(last); // the leader holds every line it has written
+        held.sort_unstable_by(|a, b| b.cmp(a));
+        // the line that a majority of shops holds
+        let n = held[self.majority() - 1];
+        if n <= self.commit_index {
+            return vec![];
+        }
+        let mut on: Vec<&str> = vec![&self.me];
+        for (shop, m) in &self.match_index {
+            if *m >= n {
+                on.push(shop);
+            }
+        }
+        let on = on.join(", ");
+        // [P] §5.4.2: count copies only for a line of the leader's own term
+        if self.term_at(n) != self.current_term {
+            if n == self.held_back {
+                return vec![];
+            }
+            self.held_back = n;
+            return vec![Raft::note(format!(
+                "line {n} is on {on}, but it is from term {}, not term {}: \
+                 the commit index stays {}",
+                self.term_at(n),
+                self.current_term,
+                self.commit_index
+            ))];
+        }
+        let was = self.commit_index;
+        self.commit_index = n;
+        vec![Raft::note(format!(
+            "commit index {was} -> {n}: line {n}, from term {}, is on {on}",
+            self.current_term
+        ))]
+    }
+
+    /// [P] Fig. 2, All Servers: apply each committed line, in order. The
+    /// leader that wrote a customer's line answers the customer, through
+    /// the shop they asked at.
+    fn apply(&mut self, now: Millis) -> Vec<Effect<Msg>> {
+        let mut out = Vec::new();
+        while self.last_applied < self.commit_index {
+            self.last_applied += 1;
+            let e = &self.log[self.last_applied as usize - 1];
+            let Some(cmd) = e.cmd.clone() else {
+                continue; // a blank line changes nothing
+            };
+            let mine = self.role == Role::Leader && e.term == self.current_term;
+            let Some(reply) = kv::apply(&mut self.store, &cmd.req) else {
+                continue;
+            };
+            if !mine {
+                continue;
+            }
+            if cmd.at == self.me {
+                out.extend(self.answer(now, cmd.client, reply));
+            } else {
+                out.push(Effect::Send {
+                    to: cmd.at,
+                    msg: Msg::Answer {
+                        client: cmd.client,
+                        reply,
+                    },
+                });
+            }
+        }
+        out
+    }
+
+    /// A customer's request: the leader writes it as a line; a follower
+    /// passes it on to the leader it knows; with no leader known, the
+    /// customer is told at once that nothing was done.
+    fn customer(
+        &mut self,
+        now: Millis,
+        from: &str,
+        req: Kv,
+    ) -> Vec<Effect<Msg>> {
+        let Some(id) = kv::request_id(&req) else {
+            return vec![]; // an answer, which only a shop sends
+        };
+        self.waiting.insert((from.to_string(), id), now);
+        let client = from.to_string();
+        if self.role == Role::Leader {
+            let at = self.me.clone();
+            return self.propose(Cmd { client, at, req });
+        }
+        match self.leader.clone() {
+            Some(leader) => vec![Effect::Send {
+                to: leader,
+                msg: Msg::Forward { client, req },
+            }],
+            None => self.answer(now, client, kv::unavailable(id)),
+        }
+    }
+
+    /// A request a follower passed on: write it if this shop leads.
+    fn forwarded(
+        &mut self,
+        _now: Millis,
+        from: &str,
+        client: NodeId,
+        req: Kv,
+    ) -> Vec<Effect<Msg>> {
+        if self.role == Role::Leader {
+            let at = from.to_string();
+            return self.propose(Cmd { client, at, req });
+        }
+        // no longer the leader: nothing was written, so say so
+        let Some(id) = kv::request_id(&req) else {
+            return vec![];
+        };
+        vec![Effect::Send {
+            to: from.to_string(),
+            msg: Msg::Answer {
+                client,
+                reply: kv::unavailable(id),
+            },
+        }]
+    }
+
+    /// The leader writes a customer's request as its next line and sends
+    /// it to every shop at once.
+    fn propose(&mut self, cmd: Cmd) -> Vec<Effect<Msg>> {
+        self.log.push(Entry {
+            term: self.current_term,
+            cmd: Some(cmd),
+        });
+        let mut out = self.append_all(false);
+        out.extend(self.advance_commit()); // a shop on its own commits now
+        out
+    }
+
+    /// An answer for a customer waiting at this shop.
+    fn answer(
+        &mut self,
+        now: Millis,
+        client: NodeId,
+        reply: Kv,
+    ) -> Vec<Effect<Msg>> {
+        let mut out = Vec::new();
+        if let Some(id) = kv::answers(&reply)
+            && let Some(since) = self.waiting.remove(&(client.clone(), id))
+        {
+            let waited = now.saturating_sub(since);
+            out.push(Raft::note(format!(
+                "answers {client}'s request {id} after {waited} ms"
+            )));
+        }
+        out.push(Effect::Send {
+            to: client,
+            msg: Msg::Kv(reply),
+        });
+        out
     }
 }
 
@@ -713,7 +1181,10 @@ mod tests {
         assert_eq!(ruth.role(), Role::Leader);
         assert_eq!(
             notes(&out),
-            ["leader in term 1 with votes from alan, ruth"]
+            [
+                "leader in term 1 with votes from alan, ruth",
+                "writes line 1: a blank line for term 1"
+            ]
         );
     }
 
@@ -786,7 +1257,13 @@ mod tests {
     #[test]
     fn prevote_changes_no_term_and_refuses_while_a_leader_is_heard() {
         let mut alan = node("alan", Liveness::PREVOTE);
-        let beat = Msg::Heartbeat { term: 1 };
+        let beat = Msg::AppendEntries {
+            term: 1,
+            prev_log_index: 0,
+            prev_log_term: 0,
+            entries: vec![],
+            leader_commit: 0,
+        };
         let from = "ruth".to_string();
         alan.handle(100, Input::Message { from, msg: beat });
         let pre = Msg::PreVote {
@@ -834,7 +1311,11 @@ mod tests {
         ruth.role = Role::Leader;
         ruth.current_term = 1;
         let from = "tom".to_string();
-        let msg = Msg::HeartbeatReply { term: 4 };
+        let msg = Msg::AppendReply {
+            term: 4,
+            success: false,
+            match_index: 0,
+        };
         let out = ruth.handle(0, Input::Message { from, msg });
         assert_eq!(notes(&out), ["term 1 -> 4: steps down: follower"]);
         assert_eq!(ruth.role(), Role::Follower);

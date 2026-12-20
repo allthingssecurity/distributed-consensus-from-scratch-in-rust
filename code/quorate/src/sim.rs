@@ -226,6 +226,18 @@ impl<N: Node> Sim<N> {
         self.cuts.push(cut);
     }
 
+    /// End every cut, both kinds, now (chapter 5's scenarios heal at a
+    /// moment a run chooses, not at a time fixed in advance).
+    pub fn heal(&mut self) {
+        let now = self.now;
+        for c in &mut self.cuts {
+            c.until = c.until.min(now);
+        }
+        for c in &mut self.one_way {
+            c.until = c.until.min(now);
+        }
+    }
+
     /// Crash `node` at time `at`: from then on it takes no input.
     pub fn crash_at(&mut self, at: Millis, node: &str) {
         self.push(at, node, Event::Crash);

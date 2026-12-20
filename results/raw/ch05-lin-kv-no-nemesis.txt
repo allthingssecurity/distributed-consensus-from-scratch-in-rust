@@ -1,0 +1,76 @@
+# command: sh lab/maelstrom.sh test -w lin-kv --bin ../target/release/quorate-kv --node-count 3 --concurrency 2n --rate 50 --time-limit 30 (in code/), 10 runs
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# no nemesis: the network is never cut
+# shown: each run's verdict line, exit status, ok-fraction and request count; then run 1's results map from Maelstrom's standard output to the end
+run 1: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.6962025; 316 requests
+run 2: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.73030305; 330 requests
+run 3: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.74382716; 324 requests
+run 4: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.7172619; 336 requests
+run 5: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.7319277; 332 requests
+run 6: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.7466307; 371 requests
+run 7: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.6873065; 323 requests
+run 8: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.71384615; 325 requests
+run 9: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.7583082; 331 requests
+run 10: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.7123288; 365 requests
+valid in 10 of 10 runs
+# run 1:
+INFO [2026-12-20 08:29:48,484] jepsen test runner - jepsen.core {:perf {:latency-graph {:valid? true},
+        :rate-graph {:valid? true},
+        :valid? true},
+ :timeline {:valid? true},
+ :exceptions {:valid? true},
+ :stats {:valid? true,
+         :count 316,
+         :ok-count 220,
+         :fail-count 96,
+         :info-count 0,
+         :by-f {:cas {:valid? true,
+                      :count 84,
+                      :ok-count 11,
+                      :fail-count 73,
+                      :info-count 0},
+                :read {:valid? true,
+                       :count 186,
+                       :ok-count 163,
+                       :fail-count 23,
+                       :info-count 0},
+                :write {:valid? true,
+                        :count 46,
+                        :ok-count 46,
+                        :fail-count 0,
+                        :info-count 0}}},
+ :availability {:valid? true, :ok-fraction 0.6962025},
+ :net {:all {:send-count 3226,
+             :recv-count 3226,
+             :msg-count 3226,
+             :msgs-per-op 10.20886},
+       :clients {:send-count 638, :recv-count 638, :msg-count 638},
+       :servers {:send-count 2588,
+                 :recv-count 2588,
+                 :msg-count 2588,
+                 :msgs-per-op 8.189874},
+       :valid? true},
+ :workload {:valid? true,
+            :results {0 {:linearizable {:valid? true,
+                                        :configs ({:model #knossos.model.CASRegister{:value 1},
+                                                   :last-op {:process 0,
+                                                             :type :ok,
+                                                             :f :read,
+                                                             :value 1,
+                                                             :index 631,
+                                                             :time 30022568458},
+                                                   :pending []}),
+                                        :final-paths ()},
+                         :timeline {:valid? true},
+                         :valid? true}},
+            :failures []},
+ :valid? true}
+
+
+Everything looks good! ヽ(‘ー`)ノ

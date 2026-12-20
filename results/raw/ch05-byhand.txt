@@ -1,0 +1,29 @@
+# command: check/target/release/check byhand ch05 --answers (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+§5.2 at the leader: the line out to a follower and its answer back, 60 + 60 = 120 ms
+§5.2 at a follower: passed to the leader 60, the leader's 120, the answer back 60: 240 ms
+§5.3 tom t1 t1 t1 t1, prev_log_index 3, prev_log_term 2: its line 3 is from term 1, not 2: refuse
+§5.3 tom t1 t1 t1 t1, prev_log_index 2, prev_log_term 1: its line 2 is from term 1: accept
+§5.4 ruth's last line and match indexes 5, 4, 2, high to low; the 2nd of 3: line 4 is on a majority
+§5.4 five shops, 9, 7, 7, 5, 3: the 3rd highest: line 7
+§5.5 ruth t1 t2 t5 in term 5, match indexes ruth 3, tom 2, alan 0: line 2 is on a majority, from term 2, not 5: commit stays 0
+§5.5 tom holds line 3 too, ruth 3, tom 3, alan 0: line 3 is on a majority, from term 5: commit 3
+§5.9 the leader in London: a line commits when us-east answers, 96.5 ms after it goes out
+§5.9 London's customer: 0 + 96.5 = 96.5 ms
+§5.9 us-east's customer: 96.5 (to London and back) + 96.5 = 193.0 ms
+§5.9 Mumbai's customer: 395 (to London and back) + 96.5 = 491.5 ms
+§5.9 London cut off, the leader in us-east with Mumbai: 312 + 312 = 624.0 ms for Mumbai's customer
+
+-- answers --
+G5.1 240 ms: 60 + 60 + 60 + 60
+G5.2 no: line 2 is from term 2, not 5; the commit index stays 0
+G5.3 395 + 96.5 = 491.5 ms
+5.Y1 match indexes 12, 12, 10, 9, 4: line 10 on a majority; from term 4, the leader's: commit 10
+5.Y2 follower t1 t1 t2 t2 t2, prev_log_index 4, prev_log_term 3: its line 4 is from term 2, not 3: refuse
+5.Y2 then prev_log_index 3, prev_log_term 2: its line 3 is from term 2: accept; lines 4 and 5 (t2 t2) are removed for t3 t3
+5.Y3 the leader in us-east: London 193.0, us-east 96.5, Mumbai 408.5 ms; mean 232.7 ms
+5.Y3 the leader in London: London 96.5, us-east 193.0, Mumbai 491.5 ms; mean 260.3 ms

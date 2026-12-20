@@ -16,8 +16,8 @@ use crate::maelstrom::{Wire, int, kind};
 use crate::node::{Effect, Input, Millis, Node, NodeId};
 
 /// Maelstrom's error codes for `lin-kv`.
-const NOT_FOUND: i64 = 20;
-const PRECONDITION: i64 = 22;
+pub(crate) const NOT_FOUND: i64 = 20;
+pub(crate) const PRECONDITION: i64 = 22;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Msg {
@@ -101,6 +101,25 @@ impl Wire for Msg {
             "copy" => Msg::Copy {
                 key: key()?,
                 value: int(body, "value")?,
+            },
+            // the answers, which chapter 5's shops pass to each other
+            "read_ok" => Msg::ReadOk {
+                in_reply_to: int(body, "in_reply_to")?,
+                value: int(body, "value")?,
+            },
+            "write_ok" => Msg::WriteOk {
+                in_reply_to: int(body, "in_reply_to")?,
+            },
+            "cas_ok" => Msg::CasOk {
+                in_reply_to: int(body, "in_reply_to")?,
+            },
+            "error" => Msg::Error {
+                in_reply_to: int(body, "in_reply_to")?,
+                code: int(body, "code")?,
+                text: match body.get("text").and_then(Json::as_str) {
+                    Some(t) => t.to_string(),
+                    None => String::new(),
+                },
             },
             other => return Err(format!("unknown type {other:?}")),
         };
@@ -193,7 +212,7 @@ impl NaiveStore {
     }
 }
 
-fn error(in_reply_to: i64, code: i64, text: &str) -> Msg {
+pub(crate) fn error(in_reply_to: i64, code: i64, text: &str) -> Msg {
     let text = text.to_string();
     Msg::Error {
         in_reply_to,
