@@ -1,0 +1,46 @@
+# Before Part 2: a short warm-up (part2-opener.md). Only what chapters 1 to
+# 3 taught: the seeded simulator, Lamport clocks, quorums and n = 2f + 1,
+# and the naive store's copies.
+
+id: p2-1
+ask: Three shops keep copies, and a count or a sale needs answers from a
+  quorum of 2. How many shops can be cut off while a quorum still answers?
+hint: n = 2f + 1, with n = 3.
+hint: 3 = 2 × f + 1.
+answer: 1 shop: 3 = 2 × 1 + 1, so f = 1. With one cut off, the other two
+  are still a quorum; with two cut off, no group of 2 can answer.
+accept: number 1
+skill: I can work out how many shops a quorum of a majority survives losing.
+
+id: p2-2
+ask: You run the same simulator scenario twice with the same seed. What do
+  the two traces look like?
+  (a) the same, line for line
+  (b) the same messages, in a different order
+  (c) different: the network is random
+hint: Where do the simulator's losses, delays and timers come from?
+answer: (a): every random choice the simulator makes comes from the seed,
+  so the same seed gives the same run, line for line.
+accept: choice a
+skill: I can say why a seeded run replays exactly.
+
+id: p2-3
+ask: Alan's Lamport clock reads 7. A message from Ruth stamped 4 arrives.
+  What does Alan's clock read once he has taken the message in?
+hint: On a message, the clock jumps past the larger of the two readings.
+hint: The larger of 7 and 4 is 7.
+answer: 8: the larger of 7 and 4 is 7, plus 1 for taking the message in.
+  An older stamp never sets a clock back.
+accept: number 8
+skill: I can update a Lamport clock on a message.
+
+id: p2-4
+ask: In chapter 3's naive store, every shop answered a customer from its own
+  copy. In one line: why could a cut network then give two customers two
+  different answers about the same key?
+hint: Who did a shop ask before it answered?
+answer: Each shop answered from its own copy without asking the others, so
+  copies on the two sides of a cut changed apart and each side told its
+  customers something different.
+accept: words own copy|its copy|without asking|did not ask|didn't ask|no agreement|apart|both sides|each side
+skill: I can say why answering from one copy breaks when the network is cut.

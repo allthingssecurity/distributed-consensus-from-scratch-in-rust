@@ -1,0 +1,114 @@
+# Chapter 4, "Electing a book-keeper".
+# Numbers come from `check byhand ch04 --answers` and results/raw/ch04-*.txt.
+# No question asks for a measured time or for a leader etcd or the network
+# chose: only majorities, the up-to-date rule, terms counted and the
+# simulator's seeded runs.
+
+id: ch04-1
+ask: Five shops elect a book-keeper. How many votes, its own included, does a
+  candidate need to win?
+hint: A majority is half the shops, rounded down, plus one.
+hint: 5 / 2 = 2, rounded down.
+answer: 3: 5 / 2 = 2, rounded down, + 1 = 3. Two shops may then be closed
+  and an election still succeed (check byhand ch04, 4.Y1).
+accept: number 3
+skill: I can work out the majority a candidate needs.
+
+id: ch04-2
+ask: Why can two candidates never both win term 1 among three shops?
+hint: Each needs 2 of the 3 votes.
+hint: 2 + 2 = 4 votes named among 3 shops: some shop is named twice.
+answer: Each winner needs a majority, 2 of 3, and 2 + 2 = 4 is more than 3,
+  so the two majorities share at least one shop. That shop votes once a
+  term (voted_for), so it cannot be in both (check byhand ch04, §4.1).
+accept: words share|both|overlap|common|once
+skill: I can say why one vote a term gives at most one leader a term.
+
+id: ch04-3
+ask: In the swaledale election, Tom's timer runs out at 161 ms, Alan's at
+  204 ms and Ruth's at 269 ms, and every message takes 60 ms. Whom does Alan
+  vote for in term 1?
+  (a) Tom
+  (b) himself
+  (c) nobody
+hint: When does Tom's request reach Alan?
+hint: 161 + 60 = 221 ms. What did Alan do at 204 ms?
+answer: (b): Alan stood at 204 ms and voted for himself; Tom's request
+  reached him at 221 ms, and Alan refused it: one vote a term
+  (results/raw/ch04-election.txt; check byhand ch04, G4.1).
+accept: choice b
+skill: I can follow an election's first messages by hand.
+
+id: ch04-4
+ask: Alan's ledger ends with line 3, written in term 2. Tom asks for his
+  vote, and Tom's ledger ends with line 1, from term 1. Does Alan vote for
+  Tom?
+  (a) yes, Tom's term is newer
+  (b) no, Alan's last line has the later term
+  (c) yes, a shop always votes for the first to ask
+hint: Compare the terms of the two last lines first.
+hint: Term 2 is later than term 1; the line numbers matter only when the
+  terms are the same.
+answer: (b): the up-to-date rule compares the last lines' terms first, and
+  term 2 is later than term 1, so Alan refuses
+  (results/raw/ch04-refused-behind.txt).
+accept: choice b
+skill: I can apply the up-to-date rule to two last lines.
+
+id: ch04-5
+ask: A voter's ledger ends with line 5 from term 3. A candidate's ends with
+  line 2 from term 4. Vote or refuse?
+hint: Different terms: the later term wins, whatever the lengths.
+answer: Vote: term 4 is later than term 3, so the candidate's ledger is the
+  more up to date, though shorter (check byhand ch04, 4.Y2).
+accept: words vote|grant|yes
+skill: I can apply the up-to-date rule when the shorter ledger wins.
+
+id: ch04-6
+ask: Every shop draws its election timeout from 150 to 160 ms, and a
+  message takes 60 ms. How many leaders are elected in the first two
+  seconds?
+hint: How far apart do the three stand?
+hint: At most 10 ms apart, and a request takes 60 ms to arrive.
+answer: 0: each shop stands before any request reaches it, votes for
+  itself, and holds 1 vote of the 2 it needs, round after round
+  (results/raw/ch04-split-vote.txt; check byhand ch04, G4.2).
+accept: number 0
+skill: I can predict a split vote from the timeout range and the delay.
+
+id: ch04-7
+ask: Tom's shop is cut off for 3000 ms, and his election timeout is drawn
+  from 150 to 300 ms each time. Without PreVote, at most how many times can
+  his term go up?
+hint: Each timeout lasts at least 150 ms.
+hint: 3000 / 150.
+answer: 20 at most (3000 / 150) and at least 10 (3000 / 300); the swaledale
+  run raised it 14 times, from term 2 to term 16 (check byhand ch04, G4.3).
+accept: number 20
+skill: I can bound how far a cut-off shop's term climbs.
+
+id: ch04-8
+ask: Why does a shop cut off from the others not raise its term when
+  PreVote is on?
+hint: What does it ask first, and who must answer?
+answer: It first asks whether the others would vote for it, without
+  changing any term; nobody can answer a shop that is cut off, so it never
+  gathers a majority of pre-votes and never stands. When the cut heals, its
+  term is still the old one, and it follows the leader
+  (results/raw/ch04-rejoin.txt).
+accept: words majority|pre-vote|prevote|asks first|answer
+skill: I can say what PreVote stops a cut-off shop from doing.
+
+id: ch04-9
+ask: Ruth and Tom, in London and Mumbai, must elect a leader alone. A
+  request and its vote take about 395 ms together. With timeouts from 150
+  to 300 ms, does either win?
+  (a) yes, the first to stand
+  (b) no, never
+  (c) yes, after a few split votes
+hint: What happens to a candidate's timer before its votes come back?
+answer: (b): a candidate's timer runs out after at most 300 ms, before the
+  vote comes back, so it stands again in a new term and the late vote
+  counts for nothing (results/raw/ch04-far.txt; check byhand ch04, G4.4).
+accept: choice b
+skill: I can say why the election timeout must exceed the round trip.

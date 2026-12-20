@@ -1,0 +1,38 @@
+# command: sh lab/world.sh clocks  (in code/), right after the runs
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; offsets differ from moment to moment
+london  | Stratum         : 3
+london  | System time     : 0.000079794 seconds fast of NTP time
+london  | Last offset     : +0.000120513 seconds
+london  | RMS offset      : 0.004954379 seconds
+london  | Frequency       : 94.980 ppm slow
+london  | Residual freq   : +0.026 ppm
+london  | Skew            : 7.728 ppm
+london  | Root delay      : 0.001032586 seconds
+london  | Root dispersion : 0.000787643 seconds
+london  | Leap status     : Normal
+us-east | Stratum         : 3
+us-east | System time     : 0.000030649 seconds slow of NTP time
+us-east | Last offset     : -0.000038863 seconds
+us-east | RMS offset      : 0.003672700 seconds
+us-east | Frequency       : 86.335 ppm slow
+us-east | Residual freq   : -0.007 ppm
+us-east | Skew            : 3.379 ppm
+us-east | Root delay      : 0.000964961 seconds
+us-east | Root dispersion : 0.000437422 seconds
+us-east | Leap status     : Normal
+mumbai  | Stratum         : 3
+mumbai  | System time     : 0.000000106 seconds slow of NTP time
+mumbai  | Last offset     : +0.000094203 seconds
+mumbai  | RMS offset      : 0.005229307 seconds
+mumbai  | Frequency       : 100.418 ppm slow
+mumbai  | Residual freq   : +0.030 ppm
+mumbai  | Skew            : 1.385 ppm
+mumbai  | Root delay      : 0.000555411 seconds
+mumbai  | Root dispersion : 0.000243849 seconds
+mumbai  | Leap status     : Normal

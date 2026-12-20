@@ -1,0 +1,35 @@
+# command: sh lab/etcd-cluster.sh start; status; kill -9 the leader's pid (lab/out/ch04/etcd/eN.pid); read the two other logs; stop: 5 rounds (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# runs: 5 (wall time: the median, and the fastest and slowest)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# etcd's defaults: heartbeat 100 ms, election timeout 1000 ms (each drawn from 1000 to 2000 ms), PreVote and CheckQuorum on
+# round 1: lab/etcd-cluster.sh status before the kill
+endpoint         id                leader   term  index
+127.0.0.1:4701   69538b521fb6730   yes         2     11
+127.0.0.1:4702   2a4a953bae625fb   no          2     11
+127.0.0.1:4703   aebcdbfc7530963d  no          2     11
+# round 1: the raft lines of the two members left, after the kill (+ms after kill -9; ts from each log, UTC)
++1526 ms  e2  2a4a953bae625fb is starting a new election at term 2
++1527 ms  e2  2a4a953bae625fb became pre-candidate at term 2
++1527 ms  e2  2a4a953bae625fb received MsgPreVoteResp from 2a4a953bae625fb at term 2
++1528 ms  e2  2a4a953bae625fb received MsgPreVoteResp from aebcdbfc7530963d at term 2
++1528 ms  e2  2a4a953bae625fb became candidate at term 3
++1534 ms  e2  2a4a953bae625fb received MsgVoteResp from 2a4a953bae625fb at term 3
++1539 ms  e2  2a4a953bae625fb received MsgVoteResp from aebcdbfc7530963d at term 3
++1540 ms  e2  2a4a953bae625fb became leader at term 3
++1540 ms  e2  raft.node: 2a4a953bae625fb elected leader 2a4a953bae625fb at term 3
++1541 ms  e3  raft.node: aebcdbfc7530963d elected leader 2a4a953bae625fb at term 3
+round 1: killed leader e1; a new leader 1540 ms after the kill
+round 2: killed leader e3; a new leader 1064 ms after the kill
+round 3: killed leader e2; a new leader 1679 ms after the kill
+round 4: killed leader e1; a new leader 1025 ms after the kill
+round 5: killed leader e2; a new leader 1241 ms after the kill
+re-election after kill -9: median 1241 ms, fastest 1025 ms, slowest 1679 ms, 5 rounds
+# then a sixth cluster: both followers killed with kill -9; the leader's log
++1738 ms  2a4a953bae625fb stepped down to follower since quorum is not active

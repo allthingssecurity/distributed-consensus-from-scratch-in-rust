@@ -14,6 +14,7 @@ use crate::node::{Millis, Node};
 use crate::sim::{Cut, Faults, Sim};
 use crate::stamp::{Show, Stamped, Tagged};
 use crate::till::{Msg, Till, Unsure};
+use crate::wan::Wan;
 
 /// How long a customer at Tom's or Alan's till waits for the book.
 pub(crate) const PATIENCE: Millis = 300;
@@ -29,6 +30,10 @@ pub struct Rates {
     pub delay: Option<(Millis, Millis)>,
     /// which clock a chapter 2 scenario prints (`--clock`)
     pub clock: Option<Show>,
+    /// chapter 4: the election timeout's range (`--timeout`)
+    pub timeout: Option<(Millis, Millis)>,
+    /// chapter 4: delays between places (`--wan FILE --place ...`)
+    pub wan: Option<Wan>,
 }
 
 impl Rates {
@@ -97,6 +102,41 @@ pub const SCENARIOS: &[(&str, &str, Scenario)] = &[
         "naive-store",
         "the naive store, whole and cut",
         crate::copies::naive_store,
+    ),
+    (
+        "election",
+        "three shops elect a book-keeper; no faults",
+        crate::raft::scenarios::election,
+    ),
+    (
+        "split-vote",
+        "timeouts 10 ms apart, then 150 ms apart",
+        crate::raft::scenarios::split_vote,
+    ),
+    (
+        "rejoin",
+        "tom cut off for 3 s, then back; plain and PreVote",
+        crate::raft::scenarios::rejoin,
+    ),
+    (
+        "partial",
+        "the leader and one shop cannot reach each other",
+        crate::raft::scenarios::partial,
+    ),
+    (
+        "isolated",
+        "the leader cut off from both others",
+        crate::raft::scenarios::isolated,
+    ),
+    (
+        "one-way",
+        "a leader whose answers are lost one way",
+        crate::raft::scenarios::one_way,
+    ),
+    (
+        "far",
+        "london, us-east and mumbai; two timeout ranges",
+        crate::raft::scenarios::far,
     ),
 ];
 
@@ -372,7 +412,7 @@ fn percent(v: &str) -> Result<u64, String> {
     }
 }
 
-fn range(v: &str) -> Result<(Millis, Millis), String> {
+pub(crate) fn range(v: &str) -> Result<(Millis, Millis), String> {
     let bad = || format!("{v:?} is not MIN..MAX in milliseconds (20..300)");
     let (lo, hi) = v.split_once("..").ok_or_else(bad)?;
     let lo = lo.parse::<Millis>().map_err(|_| bad())?;
@@ -387,6 +427,8 @@ fn range(v: &str) -> Result<(Millis, Millis), String> {
 pub fn main(args: &[String]) -> Result<(), String> {
     let mut name = SCENARIOS[0].0;
     let mut rates = Rates::default();
+    let mut wan_file = None;
+    let mut place = None;
     let mut words = args.iter();
     while let Some(w) = words.next() {
         let mut value =
@@ -402,6 +444,17 @@ pub fn main(args: &[String]) -> Result<(), String> {
             "--lose" => rates.lose = Some(percent(value()?)?),
             "--duplicate" => rates.duplicate = Some(percent(value()?)?),
             "--delay" => rates.delay = Some(range(value()?)?),
+            "--timeout" => {
+                let t = range(value()?)?;
+                if t.0 == 0 {
+                    return Err(
+                        "--timeout: the shortest must be above 0".into()
+                    );
+                }
+                rates.timeout = Some(t);
+            }
+            "--wan" => wan_file = Some(value()?.clone()),
+            "--place" => place = Some(Wan::places(value()?)?),
             "--clock" => {
                 let v = value()?;
                 let bad = || {
@@ -410,6 +463,24 @@ pub fn main(args: &[String]) -> Result<(), String> {
                 rates.clock = Some(Show::from_name(v).ok_or_else(bad)?);
             }
             _ => return Err(format!("unknown argument {w:?} (try --list)")),
+        }
+    }
+    match (wan_file, place) {
+        (Some(file), Some(place)) => {
+            let tsv = std::fs::read_to_string(&file)
+                .map_err(|e| format!("--wan {file}: {e}"))?;
+            let at: Vec<(&str, &str)> = place
+                .iter()
+                .map(|(n, p)| (n.as_str(), p.as_str()))
+                .collect();
+            rates.wan =
+                Some(Wan::parse(&tsv, &at, crate::raft::scenarios::JITTER)?);
+        }
+        (None, None) => {}
+        _ => {
+            return Err(
+                "--wan FILE and --place SHOP=PLACE,... go together".into()
+            );
         }
     }
     let Some((_, _, run)) = SCENARIOS.iter().find(|s| s.0 == name) else {

@@ -1,0 +1,26 @@
+# command: sh lab/world.sh start 'if [ $QUORATE_NAME != us-east ]; then QUORATE_PEERS=(renamed) ./quorate raft --start-at START --until 20 --timeout 1000..2000 --heartbeat 100; fi'; then run 'cat quorate.log'  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+# shop to machine: ruth london, tom mumbai; alan (us-east) runs nothing; seed swaledale
+# heartbeats are not shown
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 1222 ms
+t=0.001 tom      follower in term 0, last line (0, term 0); election timer 1958 ms
+t=1.230 ruth     heard no leader for 1230 ms: pre-candidate for term 1, still in term 0; election timer 1632 ms
+t=1.410 tom      from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=1.410 tom      grants ruth a pre-vote for term 1
+t=1.592 ruth     from tom: pre-vote granted for term 1
+t=1.592 ruth     pre-votes from ruth, tom: candidate in term 1, votes for itself; election timer 1835 ms
+t=1.771 tom      from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=1.771 tom      term 0 -> 1: follower
+t=1.771 tom      votes for ruth in term 1
+t=1.951 ruth     from tom: vote granted, term 1
+t=1.951 ruth     leader in term 1 with votes from ruth, tom
+t=2.130 tom      follows ruth in term 1
+at the end (t=20.002): ruth leader in term 1, voted for ruth
+at the end (t=20.003): tom follower in term 1, leader ruth, voted for ruth
+# summary: 1 times a shop stood; 1 leader(s) elected

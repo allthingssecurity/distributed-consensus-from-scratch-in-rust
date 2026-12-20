@@ -18,6 +18,7 @@ use std::fmt;
 use crate::clock::{TillClock, clock_time};
 use crate::node::{Effect, Input, Millis, Node, NodeId};
 use crate::rng::Stream;
+use crate::wan::Wan;
 
 /// The faults the simulator makes, as rates. Each message draws its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,6 +72,17 @@ pub struct Cut {
     pub until: Millis,
 }
 
+/// A cut in one direction only: every message from `from` to `to` is
+/// lost from `start` until just before `until`, while messages from `to`
+/// to `from` still arrive (chapter 4).
+#[derive(Clone, Debug)]
+pub struct OneWay {
+    pub from: NodeId,
+    pub to: NodeId,
+    pub start: Millis,
+    pub until: Millis,
+}
+
 /// Something that will happen to one node.
 #[derive(Clone, Debug)]
 enum Event<M> {
@@ -107,6 +119,13 @@ pub struct Sim<N: Node> {
     queued: u64,
     sent: u64,
     cuts: Vec<Cut>,
+    one_way: Vec<OneWay>,
+    /// measured delays between places (chapter 4), in place of
+    /// `faults.delay` for the shops it places
+    wan: Option<Wan>,
+    /// messages for which this says true are not printed (chapter 4's
+    /// heartbeats); they are still numbered, lost and delayed as any other
+    hidden: Option<fn(&N::Msg) -> bool>,
     crashed: BTreeSet<NodeId>,
     /// each node's till clock; a node with none reads the true time
     clocks: BTreeMap<NodeId, TillClock>,
@@ -136,6 +155,9 @@ impl<N: Node> Sim<N> {
             queued: 0,
             sent: 0,
             cuts: Vec::new(),
+            one_way: Vec::new(),
+            wan: None,
+            hidden: None,
             crashed: BTreeSet::new(),
             clocks: BTreeMap::new(),
             lose: Stream::new(seed, "lose"),
@@ -153,7 +175,11 @@ impl<N: Node> Sim<N> {
 
     /// The seed word and the fault rates, for a run's first line.
     pub fn describe(&self) -> String {
-        format!("seed {}; faults: {}", self.seed, self.faults)
+        let mut s = format!("seed {}; faults: {}", self.seed, self.faults);
+        if self.wan.is_some() {
+            s += " (measured delays below replace the delay)";
+        }
+        s
     }
 
     /// Add a node. It starts at time 0; the seed says if it crashes.
@@ -177,6 +203,22 @@ impl<N: Node> Sim<N> {
             msg,
         };
         self.push(at, node, event);
+    }
+
+    /// Delays between places from a measured table (chapter 4).
+    pub fn set_wan(&mut self, wan: Wan) {
+        self.wan = Some(wan);
+    }
+
+    /// Leave out of the trace every message `hide` says true for.
+    pub fn hide_messages(&mut self, hide: fn(&N::Msg) -> bool) {
+        self.hidden = Some(hide);
+    }
+
+    /// Lose every message from one node to another for a while, in that
+    /// direction only (chapter 4).
+    pub fn cut_one_way(&mut self, cut: OneWay) {
+        self.one_way.push(cut);
     }
 
     /// Cut the network in two for a while.
@@ -243,7 +285,9 @@ impl<N: Node> Sim<N> {
     /// out the effects the node gives back.
     fn step(&mut self, node: NodeId, event: Event<N::Msg>) {
         if self.crashed.contains(&node) {
-            if let Event::Arrive { number, .. } = event {
+            if let Event::Arrive { number, msg, .. } = event
+                && !self.hides(&msg)
+            {
                 let what = match number {
                     Some(n) => format!("message {n}"),
                     None => "the customer".to_string(),
@@ -259,7 +303,9 @@ impl<N: Node> Sim<N> {
                     Some(n) => format!("message {n} from {from}: {msg}"),
                     None => format!("{from}: {msg}"),
                 };
-                self.log(&node, what);
+                if !self.hides(&msg) {
+                    self.log(&node, what);
+                }
                 Input::Message { from, msg }
             }
             Event::Timer(id) => {
@@ -329,17 +375,33 @@ impl<N: Node> Sim<N> {
         // moves another kind's numbers
         let lost = self.lose.chance(self.faults.lose);
         let copied = self.copy.chance(self.faults.duplicate);
-        let (lo, hi) = self.faults.delay;
+        let wan = self.wan.as_ref().and_then(|w| w.delay(from, to));
+        let (lo, hi) = wan.unwrap_or(self.faults.delay);
         let first = self.delay.between(lo, hi);
         let second = self.delay.between(lo, hi);
-        self.log(from, format!("message {n} to {to}: {msg}"));
+        let shown = !self.hides(&msg);
+        if shown {
+            self.log(from, format!("message {n} to {to}: {msg}"));
+        }
         if self.cut_between(from, to) {
-            let why = format!("message {n} lost: {from} and {to} are cut off");
-            self.log("sim", why);
+            if shown {
+                let why =
+                    format!("message {n} lost: {from} and {to} are cut off");
+                self.log("sim", why);
+            }
+            return;
+        }
+        if self.cut_from(from, to) {
+            if shown {
+                let why = format!("message {n} lost: {from} cannot reach {to}");
+                self.log("sim", why);
+            }
             return;
         }
         if lost {
-            self.log("sim", format!("message {n} lost"));
+            if shown {
+                self.log("sim", format!("message {n} lost"));
+            }
             return;
         }
         let event = |m| Event::Arrive {
@@ -349,9 +411,24 @@ impl<N: Node> Sim<N> {
         };
         self.push(self.now + first, to, event(msg.clone()));
         if copied {
-            self.log("sim", format!("message {n} duplicated"));
+            if shown {
+                self.log("sim", format!("message {n} duplicated"));
+            }
             self.push(self.now + second, to, event(msg));
         }
+    }
+
+    fn hides(&self, msg: &N::Msg) -> bool {
+        self.hidden.is_some_and(|hide| hide(msg))
+    }
+
+    fn cut_from(&self, from: &str, to: &str) -> bool {
+        self.one_way.iter().any(|c| {
+            c.from == from
+                && c.to == to
+                && c.start <= self.now
+                && self.now < c.until
+        })
     }
 
     fn cut_between(&self, a: &str, b: &str) -> bool {
@@ -362,6 +439,11 @@ impl<N: Node> Sim<N> {
     }
 
     /// The last lines of a run: the time, then each node's status.
+    /// Has `node` crashed?
+    pub fn is_down(&self, node: &str) -> bool {
+        self.crashed.contains(node)
+    }
+
     pub fn finish(&mut self) -> Vec<String> {
         let mut out = vec![format!("at the end (t={}):", secs(self.now))];
         for (name, node) in &self.nodes {

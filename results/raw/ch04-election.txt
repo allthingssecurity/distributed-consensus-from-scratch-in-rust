@@ -1,0 +1,44 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario election (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario election: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+plain Raft; election timeouts 150..300 ms; heartbeat every 50 ms (heartbeats and their replies are not shown)
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 269 ms
+t=0.000 tom      follower in term 0, last line (0, term 0); election timer 161 ms
+t=0.000 alan     follower in term 0, last line (0, term 0); election timer 204 ms
+t=0.161 tom      heard no leader for 161 ms: candidate in term 1, votes for itself; election timer 197 ms
+t=0.161 tom      message 1 to ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.161 tom      message 2 to alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.204 alan     heard no leader for 204 ms: candidate in term 1, votes for itself; election timer 250 ms
+t=0.204 alan     message 3 to ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.204 alan     message 4 to tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.221 ruth     message 1 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.221 ruth     term 0 -> 1: follower
+t=0.221 ruth     votes for tom in term 1
+t=0.221 ruth     message 5 to tom: vote granted, term 1
+t=0.221 alan     message 2 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.221 alan     refused tom's vote: voted for alan in term 1
+t=0.221 alan     message 6 to tom: vote refused, term 1
+t=0.264 ruth     message 3 from alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.264 ruth     refused alan's vote: voted for tom in term 1
+t=0.264 ruth     message 7 to alan: vote refused, term 1
+t=0.264 tom      message 4 from alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.264 tom      refused alan's vote: voted for tom in term 1
+t=0.264 tom      message 8 to alan: vote refused, term 1
+t=0.281 tom      message 5 from ruth: vote granted, term 1
+t=0.281 tom      leader in term 1 with votes from ruth, tom
+t=0.281 tom      message 6 from alan: vote refused, term 1
+t=0.324 alan     message 7 from ruth: vote refused, term 1
+t=0.324 alan     message 8 from tom: vote refused, term 1
+t=0.341 ruth     follows tom in term 1
+t=0.341 alan     follows tom in term 1
+at the end (t=0.991):
+  alan     follower in term 1, leader tom, voted for alan
+  ruth     follower in term 1, leader tom, voted for tom
+  tom      leader in term 1, voted for tom
+1 leader(s) elected; a shop stood 2 time(s); 0 pre-vote round(s); highest term 1
+tom is leader at the end
+  tom leader in term 1 at t=0.281

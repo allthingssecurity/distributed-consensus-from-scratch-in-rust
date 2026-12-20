@@ -1,0 +1,51 @@
+# command: sh lab/world.sh start 'QUORATE_PEERS=(renamed) ./quorate raft --start-at START --until 60', QUORATE_SEED=swaledale-N for round N; the leader's process group killed with kill -9 two seconds after the Mac, reading the logs over ssh about once a second, sees it win  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, mumbai asia-south1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+# runs: 5 (wall time: the median, and the fastest and slowest)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# shop to machine: ruth london, alan us-east, tom mumbai; etcd's timings (1000..2000 ms, heartbeat 100 ms), PreVote and CheckQuorum on
+# times: each shop's t= is from the common start on its own machine's clock; the kill time is the leader's machine's clock (see results/raw/ch04-world-clocks.txt)
+round 1: ruth leader in term 1 at t=1.268; killed at t=9.394; alan leader in term 2 at t=11.654, 2260 ms after the kill
+round 2: alan leader in term 1 at t=1.251; killed at t=9.354; tom leader in term 2 at t=11.287, 1933 ms after the kill
+round 3: alan leader in term 1 at t=1.669; killed at t=9.856; tom leader in term 2 at t=11.972, 2116 ms after the kill
+round 4: alan leader in term 1 at t=1.221; killed at t=10.594; ruth leader in term 3 at t=14.345, 3751 ms after the kill
+round 5: alan leader in term 1 at t=1.725; killed at t=10.598; ruth leader in term 2 at t=12.971, 2373 ms after the kill
+re-election after kill -9: median 2260 ms, fastest 1933 ms, slowest 3751 ms, 5 rounds
+# round 1, the traces as one, in time order (heartbeats are not shown)
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 1070 ms
+t=0.000 tom      follower in term 0, last line (0, term 0); election timer 1546 ms
+t=0.001 alan     follower in term 0, last line (0, term 0); election timer 1614 ms
+t=1.091 ruth     heard no leader for 1091 ms: pre-candidate for term 1, still in term 0; election timer 1441 ms
+t=1.135 alan     from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=1.135 alan     grants ruth a pre-vote for term 1
+t=1.180 ruth     from alan: pre-vote granted for term 1
+t=1.180 ruth     pre-votes from alan, ruth: candidate in term 1, votes for itself; election timer 1605 ms
+t=1.224 alan     from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=1.224 alan     term 0 -> 1: follower
+t=1.224 alan     votes for ruth in term 1
+t=1.268 ruth     from alan: vote granted, term 1
+t=1.268 ruth     leader in term 1 with votes from alan, ruth
+t=1.271 tom      from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=1.272 tom      grants ruth a pre-vote for term 1
+t=1.311 alan     follows ruth in term 1
+t=1.360 tom      from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=1.360 tom      term 0 -> 1: follower
+t=1.360 tom      votes for ruth in term 1
+t=1.447 tom      follows ruth in term 1
+t=1.453 ruth     from tom: pre-vote granted for term 1
+t=1.540 ruth     from tom: vote granted, term 1
+t=11.096 alan     heard no leader for 1670 ms: pre-candidate for term 2, still in term 1; election timer 1745 ms
+t=11.234 tom      from alan: PreVote for term 2, last_log_index 0, last_log_term 0
+t=11.234 tom      grants alan a pre-vote for term 2
+t=11.340 tom      heard no leader for 1778 ms: pre-candidate for term 2, still in term 1; election timer 1793 ms
+t=11.376 alan     from tom: pre-vote granted for term 2
+t=11.376 alan     pre-votes from alan, tom: candidate in term 2, votes for itself; election timer 1326 ms
+t=11.482 alan     from tom: PreVote for term 2, last_log_index 0, last_log_term 0
+t=11.482 alan     refused tom's pre-vote: term 2 is not after its term 2
+t=11.654 alan     from tom: vote granted, term 2
+t=11.654 alan     leader in term 2 with votes from alan, tom

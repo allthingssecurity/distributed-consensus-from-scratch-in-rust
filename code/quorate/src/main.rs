@@ -22,6 +22,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         quorate::udp::gossip_main,
     ),
     (
+        "raft",
+        "chapter 4's election over UDP: quorate raft --start-at MS --until S",
+        quorate::raft::net::main,
+    ),
+    (
         "quiz",
         "the chapter's questions, offline: quorate quiz ch01",
         quorate::quiz::main,

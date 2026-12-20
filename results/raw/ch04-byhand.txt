@@ -1,0 +1,35 @@
+# command: check/target/release/check byhand ch04 --answers (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+§4.1 a majority of 3 shops: 3 / 2 = 1, rounded down, + 1 = 2
+§4.1 two majorities: 2 + 2 = 4 shops named, more than 3: at least 1 shop is in both
+§4.2 timers ruth 269, tom 161, alan 204 ms (results/raw/ch04-election.txt): tom's runs out first
+§4.2 tom's request reaches ruth and alan at 161 + 60 = 221 ms
+§4.2 alan stood at 204 ms, before 221 ms: he has voted for himself; ruth, at 221 < 269, has not
+§4.2 ruth's vote reaches tom at 221 + 60 = 281 ms: tom 1 + ruth 1 = 2 votes, a majority
+§4.3 candidate (1, term 1), voter (3, term 2): terms differ, 1 against 2: the voter's is later: refuse
+§4.3 candidate (2, term 2), voter (3, term 2): same term 2, 2 lines against 3: the voter's is longer: refuse
+§4.3 candidate (1, term 3), voter (3, term 2): terms differ, 3 against 2: the candidate's is later: vote
+§4.3 candidate (3, term 2), voter (3, term 2): same term 2, same 3 lines: a tie: vote
+§4.5 timeouts 150..160 ms: the three stand within 10 ms of each other, and a request takes 60 ms: each votes for itself first
+§4.5 each candidate then holds 1 vote of the 2 it needs
+§4.6 cut off 3000 ms, a timeout every 150 to 300 ms: 3000 / 300 = 10 to 3000 / 150 = 20 new terms
+§4.6 the trace (results/raw/ch04-rejoin.txt): term 2 to term 16 = 14 new terms
+§4.7 a leader that heard from 1 of 3 shops: 1 < 2: it steps down
+§4.10 London to Mumbai and back: 395 ms, more than the paper's longest timeout, 300 ms
+§4.10 the simulator's one way, in whole ms rounded down: 395 / 2 = 197.5, so 197; 10% of 197 = 19.7, so 19
+§4.10 the simulator's one way: 197 to 197 + 19 = 216 ms; a request and its vote: at most 2 × 216 = 432 ms
+§4.10 etcd's shortest timeout, 1000 ms, against 432 ms: 2.3 times as long
+
+-- answers --
+G4.1 alan stands at 204 ms, before tom's request reaches him at 221 ms: he refuses tom
+G4.2 timeouts 150..160 ms, messages 60 ms: 0 leaders
+G4.3 between 10 and 20 new terms; the run: 14
+G4.4 395 ms is more than 300 ms: no leader
+4.Y1 5 shops: 5 / 2 = 2, rounded down, + 1 = 3; 2 may close
+4.Y2 candidate (7, term 2), voter (5, term 3): terms differ, 2 against 3: the voter's is later: refuse
+4.Y2 candidate (2, term 4), voter (5, term 3): terms differ, 4 against 3: the candidate's is later: vote
+4.Y3 the slowest request and vote: 432 ms; a shortest timeout of more than 432 ms

@@ -4,8 +4,8 @@
 //! (the node's `Wire`). UDP sends a datagram to an address and port and
 //! promises nothing more: it may be lost, copied or arrive out of order,
 //! which is the network the simulator has played since chapter 1, and the
-//! one gossip was written for. Chapter 4 replaces this with a driver that
-//! keeps connections.
+//! one gossip was written for. Chapter 4 runs Raft's election on the
+//! same driver: Raft, too, was written for a network that loses messages.
 //!
 //! The node's name and its peers come from the environment, as
 //! `world.sh start` sets it: `QUORATE_LISTEN` (this node's address and
@@ -18,7 +18,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::copies::EVERY;
 use crate::json::Json;
-use crate::maelstrom::{Make, Wire};
+use crate::maelstrom::Wire;
 use crate::node::{Effect, Input, Millis, Node, NodeId};
 use crate::sim::secs;
 
@@ -29,10 +29,21 @@ pub struct Plan<M> {
     pub start_at: u64,
     pub until: Millis,
     pub customers: Vec<(Millis, NodeId, M)>,
+    /// messages for which this says true are not printed when they
+    /// arrive (chapter 4's heartbeats)
+    pub hide: fn(&M) -> bool,
+    /// print the node's status line each time it changes (gossip's
+    /// slips); chapter 4's nodes say what changed in their own notes
+    pub changes: bool,
+}
+
+/// For a plan that prints every message.
+pub fn show_all<M>(_: &M) -> bool {
+    false
 }
 
 /// This machine's clock, in milliseconds since 1970.
-fn wall() -> u64 {
+pub fn wall() -> u64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
     since.map_or(0, |d| d.as_millis() as u64)
 }
@@ -53,7 +64,10 @@ pub fn peers(text: &str) -> Result<BTreeMap<NodeId, SocketAddr>, String> {
 }
 
 /// Run the node made by `make` until the plan's end, printing a trace.
-pub fn run<N: Node>(make: Make<N>, plan: Plan<N::Msg>) -> Result<(), String>
+pub fn run<N: Node>(
+    make: impl FnOnce(&str, &[NodeId]) -> N,
+    plan: Plan<N::Msg>,
+) -> Result<(), String>
 where
     N::Msg: Wire,
 {
@@ -120,7 +134,9 @@ where
         }
         let status = node.status();
         if status != held {
-            say(t, status.clone());
+            if plan.changes {
+                say(t, status.clone());
+            }
             held = status;
         }
         if t >= plan.until {
@@ -145,7 +161,9 @@ where
                 let text = String::from_utf8_lossy(&buf[..n]).to_string();
                 match (who, decode::<N::Msg>(&text)) {
                     (Some(who), Ok((src, msg))) if who == src => {
-                        say(now(), format!("from {src}: {msg}"));
+                        if !(plan.hide)(&msg) {
+                            say(now(), format!("from {src}: {msg}"));
+                        }
                         inputs.push(Input::Message { from: src, msg });
                     }
                     (Some(who), Err(e)) => {
@@ -193,6 +211,8 @@ pub fn gossip_main(args: &[String]) -> Result<(), String> {
         start_at: wall() + 1000,
         until: 10_000,
         customers: Vec::new(),
+        hide: show_all,
+        changes: true,
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {

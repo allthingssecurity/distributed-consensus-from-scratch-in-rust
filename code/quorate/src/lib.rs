@@ -37,6 +37,10 @@ pub mod naive;
 pub mod register;
 pub mod udp;
 
+// chapter 4: Raft's election, and delays between real places
+pub mod raft;
+pub mod wan;
+
 pub mod quiz;
 
 /// The version `quorate --version` prints: 0.N.0 at tag chNN.

@@ -1,0 +1,15 @@
+# command: the same, with --timeout 150..300 --heartbeat 50 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# runs: 5 (wall time: the median, and the fastest and slowest)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+round 1: alan leader in term 1 at t=0.246; killed at t=1.382; ruth leader in term 2 at t=1.620, 238 ms after the kill
+round 2: tom leader in term 1 at t=0.214; killed at t=1.397; alan leader in term 2 at t=1.511, 114 ms after the kill
+round 3: alan leader in term 1 at t=0.202; killed at t=1.291; tom leader in term 2 at t=1.453, 162 ms after the kill
+round 4: ruth leader in term 1 at t=0.241; killed at t=1.419; tom leader in term 2 at t=1.650, 231 ms after the kill
+round 5: ruth leader in term 1 at t=0.192; killed at t=1.287; tom leader in term 2 at t=1.459, 172 ms after the kill
+re-election after kill -9: median 172 ms, fastest 114 ms, slowest 238 ms, 5 rounds

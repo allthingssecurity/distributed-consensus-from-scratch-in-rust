@@ -1,0 +1,50 @@
+# command: QUORATE_SEED=swaledale-N QUORATE_LISTEN=127.0.0.1:472M QUORATE_PEERS=ruth=127.0.0.1:4721,tom=127.0.0.1:4722,alan=127.0.0.1:4723 cargo run -q --release -- raft --start-at START --until 20, once for each M; the leader killed with kill -9 a second after it wins (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# runs: 5 (wall time: the median, and the fastest and slowest)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# quorate raft's defaults: election timeout 1000..2000 ms, heartbeat 100 ms, PreVote and CheckQuorum on
+round 1: ruth leader in term 1 at t=1.080; killed at t=2.173; tom leader in term 2 at t=3.189, 1016 ms after the kill
+round 2: alan leader in term 1 at t=1.073; killed at t=2.232; ruth leader in term 2 at t=3.571, 1339 ms after the kill
+round 3: alan leader in term 1 at t=1.488; killed at t=2.640; tom leader in term 2 at t=3.618, 978 ms after the kill
+round 4: alan leader in term 1 at t=1.034; killed at t=2.199; tom leader in term 2 at t=3.935, 1736 ms after the kill
+round 5: alan leader in term 1 at t=1.538; killed at t=2.613; ruth leader in term 2 at t=4.214, 1601 ms after the kill
+re-election after kill -9: median 1339 ms, fastest 978 ms, slowest 1736 ms, 5 rounds
+# round 1, the three traces as one, in time order (heartbeats are not shown)
+t=0.005 alan     follower in term 0, last line (0, term 0); election timer 1614 ms
+t=0.005 ruth     follower in term 0, last line (0, term 0); election timer 1070 ms
+t=0.005 tom      follower in term 0, last line (0, term 0); election timer 1546 ms
+t=1.077 ruth     heard no leader for 1077 ms: pre-candidate for term 1, still in term 0; election timer 1441 ms
+t=1.078 alan     from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=1.078 alan     grants ruth a pre-vote for term 1
+t=1.078 tom      from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=1.079 alan     from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=1.079 alan     term 0 -> 1: follower
+t=1.079 alan     votes for ruth in term 1
+t=1.079 ruth     from alan: pre-vote granted for term 1
+t=1.079 ruth     pre-votes from alan, ruth: candidate in term 1, votes for itself; election timer 1605 ms
+t=1.079 ruth     from tom: pre-vote granted for term 1
+t=1.079 ruth     from alan: vote granted, term 1
+t=1.079 tom      grants ruth a pre-vote for term 1
+t=1.079 tom      from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=1.079 tom      term 0 -> 1: follower
+t=1.079 tom      votes for ruth in term 1
+t=1.080 alan     follows ruth in term 1
+t=1.080 ruth     leader in term 1 with votes from alan, ruth
+t=1.080 ruth     from tom: vote granted, term 1
+t=1.080 tom      follows ruth in term 1
+t=3.188 tom      heard no leader for 1090 ms: pre-candidate for term 2, still in term 1; election timer 1849 ms
+t=3.189 alan     from tom: PreVote for term 2, last_log_index 0, last_log_term 0
+t=3.189 alan     grants tom a pre-vote for term 2
+t=3.189 alan     from tom: RequestVote term 2, last_log_index 0, last_log_term 0
+t=3.189 alan     term 1 -> 2: follower
+t=3.189 alan     votes for tom in term 2
+t=3.189 alan     follows tom in term 2
+t=3.189 tom      from alan: pre-vote granted for term 2
+t=3.189 tom      pre-votes from alan, tom: candidate in term 2, votes for itself; election timer 1410 ms
+t=3.189 tom      from alan: vote granted, term 2
+t=3.189 tom      leader in term 2 with votes from alan, tom
