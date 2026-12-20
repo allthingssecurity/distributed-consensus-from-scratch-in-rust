@@ -1,0 +1,16 @@
+# command: gcloud compute instances create (3 machines, by hand), the checks in world-check-hosts, -install, -rtt, -clocks, -cut and -raft, then gcloud compute ... delete and the listings below
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: london europe-west2-b e2-micro (x86_64), iowa us-central1-a t2a-standard-1 (arm64), mumbai asia-south1-b e2-micro (x86_64); Debian 12, 10 GB standard disk, label book=consensus-check
+# setup: a network of its own (consensus-check-net, one subnet a region); firewall consensus-check-peers: tcp and udp 4721-4735 and icmp from the three machines' public addresses only; consensus-check-ssh: tcp 22 from the Mac's public address only
+# the machines ran from the create (12:05:21 UTC) to the last delete (12:14:35 UTC): 9.2 min each, 3 x 9.2 min = 0.46 machine-hours
+# after the deletes, the listings (gcloud compute ... list --filter=...; nothing under a line means nothing found):
+# instances labelled book=consensus-check or named consensus-check*:
+# disks labelled book=consensus-check or named consensus-check*:
+# firewall rules named consensus-check*:
+# subnets named consensus-check*:
+# networks named consensus-check*:
+# addresses named consensus-check*:

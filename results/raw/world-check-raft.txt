@@ -1,0 +1,114 @@
+# command: sh lab/world.sh start 'QUORATE_PEERS=(renamed) ./quorate raft --start-at START --until 30 --prefer alan --writes 1000'; then run 'cat quorate.log'; stop  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud machines standing in for a reader's own, Debian 12: london europe-west2 (e2-micro, x86_64), iowa us-central1 (t2a-standard-1, arm64), mumbai asia-south1 (e2-micro, x86_64)
+# setup: made with plain gcloud commands, not world.sh up; a network of their own whose firewall lets in tcp and udp 4721-4735 and ping only from the three machines' public addresses, and ssh only from the Mac; the hosts file written by hand (appendix A.8), each line's last column the machine's public address
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+# shop to machine: ruth london (x86_64), alan iowa (arm64), tom mumbai (x86_64); seed swaledale
+# with world.sh as main had it (before the fix), the same start on these hosts, earlier in the session:
+#   london | started, pid 1903, log ~/quorate.log
+#   iowa   | started, pid 1875, log ~/quorate.log
+#   mumbai | started, pid 1984, log ~/quorate.log
+#   london | quorate raft: election timeout 1000..2000 ms, heartbeat 100 ms, PreVote and CheckQuorum; reads as ledger lines
+#   london | quorate raft: bind: Address not available (os error 99)
+#   iowa   | quorate raft: election timeout 1000..2000 ms, heartbeat 100 ms, PreVote and CheckQuorum; reads as ledger lines
+#   iowa   | quorate raft: bind: Address not available (os error 99)
+#   mumbai | quorate raft: election timeout 1000..2000 ms, heartbeat 100 ms, PreVote and CheckQuorum; reads as ledger lines
+#   mumbai | quorate raft: bind: Address not available (os error 99)
+# with the fix:
+london | started, pid 2308, log ~/quorate.log
+iowa   | started, pid 2292, log ~/quorate.log
+mumbai | started, pid 2366, log ~/quorate.log
+london | stopped process group 2308
+iowa   | stopped process group 2292
+mumbai | stopped process group 2366
+# the leader's lines and each shop's answers (heartbeats and the lines' messages are not shown), in time order
+t=0.996 alan     leader in term 1 with votes from alan, ruth
+t=2.098 alan     answers customer's request 1 after 97 ms
+t=2.534 ruth     answers customer's request 1 after 195 ms
+t=3.027 tom      answers customer's request 1 after 356 ms
+t=3.102 alan     answers customer's request 2 after 97 ms
+t=3.533 ruth     answers customer's request 2 after 194 ms
+t=4.027 tom      answers customer's request 2 after 356 ms
+t=4.098 alan     answers customer's request 3 after 97 ms
+t=4.533 ruth     answers customer's request 3 after 194 ms
+t=5.027 tom      answers customer's request 3 after 356 ms
+t=5.100 alan     answers customer's request 4 after 99 ms
+t=5.533 ruth     answers customer's request 4 after 194 ms
+t=6.028 tom      answers customer's request 4 after 357 ms
+t=6.102 alan     answers customer's request 5 after 97 ms
+t=6.530 ruth     answers customer's request 5 after 195 ms
+t=7.028 tom      answers customer's request 5 after 357 ms
+t=7.098 alan     answers customer's request 6 after 97 ms
+t=7.530 ruth     answers customer's request 6 after 195 ms
+t=8.023 tom      answers customer's request 6 after 356 ms
+t=8.101 alan     answers customer's request 7 after 97 ms
+t=8.533 ruth     answers customer's request 7 after 194 ms
+t=9.027 tom      answers customer's request 7 after 356 ms
+t=9.102 alan     answers customer's request 8 after 97 ms
+t=9.533 ruth     answers customer's request 8 after 194 ms
+t=10.027 tom      answers customer's request 8 after 356 ms
+t=10.100 alan     answers customer's request 9 after 99 ms
+t=10.534 ruth     answers customer's request 9 after 195 ms
+t=11.028 tom      answers customer's request 9 after 357 ms
+t=11.102 alan     answers customer's request 10 after 97 ms
+t=11.529 ruth     answers customer's request 10 after 194 ms
+t=12.027 tom      answers customer's request 10 after 356 ms
+t=12.098 alan     answers customer's request 11 after 97 ms
+t=12.534 ruth     answers customer's request 11 after 195 ms
+t=13.027 tom      answers customer's request 11 after 356 ms
+t=13.099 alan     answers customer's request 12 after 98 ms
+t=13.533 ruth     answers customer's request 12 after 194 ms
+t=14.027 tom      answers customer's request 12 after 356 ms
+t=14.102 alan     answers customer's request 13 after 97 ms
+t=14.531 ruth     answers customer's request 13 after 195 ms
+t=15.027 tom      answers customer's request 13 after 356 ms
+t=15.098 alan     answers customer's request 14 after 97 ms
+t=15.533 ruth     answers customer's request 14 after 194 ms
+t=16.025 tom      answers customer's request 14 after 358 ms
+t=16.101 alan     answers customer's request 15 after 97 ms
+t=16.529 ruth     answers customer's request 15 after 194 ms
+t=17.027 tom      answers customer's request 15 after 356 ms
+t=17.102 alan     answers customer's request 16 after 97 ms
+t=17.534 ruth     answers customer's request 16 after 195 ms
+t=18.027 tom      answers customer's request 16 after 356 ms
+t=18.098 alan     answers customer's request 17 after 97 ms
+t=18.533 ruth     answers customer's request 17 after 194 ms
+t=19.023 tom      answers customer's request 17 after 356 ms
+t=19.102 alan     answers customer's request 18 after 97 ms
+t=19.533 ruth     answers customer's request 18 after 194 ms
+t=20.027 tom      answers customer's request 18 after 356 ms
+t=20.098 alan     answers customer's request 19 after 97 ms
+t=20.533 ruth     answers customer's request 19 after 194 ms
+t=21.030 tom      answers customer's request 19 after 359 ms
+t=21.098 alan     answers customer's request 20 after 97 ms
+t=21.533 ruth     answers customer's request 20 after 194 ms
+t=22.027 tom      answers customer's request 20 after 356 ms
+t=22.102 alan     answers customer's request 21 after 97 ms
+t=22.530 ruth     answers customer's request 21 after 194 ms
+t=23.027 tom      answers customer's request 21 after 356 ms
+t=23.098 alan     answers customer's request 22 after 97 ms
+t=23.533 ruth     answers customer's request 22 after 194 ms
+t=24.023 tom      answers customer's request 22 after 356 ms
+t=24.101 alan     answers customer's request 23 after 97 ms
+t=24.533 ruth     answers customer's request 23 after 194 ms
+t=25.027 tom      answers customer's request 23 after 356 ms
+t=25.102 alan     answers customer's request 24 after 97 ms
+t=25.529 ruth     answers customer's request 24 after 194 ms
+t=26.028 tom      answers customer's request 24 after 357 ms
+t=26.098 alan     answers customer's request 25 after 97 ms
+t=26.534 ruth     answers customer's request 25 after 195 ms
+t=27.027 tom      answers customer's request 25 after 356 ms
+t=27.102 alan     answers customer's request 26 after 97 ms
+t=27.533 ruth     answers customer's request 26 after 194 ms
+t=28.027 tom      answers customer's request 26 after 356 ms
+at the end (t=30.003): ruth follower in term 1, leader alan, voted for alan; ledger of 79 lines, the last from term 1; commit 79
+at the end (t=30.005): alan leader in term 1, voted for alan; ledger of 79 lines, the last from term 1; commit 79
+at the end (t=30.003): tom follower in term 1, leader alan, voted for alan; ledger of 79 lines, the last from term 1; commit 79
+# answers per shop:
+ruth: 26 answers, median 194 ms, fastest 194 ms, slowest 195 ms
+alan: 26 answers, median 97 ms, fastest 97 ms, slowest 99 ms
+tom: 26 answers, median 356 ms, fastest 356 ms, slowest 359 ms

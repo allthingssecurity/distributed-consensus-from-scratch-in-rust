@@ -1,0 +1,33 @@
+# command: QUORATE_LISTEN=127.0.0.1:472N QUORATE_PEERS=ruth=127.0.0.1:4721,tom=127.0.0.1:4722,alan=127.0.0.1:4723 cargo run -q --release -- gossip --start-at START --until 3 --slip ruth:1:200 --slip alan:2:1000, once for each N (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# shown: the three traces as one, in time order, then what each holds at the end
+t=0.202 ruth     customer: keep slip 1
+t=0.202 ruth     to customer: slip kept
+t=0.202 ruth     holds 1 slip: 1
+t=0.214 alan     from ruth: gossip: slips 1
+t=0.214 alan     holds 1 slip: 1
+t=0.214 tom      from ruth: gossip: slips 1
+t=0.214 tom      holds 1 slip: 1
+t=0.215 ruth     from alan: now holds 1
+t=0.215 ruth     from tom: now holds 1
+t=0.314 tom      from alan: gossip: slips 1
+t=0.315 alan     from tom: now holds 1
+t=1.002 alan     customer: keep slip 2
+t=1.002 alan     to customer: slip kept
+t=1.002 alan     holds 2 slips: 1, 2
+t=1.027 alan     from ruth: now holds 2
+t=1.027 alan     from tom: now holds 2
+t=1.027 ruth     from alan: gossip: slips 2
+t=1.027 ruth     holds 2 slips: 1, 2
+t=1.027 ruth     from tom: now holds 2
+t=1.027 tom      from alan: gossip: slips 2
+t=1.027 tom      holds 2 slips: 1, 2
+t=1.027 tom      from ruth: gossip: slips 2
+at the end (t=3.002): ruth holds 2 slips: 1, 2
+at the end (t=3.002): tom holds 2 slips: 1, 2
+at the end (t=3.002): alan holds 2 slips: 1, 2

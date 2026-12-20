@@ -1,0 +1,25 @@
+# command: cat lab/world-hosts; WORLD_KEY=KEY sh lab/world.sh status; then with no key file and the key in ssh-agent: sh lab/world.sh status  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud machines standing in for a reader's own, Debian 12: london europe-west2 (e2-micro, x86_64), iowa us-central1 (t2a-standard-1, arm64), mumbai asia-south1 (e2-micro, x86_64)
+# setup: made with plain gcloud commands, not world.sh up; a network of their own whose firewall lets in tcp and udp 4721-4735 and ping only from the three machines' public addresses, and ssh only from the Mac; the hosts file written by hand (appendix A.8), each line's last column the machine's public address
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+# the hosts file as written by hand, every address shown as <addr>:
+# my own machines: name, ssh target, ssh port, the address the others reach it at
+london   quorate@<addr>   22   <addr>
+iowa   quorate@<addr>   22   <addr>
+mumbai   quorate@<addr>   22   <addr>
+
+# WORLD_KEY=$HOME/.../id_ed25519 sh lab/world.sh status
+london | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.10.0
+iowa   | aarch64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.10.0
+mumbai | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.10.0
+
+# code/lab/out/world/id_ed25519 absent, WORLD_KEY unset: ssh uses its own keys and the agent (the key added with ssh-add)
+ls: code/lab/out/world/id_ed25519: No such file or directory
+london | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.10.0
+iowa   | aarch64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.10.0
+mumbai | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.10.0

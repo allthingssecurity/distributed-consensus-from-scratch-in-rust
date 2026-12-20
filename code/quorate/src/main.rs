@@ -17,6 +17,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         quorate::scenario::main,
     ),
     (
+        "gossip",
+        "chapter 3's gossip node over UDP: quorate gossip --slip NODE:SLIP:AT_MS",
+        quorate::udp::gossip_main,
+    ),
+    (
         "quiz",
         "the chapter's questions, offline: quorate quiz ch01",
         quorate::quiz::main,

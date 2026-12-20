@@ -1,0 +1,73 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario quorum (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario quorum, R=1 W=1: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+t=0.000 ruth     customer: 1 sack, please
+t=0.000 ruth     keeps count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 ruth     message 1 to tom: store count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 ruth     message 2 to alan: store count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 sim      message 2 lost: ruth and alan are cut off
+t=0.000 ruth     timer 1 set for t=0.300
+t=0.000 ruth     to customer: sold; the count is now 4
+t=0.060 tom      message 1 from ruth: store count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.060 tom      keeps count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.060 tom      message 3 to ruth: stored
+t=0.120 ruth     message 3 from tom: stored
+t=0.200 alan     customer: how many sacks are left?
+t=0.200 alan     to customer: 5 left
+t=0.300 ruth     timer 1 fires
+at the end (t=0.300):
+  alan     count 5 [the opening count]; sold 0
+  ruth     count 4 [hlc (10:41:00.000, 0) ruth]; sold 1
+  tom      count 4 [hlc (10:41:00.000, 0) ruth]; sold 0
+customers bought 1 of 5 sacks: 4 left; the copies say alan 5, ruth 4, tom 4
+
+scenario quorum, R=2 W=2: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+t=0.000 ruth     customer: 1 sack, please
+t=0.000 ruth     keeps count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 ruth     message 1 to tom: store count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 ruth     message 2 to alan: store count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 sim      message 2 lost: ruth and alan are cut off
+t=0.000 ruth     timer 1 set for t=0.300
+t=0.060 tom      message 1 from ruth: store count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.060 tom      keeps count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.060 tom      message 3 to ruth: stored
+t=0.120 ruth     message 3 from tom: stored
+t=0.120 ruth     to customer: sold; the count is now 4
+t=0.200 alan     customer: how many sacks are left?
+t=0.200 alan     message 4 to ruth: your count?
+t=0.200 alan     message 5 to tom: your count?
+t=0.200 alan     timer 1 set for t=0.500
+t=0.260 ruth     message 4 from alan: your count?
+t=0.260 ruth     message 6 to alan: count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.260 tom      message 5 from alan: your count?
+t=0.260 tom      message 7 to alan: count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.300 ruth     timer 1 fires
+t=0.320 alan     message 6 from ruth: count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.320 alan     to customer: 4 left
+t=0.320 alan     message 7 from tom: count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.500 alan     timer 1 fires
+at the end (t=0.500):
+  alan     count 5 [the opening count]; sold 0
+  ruth     count 4 [hlc (10:41:00.000, 0) ruth]; sold 1
+  tom      count 4 [hlc (10:41:00.000, 0) ruth]; sold 0
+customers bought 1 of 5 sacks: 4 left; the copies say alan 5, ruth 4, tom 4
+
+scenario quorum, R=2 W=2, ruth cut off: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+t=0.000 ruth     customer: 1 sack, please
+t=0.000 ruth     keeps count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 ruth     message 1 to tom: store count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 sim      message 1 lost: ruth and tom are cut off
+t=0.000 ruth     message 2 to alan: store count 4 [hlc (10:41:00.000, 0) ruth]
+t=0.000 sim      message 2 lost: ruth and alan are cut off
+t=0.000 ruth     timer 1 set for t=0.300
+t=0.300 ruth     timer 1 fires
+t=0.300 ruth     to customer: sorry, 1 of 2 shops answered
+at the end (t=0.300):
+  alan     count 5 [the opening count]; sold 0
+  ruth     count 4 [hlc (10:41:00.000, 0) ruth]; sold 0
+  tom      count 5 [the opening count]; sold 0
+customers bought 0 of 5 sacks: 5 left; the copies say alan 5, ruth 4, tom 5

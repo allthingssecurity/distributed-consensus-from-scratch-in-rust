@@ -1,0 +1,39 @@
+# command: sh lab/world.sh clocks  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud machines standing in for a reader's own, Debian 12: london europe-west2 (e2-micro, x86_64), iowa us-central1 (t2a-standard-1, arm64), mumbai asia-south1 (e2-micro, x86_64)
+# setup: made with plain gcloud commands, not world.sh up; a network of their own whose firewall lets in tcp and udp 4721-4735 and ping only from the three machines' public addresses, and ssh only from the Mac; the hosts file written by hand (appendix A.8), each line's last column the machine's public address
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+london | Stratum         : 2
+london | System time     : 0.000280778 seconds fast of NTP time
+london | Last offset     : +0.000194714 seconds
+london | RMS offset      : 0.004432922 seconds
+london | Frequency       : 91.103 ppm slow
+london | Residual freq   : +0.112 ppm
+london | Skew            : 12.405 ppm
+london | Root delay      : 0.004497042 seconds
+london | Root dispersion : 0.001431755 seconds
+london | Leap status     : Normal
+iowa   | Stratum         : 4
+iowa   | System time     : 0.000016119 seconds fast of NTP time
+iowa   | Last offset     : +0.000304514 seconds
+iowa   | RMS offset      : 0.000325349 seconds
+iowa   | Frequency       : 0.456 ppm fast
+iowa   | Residual freq   : +0.001 ppm
+iowa   | Skew            : 2.729 ppm
+iowa   | Root delay      : 0.051015578 seconds
+iowa   | Root dispersion : 0.001805765 seconds
+iowa   | Leap status     : Normal
+mumbai | Stratum         : 5
+mumbai | System time     : 0.000043904 seconds fast of NTP time
+mumbai | Last offset     : +0.000093741 seconds
+mumbai | RMS offset      : 0.005612242 seconds
+mumbai | Frequency       : 107.269 ppm slow
+mumbai | Residual freq   : +0.051 ppm
+mumbai | Skew            : 4.097 ppm
+mumbai | Root delay      : 0.002715311 seconds
+mumbai | Root dispersion : 0.000482439 seconds
+mumbai | Leap status     : Normal

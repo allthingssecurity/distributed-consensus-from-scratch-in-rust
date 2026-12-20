@@ -1,0 +1,63 @@
+# command: sh lab/maelstrom.sh test -w lin-kv --bin ../target/release/quorate-naive-kv --node-count 3 --concurrency 2n --rate 50 --time-limit 30 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# shown: Maelstrom's standard output from its results map to the end; exit status 0
+INFO [2026-12-20 05:18:19,893] jepsen test runner - jepsen.core {:perf {:latency-graph {:valid? true},
+        :rate-graph {:valid? true},
+        :valid? true},
+ :timeline {:valid? true},
+ :exceptions {:valid? true},
+ :stats {:valid? true,
+         :count 309,
+         :ok-count 223,
+         :fail-count 86,
+         :info-count 0,
+         :by-f {:cas {:valid? true,
+                      :count 106,
+                      :ok-count 23,
+                      :fail-count 83,
+                      :info-count 0},
+                :read {:valid? true,
+                       :count 148,
+                       :ok-count 145,
+                       :fail-count 3,
+                       :info-count 0},
+                :write {:valid? true,
+                        :count 55,
+                        :ok-count 55,
+                        :fail-count 0,
+                        :info-count 0}}},
+ :availability {:valid? true, :ok-fraction 0.72168285},
+ :net {:all {:send-count 780,
+             :recv-count 780,
+             :msg-count 780,
+             :msgs-per-op 2.5242717},
+       :clients {:send-count 624, :recv-count 624, :msg-count 624},
+       :servers {:send-count 156,
+                 :recv-count 156,
+                 :msg-count 156,
+                 :msgs-per-op 0.5048544},
+       :valid? true},
+ :workload {:valid? true,
+            :results {0 {:linearizable {:valid? true,
+                                        :configs ({:model #knossos.model.CASRegister{:value 1},
+                                                   :last-op {:process 0,
+                                                             :type :ok,
+                                                             :f :read,
+                                                             :value 1,
+                                                             :index 617,
+                                                             :time 29975739916},
+                                                   :pending []}),
+                                        :final-paths ()},
+                         :timeline {:valid? true},
+                         :valid? true}},
+            :failures []},
+ :valid? true}
+
+
+Everything looks good! ヽ(‘ー`)ノ

@@ -1,0 +1,21 @@
+# The world lab's hosts file (WRITERS.md, The world lab; appendix-world-lab.md).
+# Copy it to code/lab/world-hosts (git-ignored: it holds addresses) and write
+# one line per machine: NAME SSH-TARGET [PORT] [PEER-ADDRESS]
+#   NAME          a short name, used in every output and in cut/ping (london)
+#   SSH-TARGET    what you would type after ssh: user@address or a Host
+#                 from your ~/.ssh/config
+#   PORT          ssh's port (22 if left out)
+#   PEER-ADDRESS  the address the other machines reach this one at; left
+#                 out, world.sh asks the machine (ip route get), which on one
+#                 private network gives the right one. Machines that meet
+#                 over the internet: the public address, even where the
+#                 cloud's network translates it (start then has the node
+#                 listen on the machine's own address)
+# Each machine: Debian or Ubuntu or alike, x86_64 or arm64, ssh login
+# without a password, sudo without a password (cut and heal only), chrony,
+# ping, nftables or iptables; tcp and udp 4721-4735 and ping open between
+# the machines. quorate on the Nth line uses ports 4720+N and 4730+N.
+# The addresses below are documentation addresses (RFC 5737): replace them.
+london   quorate@192.0.2.10      22
+us-east  quorate@192.0.2.20      22
+mumbai   pi@198.51.100.7         2222   10.8.0.3

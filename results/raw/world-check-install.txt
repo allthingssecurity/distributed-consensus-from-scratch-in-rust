@@ -1,0 +1,31 @@
+# command: sh lab/world.sh install; run 'uname -m; file -b quorate; ./quorate --version'; run 'QUORATE_SEED=swaledale ./quorate sim | sha256sum | cut -c 1-16'  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud machines standing in for a reader's own, Debian 12: london europe-west2 (e2-micro, x86_64), iowa us-central1 (t2a-standard-1, arm64), mumbai asia-south1 (e2-micro, x86_64)
+# setup: made with plain gcloud commands, not world.sh up; a network of their own whose firewall lets in tcp and udp 4721-4735 and ping only from the three machines' public addresses, and ssh only from the Mac; the hosts file written by hand (appendix A.8), each line's last column the machine's public address
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+world: building quorate for aarch64-unknown-linux-musl (rust-lld, release, -j 2)
+world: building quorate for x86_64-unknown-linux-musl (rust-lld, release, -j 2)
+london | x86_64-unknown-linux-musl: quorate 0.10.0
+iowa   | aarch64-unknown-linux-musl: quorate 0.10.0
+mumbai | x86_64-unknown-linux-musl: quorate 0.10.0
+# took: 45 s
+
+london | x86_64
+london | ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, with debug_info, not stripped
+london | quorate 0.10.0
+iowa   | aarch64
+iowa   | ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, with debug_info, not stripped
+iowa   | quorate 0.10.0
+mumbai | x86_64
+mumbai | ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, with debug_info, not stripped
+mumbai | quorate 0.10.0
+
+# the same simulator run on every host, compared with the Mac's (sha256 of the output, first 16 digits)
+mac    | 0c724f2fe7f18a87
+london | 0c724f2fe7f18a87
+iowa   | 0c724f2fe7f18a87
+mumbai | 0c724f2fe7f18a87

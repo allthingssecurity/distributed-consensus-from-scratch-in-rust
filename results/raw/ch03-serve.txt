@@ -1,0 +1,12 @@
+# command: sh lab/maelstrom.sh serve -b 127.0.0.1 -p 4780, then curl -s http://127.0.0.1:4780/ (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# shown: the line Maelstrom logged, the page's HTTP status and its first heading
+Listening on http://127.0.0.1:4780/
+HTTP 200
+<h1>Jepsen</h1>

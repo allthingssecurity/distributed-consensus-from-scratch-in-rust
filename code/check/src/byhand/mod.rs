@@ -12,12 +12,14 @@ pub type Printer = fn(bool);
 mod ch00;
 mod ch01;
 mod ch02;
+mod ch03;
 
 /// (chapter, its printer), one line per chapter: `("ch01", ch01::run)`.
 const CHAPTERS: &[(&str, Printer)] = &[
     ("ch00", ch00::run),
     ("ch01", ch01::run),
     ("ch02", ch02::run),
+    ("ch03", ch03::run),
 ];
 
 /// The chapter's by-hand printer, if its writer has added one.

@@ -1,0 +1,26 @@
+# command: sh lab/world.sh down  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1, sydney australia-southeast1
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+world-gcp: deleting quorate-mumbai in asia-south1-b
+world-gcp: deleting quorate-sydney in australia-southeast1-b
+world-gcp: deleting quorate-london in europe-west2-b
+world-gcp: deleting quorate-us-east in us-east1-b
+world-gcp: deleting quorate-us-west in us-west1-b
+world-gcp: the machines ran 6.1 min (from the first create to the last delete): 5 x 6.1 min = 0.508 machine-hours
+world-gcp: deleting firewall rule quorate-lab-peers
+world-gcp: deleting firewall rule quorate-lab-ssh
+world-gcp: deleting subnet quorate-lab-us-west
+world-gcp: deleting subnet quorate-lab-us-east
+world-gcp: deleting subnet quorate-lab-sydney
+world-gcp: deleting subnet quorate-lab-london
+world-gcp: deleting subnet quorate-lab-mumbai
+world-gcp: deleting network quorate-lab
+world-gcp: what is left of the lab (instances labelled book=consensus, disks, firewall rules, subnets and networks named quorate-lab*):
+world-gcp: nothing
+# took: 96 s, exit status 0
+# session: 8.2 min from up to the end of down (up to the last measurement: 6.6 min)

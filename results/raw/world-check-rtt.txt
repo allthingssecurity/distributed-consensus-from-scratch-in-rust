@@ -1,0 +1,25 @@
+# command: sh lab/world.sh rtt 10  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud machines standing in for a reader's own, Debian 12: london europe-west2 (e2-micro, x86_64), iowa us-central1 (t2a-standard-1, arm64), mumbai asia-south1 (e2-micro, x86_64)
+# setup: made with plain gcloud commands, not world.sh up; a network of their own whose firewall lets in tcp and udp 4721-4735 and ping only from the three machines' public addresses, and ssh only from the Mac; the hosts file written by hand (appendix A.8), each line's last column the machine's public address
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+rtt: 10 pings each way between every pair (ICMP, 0.2 s apart), round trip in ms
+from     to        sent  lost     min  median     avg     max
+london   iowa        10     0    95.4    95.6    95.8    96.6
+london   mumbai      10     0   334.0   334.0   334.0   334.0
+iowa     london      10     0    95.5    95.7    95.8    96.9
+iowa     mumbai      10     0   264.0   264.0   264.0   264.0
+mumbai   london      10     0   333.0   333.0   333.3   334.0
+mumbai   iowa        10     0   264.0   264.0   264.1   265.0
+
+median round trip, both directions together, ms
+           london     iowa   mumbai
+london          -     95.7    334.0
+iowa         95.7        -    264.0
+mumbai      334.0    264.0        -
+
+rtt: the table for the simulator is in code/lab/out/world/rtt.tsv

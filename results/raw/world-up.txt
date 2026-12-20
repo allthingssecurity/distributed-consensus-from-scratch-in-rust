@@ -1,0 +1,17 @@
+# command: sh lab/world.sh up 5  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1, sydney australia-southeast1
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+world-gcp: network quorate-lab
+world-gcp: firewall quorate-lab-peers: tcp and udp 4721-4735 and ping, between the lab's machines only
+world-gcp: firewall quorate-lab-ssh: ssh from this Mac's public address only
+world-gcp: 5 machines (e2-micro, Debian 12, 10 GB standard disk, label book=consensus)
+world-gcp: waiting for ssh
+world-gcp: waiting for chrony
+world-gcp: up: 5 machines in code/lab/world-hosts, ssh for user quorate with code/lab/out/world/id_ed25519
+world-gcp: end the session with: sh lab/world.sh down
+# took: 145 s, exit status 0

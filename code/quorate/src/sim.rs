@@ -114,6 +114,9 @@ pub struct Sim<N: Node> {
     copy: Stream,
     delay: Stream,
     crash: Stream,
+    /// print "timer N set" and "timer N fires" lines (chapter 3's gossip
+    /// rounds turn them off: a timer every round says nothing new)
+    timer_lines: bool,
 }
 
 /// t=1.204: milliseconds as seconds, three decimals.
@@ -139,7 +142,13 @@ impl<N: Node> Sim<N> {
             copy: Stream::new(seed, "duplicate"),
             delay: Stream::new(seed, "delay"),
             crash: Stream::new(seed, "crash"),
+            timer_lines: true,
         }
+    }
+
+    /// Leave timer lines out of the trace (chapter 3).
+    pub fn hide_timers(&mut self) {
+        self.timer_lines = false;
     }
 
     /// The seed word and the fault rates, for a run's first line.
@@ -254,7 +263,9 @@ impl<N: Node> Sim<N> {
                 Input::Message { from, msg }
             }
             Event::Timer(id) => {
-                self.log(&node, format!("timer {id} fires"));
+                if self.timer_lines {
+                    self.log(&node, format!("timer {id} fires"));
+                }
                 Input::Timer(id)
             }
             Event::Crash => {
@@ -299,7 +310,10 @@ impl<N: Node> Sim<N> {
             Effect::Send { to, msg } => self.send(node, &to, msg),
             Effect::SetTimer { id, after } => {
                 let at = self.now + after;
-                self.log(node, format!("timer {id} set for t={}", secs(at)));
+                if self.timer_lines {
+                    let set = format!("timer {id} set for t={}", secs(at));
+                    self.log(node, set);
+                }
                 self.push(at, node, Event::Timer(id));
             }
             Effect::Note(text) => self.log(node, text),

@@ -1,0 +1,23 @@
+# command: sh lab/world.sh install  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1, sydney australia-southeast1
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+world: building quorate for x86_64-unknown-linux-musl (rust-lld, release, -j 2)
+london  | x86_64-unknown-linux-musl: quorate 0.1.0
+us-east | x86_64-unknown-linux-musl: quorate 0.1.0
+us-west | x86_64-unknown-linux-musl: quorate 0.1.0
+mumbai  | x86_64-unknown-linux-musl: quorate 0.1.0
+sydney  | x86_64-unknown-linux-musl: quorate 0.1.0
+# took: 16 s, exit status 0
+
+# the same simulator run on every host, compared with the Mac's (sha256 of the output, first 16 digits)
+mac     | 0c724f2fe7f18a87
+london  | 0c724f2fe7f18a87
+us-east | 0c724f2fe7f18a87
+us-west | 0c724f2fe7f18a87
+mumbai  | 0c724f2fe7f18a87
+sydney  | 0c724f2fe7f18a87

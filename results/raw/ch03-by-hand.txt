@@ -1,0 +1,17 @@
+# command: cargo run -q --release --bin quorate-naive-kv < ch03-copies-without-consensus/by-hand.txt (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# input: code/ch03-copies-without-consensus/by-hand.txt (484 bytes, sha256 f55ae4ec1b8c)
+# date: 2026-12-20
+{"body":{"in_reply_to":1,"msg_id":1,"type":"init_ok"},"dest":"c1","src":"n0"}
+{"body":{"in_reply_to":2,"msg_id":2,"type":"write_ok"},"dest":"c1","src":"n0"}
+{"body":{"key":1,"msg_id":3,"type":"copy","value":5},"dest":"n1","src":"n0"}
+{"body":{"key":1,"msg_id":4,"type":"copy","value":5},"dest":"n2","src":"n0"}
+{"body":{"in_reply_to":3,"msg_id":5,"type":"cas_ok"},"dest":"c1","src":"n0"}
+{"body":{"key":1,"msg_id":6,"type":"copy","value":4},"dest":"n1","src":"n0"}
+{"body":{"key":1,"msg_id":7,"type":"copy","value":4},"dest":"n2","src":"n0"}
+{"body":{"in_reply_to":4,"msg_id":8,"type":"read_ok","value":4},"dest":"c1","src":"n0"}
+{"body":{"code":22,"in_reply_to":5,"msg_id":9,"text":"it is 4, not 5","type":"error"},"dest":"c1","src":"n0"}
+quorate-naive-kv: dropped a message from c1: no whole number "key"

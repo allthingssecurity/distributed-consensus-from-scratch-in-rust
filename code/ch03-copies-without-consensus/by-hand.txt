@@ -1,0 +1,6 @@
+{"src":"c1","dest":"n0","body":{"type":"init","msg_id":1,"node_id":"n0","node_ids":["n0","n1","n2"]}}
+{"src":"c1","dest":"n0","body":{"type":"write","msg_id":2,"key":1,"value":5}}
+{"src":"c1","dest":"n0","body":{"type":"cas","msg_id":3,"key":1,"from":5,"to":4}}
+{"src":"c1","dest":"n0","body":{"type":"read","msg_id":4,"key":1}}
+{"src":"c1","dest":"n0","body":{"type":"cas","msg_id":5,"key":1,"from":5,"to":4}}
+{"src":"c1","dest":"n0","body":{"type":"read","msg_id":6,"key":"flour"}}

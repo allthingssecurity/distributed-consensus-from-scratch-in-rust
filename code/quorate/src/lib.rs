@@ -27,6 +27,16 @@ pub mod till;
 pub mod clock;
 pub mod stamp;
 
+// chapter 3: copies without consensus, and the Maelstrom adapter
+pub mod copies;
+pub mod crdt;
+pub mod gossip;
+pub mod json;
+pub mod maelstrom;
+pub mod naive;
+pub mod register;
+pub mod udp;
+
 pub mod quiz;
 
 /// The version `quorate --version` prints: 0.N.0 at tag chNN.

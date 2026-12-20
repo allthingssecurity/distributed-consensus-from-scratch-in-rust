@@ -1,0 +1,55 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario naive-store (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario naive-store, whole: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+t=0.000 ruth     customer: write key 1 = 5
+t=0.000 ruth     to customer: written
+t=0.000 ruth     message 1 to tom: copy: key 1 = 5
+t=0.000 ruth     message 2 to alan: copy: key 1 = 5
+t=0.060 tom      message 1 from ruth: copy: key 1 = 5
+t=0.060 alan     message 2 from ruth: copy: key 1 = 5
+t=0.300 ruth     customer: set key 1 to 4 if it is 5
+t=0.300 ruth     to customer: done
+t=0.300 ruth     message 3 to tom: copy: key 1 = 4
+t=0.300 ruth     message 4 to alan: copy: key 1 = 4
+t=0.360 tom      message 3 from ruth: copy: key 1 = 4
+t=0.360 alan     message 4 from ruth: copy: key 1 = 4
+t=0.400 tom      customer: read key 1
+t=0.400 tom      to customer: it is 4
+t=0.500 tom      customer: set key 1 to 4 if it is 5
+t=0.500 tom      to customer: error 22: it is 4, not 5
+steps: 1 ruth: write key 1 = 5; 2 ruth: set key 1 to 4 if it is 5; 3 tom: read key 1; 4 tom: set key 1 to 4 if it is 5
+copy of key 1   after 1  after 2  after 3  after 4
+ruth                  5        4        4        4
+tom                   5        4        4        4
+alan                  5        4        4        4
+
+scenario naive-store, ruth cut off from t=0.200: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+t=0.000 ruth     customer: write key 1 = 5
+t=0.000 ruth     to customer: written
+t=0.000 ruth     message 1 to tom: copy: key 1 = 5
+t=0.000 ruth     message 2 to alan: copy: key 1 = 5
+t=0.060 tom      message 1 from ruth: copy: key 1 = 5
+t=0.060 alan     message 2 from ruth: copy: key 1 = 5
+t=0.300 ruth     customer: set key 1 to 4 if it is 5
+t=0.300 ruth     to customer: done
+t=0.300 ruth     message 3 to tom: copy: key 1 = 4
+t=0.300 sim      message 3 lost: ruth and tom are cut off
+t=0.300 ruth     message 4 to alan: copy: key 1 = 4
+t=0.300 sim      message 4 lost: ruth and alan are cut off
+t=0.400 tom      customer: read key 1
+t=0.400 tom      to customer: it is 5
+t=0.500 tom      customer: set key 1 to 4 if it is 5
+t=0.500 tom      to customer: done
+t=0.500 tom      message 5 to ruth: copy: key 1 = 4
+t=0.500 sim      message 5 lost: tom and ruth are cut off
+t=0.500 tom      message 6 to alan: copy: key 1 = 4
+t=0.560 alan     message 6 from tom: copy: key 1 = 4
+steps: 1 ruth: write key 1 = 5; 2 ruth: set key 1 to 4 if it is 5; 3 tom: read key 1; 4 tom: set key 1 to 4 if it is 5
+copy of key 1   after 1  after 2  after 3  after 4
+ruth                  5        4        4        4
+tom                   5        5        5        4
+alan                  5        5        5        4

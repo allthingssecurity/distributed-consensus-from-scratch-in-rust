@@ -1,0 +1,49 @@
+# command: sh lab/world.sh cut london iowa; ping london iowa 5; ping london mumbai 5; heal; ping london iowa 5  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 3 Google Cloud machines standing in for a reader's own, Debian 12: london europe-west2 (e2-micro, x86_64), iowa us-central1 (t2a-standard-1, arm64), mumbai asia-south1 (e2-micro, x86_64)
+# setup: made with plain gcloud commands, not world.sh up; a network of their own whose firewall lets in tcp and udp 4721-4735 and ping only from the three machines' public addresses, and ssh only from the Mac; the hosts file written by hand (appendix A.8), each line's last column the machine's public address
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+cut: london drops every packet from iowa
+london | -A INPUT -s iowa/32 -m comment --comment quorate_cut -j DROP
+cut: iowa drops every packet from london
+iowa | -A INPUT -s london/32 -m comment --comment quorate_cut -j DROP
+
+ping: london to iowa, 5 pings
+PING iowa (iowa) 56(84) bytes of data.
+
+--- iowa ping statistics ---
+5 packets transmitted, 0 received, 100% packet loss, time 814ms
+
+# ping's exit status: 1
+
+ping: london to mumbai, 5 pings
+PING mumbai (mumbai) 56(84) bytes of data.
+64 bytes from mumbai: icmp_seq=1 ttl=50 time=335 ms
+64 bytes from mumbai: icmp_seq=2 ttl=50 time=334 ms
+64 bytes from mumbai: icmp_seq=3 ttl=50 time=334 ms
+64 bytes from mumbai: icmp_seq=4 ttl=50 time=334 ms
+64 bytes from mumbai: icmp_seq=5 ttl=50 time=334 ms
+
+--- mumbai ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 802ms
+rtt min/avg/max/mdev = 333.817/334.177/334.829/0.346 ms, pipe 2
+
+london | cut removed
+iowa   | cut removed
+mumbai | no cut
+
+ping: london to iowa, 5 pings
+PING iowa (iowa) 56(84) bytes of data.
+64 bytes from iowa: icmp_seq=1 ttl=52 time=96.5 ms
+64 bytes from iowa: icmp_seq=2 ttl=52 time=95.7 ms
+64 bytes from iowa: icmp_seq=3 ttl=52 time=95.9 ms
+64 bytes from iowa: icmp_seq=4 ttl=52 time=95.8 ms
+64 bytes from iowa: icmp_seq=5 ttl=52 time=95.6 ms
+
+--- iowa ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 803ms
+rtt min/avg/max/mdev = 95.585/95.884/96.454/0.305 ms

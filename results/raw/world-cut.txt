@@ -1,0 +1,62 @@
+# command: sh lab/world.sh ping london mumbai 5; cut london mumbai; ping london mumbai 5; ping london us-east 5; heal; ping london mumbai 5  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1, sydney australia-southeast1
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+ping: london to mumbai, 5 pings
+PING mumbai (mumbai) 56(84) bytes of data.
+64 bytes from mumbai: icmp_seq=1 ttl=64 time=400 ms
+64 bytes from mumbai: icmp_seq=2 ttl=64 time=395 ms
+64 bytes from mumbai: icmp_seq=3 ttl=64 time=395 ms
+64 bytes from mumbai: icmp_seq=4 ttl=64 time=395 ms
+64 bytes from mumbai: icmp_seq=5 ttl=64 time=395 ms
+
+--- mumbai ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 807ms
+rtt min/avg/max/mdev = 394.839/396.057/400.252/2.101 ms, pipe 2
+
+cut: london drops every packet from mumbai
+london | -A INPUT -s mumbai/32 -m comment --comment quorate_cut -j DROP
+cut: mumbai drops every packet from london
+mumbai | -A INPUT -s london/32 -m comment --comment quorate_cut -j DROP
+
+ping: london to mumbai, 5 pings
+PING mumbai (mumbai) 56(84) bytes of data.
+
+--- mumbai ping statistics ---
+5 packets transmitted, 0 received, 100% packet loss, time 814ms
+
+# ping's exit status: 1
+
+ping: london to us-east, 5 pings
+PING us-east (us-east) 56(84) bytes of data.
+64 bytes from us-east: icmp_seq=1 ttl=64 time=89.5 ms
+64 bytes from us-east: icmp_seq=2 ttl=64 time=85.5 ms
+64 bytes from us-east: icmp_seq=3 ttl=64 time=85.4 ms
+64 bytes from us-east: icmp_seq=4 ttl=64 time=85.8 ms
+64 bytes from us-east: icmp_seq=5 ttl=64 time=85.6 ms
+
+--- us-east ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 802ms
+rtt min/avg/max/mdev = 85.353/86.360/89.458/1.556 ms
+
+london  | cut removed
+us-east | no cut
+us-west | no cut
+mumbai  | cut removed
+sydney  | no cut
+
+ping: london to mumbai, 5 pings
+PING mumbai (mumbai) 56(84) bytes of data.
+64 bytes from mumbai: icmp_seq=1 ttl=64 time=402 ms
+64 bytes from mumbai: icmp_seq=2 ttl=64 time=395 ms
+64 bytes from mumbai: icmp_seq=3 ttl=64 time=395 ms
+64 bytes from mumbai: icmp_seq=4 ttl=64 time=395 ms
+64 bytes from mumbai: icmp_seq=5 ttl=64 time=395 ms
+
+--- mumbai ping statistics ---
+5 packets transmitted, 5 received, 0% packet loss, time 818ms
+rtt min/avg/max/mdev = 394.891/396.481/401.720/2.623 ms, pipe 2

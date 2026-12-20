@@ -1,0 +1,110 @@
+# command: sh lab/maelstrom.sh test -w lin-kv --bin ../target/release/quorate-naive-kv --node-count 3 --concurrency 2n --rate 50 --time-limit 30 (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# try 1 of 10: exit status 1, Analysis invalid!
+# try 2 of 10: exit status 0, Everything looks good!
+# try 3 of 10: exit status 0, Everything looks good!
+# try 4 of 10: exit status 0, Everything looks good!
+# try 5 of 10: exit status 0, Everything looks good!
+# try 6 of 10: exit status 1, Analysis invalid!
+# try 7 of 10: exit status 1, Analysis invalid!
+# try 8 of 10: exit status 0, Everything looks good!
+# try 9 of 10: exit status 0, Everything looks good!
+# try 10 of 10: exit status 0, Everything looks good!
+# invalid in 3 of 10 tries; shown below: try 1
+# shown: Maelstrom's standard output from its results map to the end; exit status 1
+INFO [2026-12-20 05:52:49,178] jepsen test runner - jepsen.core {:perf {:latency-graph {:valid? true},
+        :rate-graph {:valid? true},
+        :valid? true},
+ :timeline {:valid? true},
+ :exceptions {:valid? true},
+ :stats {:valid? true,
+         :count 158,
+         :ok-count 114,
+         :fail-count 44,
+         :info-count 0,
+         :by-f {:cas {:valid? true,
+                      :count 51,
+                      :ok-count 9,
+                      :fail-count 42,
+                      :info-count 0},
+                :read {:valid? true,
+                       :count 87,
+                       :ok-count 85,
+                       :fail-count 2,
+                       :info-count 0},
+                :write {:valid? true,
+                        :count 20,
+                        :ok-count 20,
+                        :fail-count 0,
+                        :info-count 0}}},
+ :availability {:valid? true, :ok-fraction 0.721519},
+ :net {:all {:send-count 380,
+             :recv-count 380,
+             :msg-count 380,
+             :msgs-per-op 2.4050634},
+       :clients {:send-count 322, :recv-count 322, :msg-count 322},
+       :servers {:send-count 58,
+                 :recv-count 58,
+                 :msg-count 58,
+                 :msgs-per-op 0.36708862},
+       :valid? true},
+ :workload {:valid? false,
+            :results {0 {:linearizable {:valid? false,
+                                        :configs ({:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 1,
+                                                             :type :ok,
+                                                             :f :read,
+                                                             :value 0,
+                                                             :index 128,
+                                                             :time 12118810250},
+                                                   :pending [{:process 0,
+                                                              :type :invoke,
+                                                              :f :read,
+                                                              :value 4,
+                                                              :index 126,
+                                                              :time 12098932584}]}),
+                                        :final-paths ([{:op {:process 1,
+                                                             :type :ok,
+                                                             :f :read,
+                                                             :value 0,
+                                                             :index 128,
+                                                             :time 12118810250},
+                                                        :model #knossos.model.CASRegister{:value 0}}
+                                                       {:op {:process 0,
+                                                             :type :ok,
+                                                             :f :read,
+                                                             :value 4,
+                                                             :index 131,
+                                                             :time 12123656625},
+                                                        :model #knossos.model.Inconsistent{:msg "can't read 4 from register 0"}}]),
+                                        :previous-ok {:process 2,
+                                                      :type :ok,
+                                                      :f :read,
+                                                      :value 0,
+                                                      :index 130,
+                                                      :time 12121719417},
+                                        :last-op {:process 1,
+                                                  :type :ok,
+                                                  :f :read,
+                                                  :value 0,
+                                                  :index 128,
+                                                  :time 12118810250},
+                                        :op {:process 0,
+                                             :type :ok,
+                                             :f :read,
+                                             :value 4,
+                                             :index 131,
+                                             :time 12123656625}},
+                         :timeline {:valid? true},
+                         :valid? false}},
+            :failures [0]},
+ :valid? false}
+
+
+Analysis invalid! (ﾉಥ益ಥ）ﾉ ┻━┻

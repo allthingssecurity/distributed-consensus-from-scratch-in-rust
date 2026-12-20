@@ -16,9 +16,9 @@ use crate::stamp::{Show, Stamped, Tagged};
 use crate::till::{Msg, Till, Unsure};
 
 /// How long a customer at Tom's or Alan's till waits for the book.
-const PATIENCE: Millis = 300;
+pub(crate) const PATIENCE: Millis = 300;
 /// No run goes past this pretend time (10 simulated seconds).
-const UNTIL: Millis = 10_000;
+pub(crate) const UNTIL: Millis = 10_000;
 
 /// Fault rates given on the command line: each one given replaces the
 /// scenario's own; the others stay as the scenario sets them.
@@ -32,7 +32,7 @@ pub struct Rates {
 }
 
 impl Rates {
-    fn over(&self, mut f: Faults) -> Faults {
+    pub(crate) fn over(&self, mut f: Faults) -> Faults {
         f.lose = self.lose.unwrap_or(f.lose);
         f.duplicate = self.duplicate.unwrap_or(f.duplicate);
         f.delay = self.delay.unwrap_or(f.delay);
@@ -68,6 +68,36 @@ pub const SCENARIOS: &[(&str, &str, Scenario)] = &[
         set_back,
     ),
     ("drift", "three till clocks over a week", drift),
+    (
+        "gossip",
+        "slips spread by gossip; tom cut off",
+        crate::copies::gossip,
+    ),
+    (
+        "counter",
+        "a grow-only counter; alan cut off",
+        crate::copies::counter,
+    ),
+    (
+        "returned-sack",
+        "an add of -1 to the counter",
+        crate::copies::returned_sack,
+    ),
+    (
+        "quorum",
+        "a sale and a count, R and W",
+        crate::copies::quorum,
+    ),
+    (
+        "sunday",
+        "two sales at once; last-writer-wins",
+        crate::copies::sunday,
+    ),
+    (
+        "naive-store",
+        "the naive store, whole and cut",
+        crate::copies::naive_store,
+    ),
 ];
 
 /// The three shops: ruth keeps the book, which starts at `sacks`.
@@ -202,15 +232,16 @@ fn cannot_tell(seed: &str, rates: &Rates) -> Vec<String> {
 // ---- chapter 2: the tills' own clocks ----
 
 /// Chapter 2's Saturday: the true time at t=0 is 10:41:00.000.
-const TEN_41: Millis = (10 * 3600 + 41 * 60) * 1000;
+pub(crate) const TEN_41: Millis = (10 * 3600 + 41 * 60) * 1000;
 /// The tills were last set right a week before: 168 hours.
-const WEEK: i64 = 7 * 24 * HOUR;
+pub(crate) const WEEK: i64 = 7 * 24 * HOUR;
 
 /// Each shop's till: ruth's gains 50 ms an hour, tom's loses 25 ms an
 /// hour, alan's keeps time (he sets it by the radio each morning).
-const TILLS: [(&str, i64); 3] = [("ruth", 50), ("tom", -25), ("alan", 0)];
+pub(crate) const TILLS: [(&str, i64); 3] =
+    [("ruth", 50), ("tom", -25), ("alan", 0)];
 
-fn till_clock(gain_per_hour: i64, set_at: i64) -> TillClock {
+pub(crate) fn till_clock(gain_per_hour: i64, set_at: i64) -> TillClock {
     TillClock {
         start: TEN_41,
         gain_per_hour,
@@ -219,7 +250,7 @@ fn till_clock(gain_per_hour: i64, set_at: i64) -> TillClock {
 }
 
 /// How a till keeps time, in words.
-fn rate(gain: i64) -> String {
+pub(crate) fn rate(gain: i64) -> String {
     match gain {
         0 => "keeps time:".to_string(),
         g if g > 0 => format!("gains {g} ms an hour:"),

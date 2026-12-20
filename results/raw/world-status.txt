@@ -1,0 +1,14 @@
+# command: sh lab/world.sh status  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1, sydney australia-southeast1
+# measured: on Google Cloud machines; a reader's round trips, clock offsets and times will differ
+london  | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.1.0
+us-east | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.1.0
+us-west | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.1.0
+mumbai  | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.1.0
+sydney  | x86_64, Debian GNU/Linux 12 (bookworm); chrony: Normal; sudo: yes; firewall: /usr/sbin/iptables; quorate: quorate 0.1.0
+# took: 3 s, exit status 0

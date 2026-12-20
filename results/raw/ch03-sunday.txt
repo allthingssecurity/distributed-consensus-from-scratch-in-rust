@@ -1,0 +1,58 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario sunday (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario sunday: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+till clocks at t=0 (true time 10:41:00.000), last set right 168 hours before:
+  ruth     gains 50 ms an hour:   reads 10:41:08.400
+  tom      loses 25 ms an hour:   reads 10:40:55.800
+  alan     keeps time:            reads 10:41:00.000
+t=0.100 ruth     customer: 2 sacks, please
+t=0.100 ruth     keeps count 3 [hlc (10:41:08.500, 0) ruth]
+t=0.100 ruth     message 1 to tom: store count 3 [hlc (10:41:08.500, 0) ruth]
+t=0.100 ruth     message 2 to alan: store count 3 [hlc (10:41:08.500, 0) ruth]
+t=0.100 ruth     timer 1 set for t=0.400
+t=0.110 tom      customer: 1 sack, please
+t=0.110 tom      keeps count 4 [hlc (10:40:55.910, 0) tom]
+t=0.110 tom      message 3 to ruth: store count 4 [hlc (10:40:55.910, 0) tom]
+t=0.110 tom      message 4 to alan: store count 4 [hlc (10:40:55.910, 0) tom]
+t=0.110 tom      timer 1 set for t=0.410
+t=0.160 tom      message 1 from ruth: store count 3 [hlc (10:41:08.500, 0) ruth]
+t=0.160 tom      keeps count 3 [hlc (10:41:08.500, 0) ruth]
+t=0.160 tom      message 5 to ruth: stored
+t=0.160 alan     message 2 from ruth: store count 3 [hlc (10:41:08.500, 0) ruth]
+t=0.160 alan     keeps count 3 [hlc (10:41:08.500, 0) ruth]
+t=0.160 alan     message 6 to ruth: stored
+t=0.170 ruth     message 3 from tom: store count 4 [hlc (10:40:55.910, 0) tom]
+t=0.170 ruth     drops count 4 [hlc (10:40:55.910, 0) tom]: holds a newer one
+t=0.170 ruth     message 7 to tom: stored
+t=0.170 alan     message 4 from tom: store count 4 [hlc (10:40:55.910, 0) tom]
+t=0.170 alan     drops count 4 [hlc (10:40:55.910, 0) tom]: holds a newer one
+t=0.170 alan     message 8 to tom: stored
+t=0.220 ruth     message 5 from tom: stored
+t=0.220 ruth     to customer: sold; the count is now 3
+t=0.220 ruth     message 6 from alan: stored
+t=0.230 tom      message 7 from ruth: stored
+t=0.230 tom      to customer: sold; the count is now 4
+t=0.230 tom      message 8 from alan: stored
+t=0.400 ruth     timer 1 fires
+t=0.410 tom      timer 1 fires
+t=1.000 alan     customer: how many sacks are left?
+t=1.000 alan     message 9 to ruth: your count?
+t=1.000 alan     message 10 to tom: your count?
+t=1.000 alan     timer 1 set for t=1.300
+t=1.060 ruth     message 9 from alan: your count?
+t=1.060 ruth     message 11 to alan: count 3 [hlc (10:41:08.500, 0) ruth]
+t=1.060 tom      message 10 from alan: your count?
+t=1.060 tom      message 12 to alan: count 3 [hlc (10:41:08.500, 0) ruth]
+t=1.120 alan     message 11 from ruth: count 3 [hlc (10:41:08.500, 0) ruth]
+t=1.120 alan     to customer: 3 left
+t=1.120 alan     message 12 from tom: count 3 [hlc (10:41:08.500, 0) ruth]
+t=1.300 alan     timer 1 fires
+at the end (t=1.300):
+  alan     count 3 [hlc (10:41:08.500, 0) ruth]; sold 0
+  ruth     count 3 [hlc (10:41:08.500, 0) ruth]; sold 2
+  tom      count 3 [hlc (10:41:08.500, 0) ruth]; sold 1
+customers bought 3 of 5 sacks: 2 left; the copies say alan 3, ruth 3, tom 3

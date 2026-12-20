@@ -1,0 +1,14 @@
+# world-rtt.tsv: from results/raw/world-rtt.txt; read by the simulator (WRITERS.md, The world lab)
+# (20 ICMP pings each way, 0.2 s apart; both directions' replies together: sh lab/world.sh rtt 20)
+# date: 2026-12-20
+a	b	rtt_ms
+london	us-east	96.5
+london	us-west	155.0
+london	mumbai	395.0
+london	sydney	301.0
+us-east	us-west	65.4
+us-east	mumbai	312.0
+us-east	sydney	201.0
+us-west	mumbai	239.0
+us-west	sydney	166.0
+mumbai	sydney	150.0

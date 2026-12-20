@@ -1,6 +1,6 @@
 [package]
 name = "quorate"
-version = "0.2.0"
+version = "0.3.0"
 description = "Distributed consensus built from scratch for the book \"Distributed Consensus from Scratch in Rust\""
 edition.workspace = true
 rust-version.workspace = true
@@ -22,6 +22,20 @@ path = "src/main.rs"
 [[bin]]
 name = "quorate-echo"
 path = "src/bin/quorate-echo.rs"
+
+# Chapter 3's Maelstrom nodes: one small program per kind of node, each
+# handing its node to the Maelstrom adapter (src/maelstrom.rs).
+[[bin]]
+name = "quorate-broadcast"
+path = "src/bin/quorate-broadcast.rs"
+
+[[bin]]
+name = "quorate-counter"
+path = "src/bin/quorate-counter.rs"
+
+[[bin]]
+name = "quorate-naive-kv"
+path = "src/bin/quorate-naive-kv.rs"
 
 # No dependencies, on purpose: the standard library only (OUTLINE.md).
 # Nothing is ever added here, not even behind a feature.
