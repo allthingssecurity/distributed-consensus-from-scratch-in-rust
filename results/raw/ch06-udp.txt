@@ -1,0 +1,36 @@
+# command: QUORATE_LISTEN=127.0.0.1:472N QUORATE_PEERS=ruth=127.0.0.1:4721,tom=127.0.0.1:4722,alan=127.0.0.1:4723,jess=127.0.0.1:4724 cargo run -q --release -- raft --start-at START --until 16 --prefer ruth --shops ruth,tom,alan --writes 500 --change 4000:ruth:join:jess --change 6000:ruth:promote:jess --data lab/out/ch06/udp/data, once for each N; tom's killed at 9 s and started again at 11 s (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# quorate raft's defaults: election timeout 1000..2000 ms (ruth's 500..999 ms), heartbeat 100 ms, PreVote and CheckQuorum on
+# the Mac's steps:
+t=9.177 mac      kill -9 tom's process
+t=11.248 mac      tom's process started again, same command
+# the leader's lines, the changes, and tom's two starts (customers' lines and messages are not shown)
+t=0.086 alan     follower in term 0, last line (0, term 0); election timer 1041 ms
+t=0.090 jess     follower in term 0, last line (0, term 0); election timer 1666 ms
+t=0.090 ruth     follower in term 0, last line (0, term 0); election timer 838 ms
+t=0.090 tom      follower in term 0, last line (0, term 0); election timer 1958 ms
+t=0.954 ruth     leader in term 1 with votes from ruth, tom
+t=4.001 ruth     customer: change: jess joins as a learner
+t=4.026 ruth     change done: jess joins as a learner (line 14)
+t=6.002 ruth     customer: change: jess becomes a voter
+t=6.021 ruth     change done: jess becomes a voter (line 27)
+t=11.358 tom      restarts from 49 records on its disk: term 1, voted for ruth, lines 1 to 46, the last from term 1; election timer 1958 ms
+at the end (t=16.001): alan follower in term 1, leader ruth, voted for ruth; shops ruth tom alan jess; ledger of 70 lines, the last from term 1; commit 70
+at the end (t=16.001): jess follower in term 1, leader ruth; shops ruth tom alan jess; ledger of 70 lines, the last from term 1; commit 70
+at the end (t=16.001): ruth leader in term 1, voted for ruth; shops ruth tom alan jess; ledger of 70 lines, the last from term 1; commit 70
+at the end (t=16.001): tom follower in term 1, leader ruth, voted for ruth; shops ruth tom alan jess; ledger of 70 lines, the last from term 1; commit 70
+# tom's disk when his process started again (lab/out/ch06/udp/data/tom.wal): the first 6 records and the last 2, of 49
+term 1
+vote none
+vote ruth
+line 1 {"term":1}
+line 2 {"at":"alan","client":"customer","req":{"key":1,"msg_id":1,"type":"write","value":1},"term":1}
+line 3 {"at":"ruth","client":"customer","req":{"key":2,"msg_id":1,"type":"write","value":1},"term":1}
+...
+line 45 {"at":"tom","client":"customer","req":{"key":3,"msg_id":14,"type":"write","value":14},"term":1}
+line 46 {"at":"alan","client":"customer","req":{"key":1,"msg_id":15,"type":"write","value":15},"term":1}

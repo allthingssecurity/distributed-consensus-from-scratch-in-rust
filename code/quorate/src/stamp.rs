@@ -181,6 +181,9 @@ impl<N: Node> Node for Stamped<N> {
                     Effect::SetTimer { id, after }
                 }
                 Effect::Note(text) => Effect::Note(text),
+                Effect::Persist { text, whole } => {
+                    Effect::Persist { text, whole }
+                }
             });
         }
         out

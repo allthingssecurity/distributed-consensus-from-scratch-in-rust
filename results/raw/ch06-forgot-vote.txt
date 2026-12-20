@@ -1,0 +1,178 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario forgot-vote (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario forgot-vote, alan restarts with nothing on its disk (chapter 5's quorate): seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+plain Raft; election timeouts set by hand: ruth 300 ms, tom 330 ms, alan 1000 ms; heartbeat every 50 ms (heartbeats and their replies are not shown)
+alan crashes at t=0.370 and restarts at t=0.380; customers: at t=0.430 at ruth, write key 1 = 5; at t=0.460 at tom, write key 1 = 7
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 300 ms
+t=0.000 tom      follower in term 0, last line (0, term 0); election timer 330 ms
+t=0.000 alan     follower in term 0, last line (0, term 0); election timer 1000 ms
+t=0.300 ruth     heard no leader for 300 ms: candidate in term 1, votes for itself; election timer 300 ms
+t=0.300 ruth     message 1 to tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.300 ruth     message 2 to alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.330 tom      heard no leader for 330 ms: candidate in term 1, votes for itself; election timer 330 ms
+t=0.330 tom      message 3 to ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.330 tom      message 4 to alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.360 tom      message 1 from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.360 tom      refused ruth's vote: voted for tom in term 1
+t=0.360 tom      message 5 to ruth: vote refused, term 1
+t=0.360 alan     message 2 from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.360 alan     term 0 -> 1: follower
+t=0.360 alan     votes for ruth in term 1
+t=0.360 alan     message 6 to ruth: vote granted, term 1
+t=0.370 sim      alan crashes
+t=0.380 sim      alan restarts with nothing on its disk
+t=0.380 alan     restarts with nothing on its disk: term 0, no vote, no lines after it; election timer 1000 ms
+t=0.390 ruth     message 3 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.390 ruth     refused tom's vote: voted for ruth in term 1
+t=0.390 ruth     message 7 to tom: vote refused, term 1
+t=0.390 alan     message 4 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.390 alan     term 0 -> 1: follower
+t=0.390 alan     votes for tom in term 1
+t=0.390 alan     message 8 to tom: vote granted, term 1
+t=0.420 ruth     message 5 from tom: vote refused, term 1
+t=0.420 ruth     message 6 from alan: vote granted, term 1
+t=0.420 ruth     leader in term 1 with votes from alan, ruth
+t=0.420 ruth     writes line 1: a blank line for term 1
+t=0.420 ruth     message 9 to tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.420 ruth     message 10 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.430 ruth     customer: write key 1 = 5
+t=0.430 ruth     message 11 to tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.430 ruth     message 12 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.450 tom      message 7 from ruth: vote refused, term 1
+t=0.450 tom      message 8 from alan: vote granted, term 1
+t=0.450 tom      leader in term 1 with votes from alan, tom
+t=0.450 tom      writes line 1: a blank line for term 1
+t=0.450 tom      message 13 to ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.450 tom      message 14 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.460 tom      customer: write key 1 = 7
+t=0.460 tom      message 15 to ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.460 tom      message 16 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.480 tom      message 9 from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.480 tom      follows ruth in term 1
+t=0.480 alan     message 10 from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.480 alan     follows ruth in term 1
+t=0.480 alan     writes line 1 (t1)
+t=0.490 tom      message 11 from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.490 alan     message 12 from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.490 alan     writes line 2 (t1)
+t=0.510 ruth     message 13 from tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.510 ruth     follows tom in term 1
+t=0.510 alan     message 14 from tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.510 alan     follows tom in term 1
+t=0.520 ruth     message 15 from tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.520 alan     message 16 from tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.530 alan     follows ruth in term 1
+t=0.820 ruth     heard no leader for 300 ms: candidate in term 2, votes for itself; election timer 300 ms
+t=0.820 ruth     message 29 to tom: RequestVote term 2, last_log_index 2, last_log_term 1
+t=0.820 ruth     message 30 to alan: RequestVote term 2, last_log_index 2, last_log_term 1
+t=0.860 tom      heard no leader for 330 ms: candidate in term 2, votes for itself; election timer 330 ms
+t=0.860 tom      message 31 to ruth: RequestVote term 2, last_log_index 2, last_log_term 1
+t=0.860 tom      message 32 to alan: RequestVote term 2, last_log_index 2, last_log_term 1
+t=0.880 tom      message 29 from ruth: RequestVote term 2, last_log_index 2, last_log_term 1
+t=0.880 tom      refused ruth's vote: voted for tom in term 2
+t=0.880 tom      message 33 to ruth: vote refused, term 2
+t=0.880 alan     message 30 from ruth: RequestVote term 2, last_log_index 2, last_log_term 1
+t=0.880 alan     term 1 -> 2: follower
+t=0.880 alan     votes for ruth in term 2
+t=0.880 alan     message 34 to ruth: vote granted, term 2
+t=0.920 ruth     message 31 from tom: RequestVote term 2, last_log_index 2, last_log_term 1
+t=0.920 ruth     refused tom's vote: voted for ruth in term 2
+t=0.920 ruth     message 35 to tom: vote refused, term 2
+t=0.920 alan     message 32 from tom: RequestVote term 2, last_log_index 2, last_log_term 1
+t=0.920 alan     refused tom's vote: voted for ruth in term 2
+t=0.920 alan     message 36 to tom: vote refused, term 2
+t=0.940 ruth     message 33 from tom: vote refused, term 2
+t=0.940 ruth     message 34 from alan: vote granted, term 2
+t=0.940 ruth     leader in term 2 with votes from alan, ruth
+t=0.940 ruth     writes line 3: a blank line for term 2
+t=0.940 ruth     message 37 to tom: AppendEntries term 2, prev_log_index 2, prev_log_term 1, entries [t2], leader_commit 0
+t=0.940 ruth     message 38 to alan: AppendEntries term 2, prev_log_index 2, prev_log_term 1, entries [t2], leader_commit 0
+t=0.980 tom      message 35 from ruth: vote refused, term 2
+t=0.980 tom      message 36 from alan: vote refused, term 2
+t=1.000 tom      message 37 from ruth: AppendEntries term 2, prev_log_index 2, prev_log_term 1, entries [t2], leader_commit 0
+t=1.000 tom      follows ruth in term 2
+t=1.000 tom      writes line 3 (t2)
+t=1.000 alan     message 38 from ruth: AppendEntries term 2, prev_log_index 2, prev_log_term 1, entries [t2], leader_commit 0
+t=1.000 alan     follows ruth in term 2
+t=1.000 alan     writes line 3 (t2)
+t=1.060 ruth     commit index 0 -> 3: line 3, from term 2, is on ruth, tom
+3 leader(s) elected: ruth in term 1 at t=0.420; tom in term 1 at t=0.450; ruth in term 2 at t=0.940
+each shop's ledger at the end:
+  ruth  1 t1 blank | 2 t1 write key 1 = 5 | 3 t2 blank (commit 3)
+  tom   1 t1 blank | 2 t1 write key 1 = 7 | 3 t2 blank (commit 3)
+  alan  1 t1 blank | 2 t1 write key 1 = 5 | 3 t2 blank (commit 3)
+key 1: ruth 5, tom 7, alan 5
+
+scenario forgot-vote, alan restarts reading its disk: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+plain Raft; election timeouts set by hand: ruth 300 ms, tom 330 ms, alan 1000 ms; heartbeat every 50 ms (heartbeats and their replies are not shown)
+alan crashes at t=0.370 and restarts at t=0.380; customers: at t=0.430 at ruth, write key 1 = 5; at t=0.460 at tom, write key 1 = 7
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 300 ms
+t=0.000 tom      follower in term 0, last line (0, term 0); election timer 330 ms
+t=0.000 alan     follower in term 0, last line (0, term 0); election timer 1000 ms
+t=0.300 ruth     heard no leader for 300 ms: candidate in term 1, votes for itself; election timer 300 ms
+t=0.300 ruth     message 1 to tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.300 ruth     message 2 to alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.330 tom      heard no leader for 330 ms: candidate in term 1, votes for itself; election timer 330 ms
+t=0.330 tom      message 3 to ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.330 tom      message 4 to alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.360 tom      message 1 from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.360 tom      refused ruth's vote: voted for tom in term 1
+t=0.360 tom      message 5 to ruth: vote refused, term 1
+t=0.360 alan     message 2 from ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.360 alan     on disk: term 1; vote none; vote ruth
+t=0.360 alan     term 0 -> 1: follower
+t=0.360 alan     votes for ruth in term 1
+t=0.360 alan     message 6 to ruth: vote granted, term 1
+t=0.370 sim      alan crashes
+t=0.380 sim      alan restarts and reads its disk: 3 records
+t=0.380 alan     restarts from 3 records on its disk: term 1, voted for ruth, no lines after it; election timer 1000 ms
+t=0.390 ruth     message 3 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.390 ruth     refused tom's vote: voted for ruth in term 1
+t=0.390 ruth     message 7 to tom: vote refused, term 1
+t=0.390 alan     message 4 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.390 alan     refused tom's vote: voted for ruth in term 1
+t=0.390 alan     message 8 to tom: vote refused, term 1
+t=0.420 ruth     message 5 from tom: vote refused, term 1
+t=0.420 ruth     message 6 from alan: vote granted, term 1
+t=0.420 ruth     leader in term 1 with votes from alan, ruth
+t=0.420 ruth     writes line 1: a blank line for term 1
+t=0.420 ruth     message 9 to tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.420 ruth     message 10 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.430 ruth     customer: write key 1 = 5
+t=0.430 ruth     message 11 to tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.430 ruth     message 12 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.450 tom      message 7 from ruth: vote refused, term 1
+t=0.450 tom      message 8 from alan: vote refused, term 1
+t=0.460 tom      customer: write key 1 = 7
+t=0.460 tom      answers customer's request 1 after 0 ms
+t=0.460 tom      to customer: error 11: no leader known
+t=0.480 tom      message 9 from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.480 tom      follows ruth in term 1
+t=0.480 tom      writes line 1 (t1)
+t=0.480 alan     message 10 from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.480 alan     on disk: line 1 {"term":1}
+t=0.480 alan     follows ruth in term 1
+t=0.480 alan     writes line 1 (t1)
+t=0.490 tom      message 11 from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.490 tom      writes line 2 (t1)
+t=0.490 alan     message 12 from ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1 t1], leader_commit 0
+t=0.490 alan     on disk: line 2 {"at":"ruth","client":"customer","req":{"key":1,"msg_id":1,"type":"write","value":5},"term":1}
+t=0.490 alan     writes line 2 (t1)
+t=0.540 ruth     commit index 0 -> 1: line 1, from term 1, is on ruth, tom
+t=0.540 ruth     message 23 to tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=0.540 ruth     message 24 to alan: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=0.550 ruth     commit index 1 -> 2: line 2, from term 1, is on ruth, tom
+t=0.550 ruth     answers customer's request 1 after 120 ms
+t=0.550 ruth     to customer: written
+t=0.600 tom      message 23 from ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=0.600 alan     message 24 from ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+1 leader(s) elected: ruth in term 1 at t=0.420
+each shop's ledger at the end:
+  ruth  1 t1 blank | 2 t1 write key 1 = 5 (commit 2)
+  tom   1 t1 blank | 2 t1 write key 1 = 5 (commit 2)
+  alan  1 t1 blank | 2 t1 write key 1 = 5 (commit 2)
+key 1: ruth 5, tom 5, alan 5

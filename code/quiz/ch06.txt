@@ -1,0 +1,112 @@
+# Chapter 6, "Floods, photocopies and a new shop".
+# Numbers come from `check byhand ch06 --answers` and results/raw/ch06-*.txt.
+# No question asks for a measured time (the sync_all cost, the Mac's or the
+# world lab's runs) or for a Maelstrom or etcd count: only majorities,
+# indexes, terms and the simulator's seeded runs.
+
+id: ch06-1
+ask: Jess joins Ruth, Tom and Alan, and is made a voter. How many of the
+  four shops must hold a line before the leader counts it as committed?
+hint: A majority is half, rounded down, plus one.
+hint: Half of 4 is 2.
+answer: 3 shops: 4 / 2 + 1 = 3 (check byhand ch06, §6.5).
+accept: number 3
+skill: I can work out the majority before and after a shop joins.
+
+id: ch06-2
+ask: Alan wrote "term 1; vote ruth" to his disk before he answered Ruth's
+  vote request. He crashes, starts again from his disk, and Tom's request
+  for a vote in term 1 arrives. What does Alan do?
+  (a) votes for Tom: after a restart every shop starts afresh
+  (b) refuses: he voted for Ruth in term 1
+  (c) stays silent until a leader writes to him
+hint: What did Alan read back from his disk when he started again?
+hint: Chapter 4's rule: one vote a term.
+answer: (b): his disk says he voted for Ruth in term 1, so he refuses Tom
+  ("refused tom's vote: voted for ruth in term 1",
+  results/raw/ch06-refused-second-vote.txt).
+accept: choice b
+skill: I can predict what a restarted shop does with the term and vote on its disk.
+
+id: ch06-3
+ask: Old shops ruth, tom, alan (a majority is 2). New shops ruth, tom,
+  alan, jess (a majority is 3). Any old majority and any new majority
+  together hold how many votes, and so share at least how many shops?
+  Give the number of shared shops.
+hint: Add the two majorities and compare with the 4 shops there are.
+hint: 2 + 3 = 5 votes from 4 shops.
+answer: 1 shop: 2 + 3 = 5, more than 4, so at least 1 shop is in both
+  (check byhand ch06, §6.5).
+accept: number 1
+skill: I can show why a one-shop change keeps old and new majorities overlapping.
+
+id: ch06-4
+ask: Four shops. One leader writes "shops ruth tom jess" (its majority is
+  2), another writes "shops ruth alan jess" (its majority is 2). How many
+  shops must the two majorities share?
+hint: 2 + 2 votes from 4 shops.
+hint: Is 4 more than 4?
+answer: 0 shops: 2 + 2 = 4, not more than 4, so Ruth and Tom can decide on
+  one side and Alan and Jess on the other (check byhand ch06, §6.6).
+accept: number 0
+skill: I can explain how two changes at once let two majorities share no shop.
+
+id: ch06-5
+ask: A shop takes a snapshot every 10 applied lines. Its ledger reaches
+  line 64. At which line is its last snapshot?
+hint: The last multiple of 10 that is not past 64.
+hint: The lines after it are kept in the ledger.
+answer: Line 60: snapshots at 10, 20, ..., 60; lines 61 to 64 are kept
+  (check byhand ch06, §6.4).
+accept: number 60
+skill: I can work out where a shop's last snapshot is and which lines it keeps.
+
+id: ch06-6
+ask: Tom leads with a snapshot to line 60 and lines 61 to 64. Alan comes
+  back holding lines 1 to 4. What does Tom send him?
+  (a) AppendEntries with lines 5 to 64
+  (b) InstallSnapshot with the store as of line 60, then lines 61 to 64
+  (c) nothing until Alan finds the lines himself
+hint: Does Tom still have line 5?
+hint: Lines 1 to 60 are in Tom's snapshot, not his ledger.
+answer: (b): line 5 was thrown away, so Tom sends his snapshot ("installs
+  tom's snapshot: lines 1 to 60") and then lines 61 to 64
+  (results/raw/ch06-stock-take.txt).
+accept: choice b
+skill: I can predict when a leader sends InstallSnapshot instead of lines.
+
+id: ch06-7
+ask: Jess joined as a learner a moment ago and holds no lines. The leader
+  is asked to make her a voter. What happens?
+  (a) she becomes a voter at once
+  (b) the leader refuses: she has not caught up
+  (c) the leader removes another shop to keep the count at three
+hint: When does a learner become a voter?
+hint: She must hold every committed line first.
+answer: (b): "jess holds lines to 0, the committed lines go to 32: not
+  caught up" (results/raw/ch06-refused-change.txt).
+accept: choice b
+skill: I can say when a learner may become a voter.
+
+id: ch06-8
+ask: In one line: why must a shop write its vote to disk before it sends
+  the reply, and not after?
+hint: What happens if it crashes between the two?
+hint: Think of the first run of forgot-vote.
+answer: A crash between the reply and the write would leave a vote given
+  and forgotten, so the shop could vote again in the same term and two
+  leaders could be elected (results/raw/ch06-forgot-vote.txt).
+accept: words twice|again|forget|forgot|two leaders|second vote|crash|restart
+skill: I can explain why a shop writes before it replies.
+
+id: ch06-9
+ask: In one line: why may a new leader not write a change to the list of
+  shops until a line of its own term is committed?
+hint: Committing a line of its term means a majority has heard from it.
+hint: Remember the two leaders in two-changes, each with its own change.
+answer: Until then it may not know of a change another leader started, and
+  two changes at once can leave two majorities that share no shop; a
+  committed line of its own term means a majority of the current list has
+  followed it (the 2015 rule, results/raw/ch06-refused-own-term-first.txt).
+accept: words another change|other change|two changes|rival|share no|share|own term|majority|2015|other leader
+skill: I can explain the 2015 rule for membership changes.

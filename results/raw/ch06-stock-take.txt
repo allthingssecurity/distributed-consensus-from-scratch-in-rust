@@ -1,0 +1,904 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario stock-take (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+scenario stock-take: seed swaledale; faults: lose 0%, duplicate 0%, delay 60..60 ms, crash 0%
+PreVote and CheckQuorum; election timeouts 150..300 ms; heartbeat every 50 ms (heartbeats and their replies are not shown)
+a snapshot each time 10 more lines are applied; customers write at each shop every 100 ms from t=1.000 to t=4.000 (shop k writes key k); alan stops at t=1.200 and starts again at t=4.200 from his disk
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 269 ms
+t=0.000 tom      follower in term 0, last line (0, term 0); election timer 161 ms
+t=0.000 alan     follower in term 0, last line (0, term 0); election timer 204 ms
+t=0.161 tom      heard no leader for 161 ms: pre-candidate for term 1, still in term 0; election timer 197 ms
+t=0.161 tom      message 1 to ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.161 tom      message 2 to alan: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.204 alan     heard no leader for 204 ms: pre-candidate for term 1, still in term 0; election timer 250 ms
+t=0.204 alan     message 3 to ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.204 alan     message 4 to tom: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.221 ruth     message 1 from tom: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.221 ruth     grants tom a pre-vote for term 1
+t=0.221 ruth     message 5 to tom: pre-vote granted for term 1
+t=0.221 alan     message 2 from tom: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.221 alan     grants tom a pre-vote for term 1
+t=0.221 alan     message 6 to tom: pre-vote granted for term 1
+t=0.264 ruth     message 3 from alan: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.264 ruth     grants alan a pre-vote for term 1
+t=0.264 ruth     message 7 to alan: pre-vote granted for term 1
+t=0.264 tom      message 4 from alan: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.264 tom      grants alan a pre-vote for term 1
+t=0.264 tom      message 8 to alan: pre-vote granted for term 1
+t=0.269 ruth     heard no leader for 269 ms: pre-candidate for term 1, still in term 0; election timer 193 ms
+t=0.269 ruth     message 9 to tom: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.269 ruth     message 10 to alan: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.281 tom      message 5 from ruth: pre-vote granted for term 1
+t=0.281 tom      pre-votes from ruth, tom: candidate in term 1, votes for itself; election timer 254 ms
+t=0.281 tom      message 11 to ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.281 tom      message 12 to alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.281 tom      message 6 from alan: pre-vote granted for term 1
+t=0.324 alan     message 7 from ruth: pre-vote granted for term 1
+t=0.324 alan     pre-votes from alan, ruth: candidate in term 1, votes for itself; election timer 235 ms
+t=0.324 alan     message 13 to ruth: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.324 alan     message 14 to tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.324 alan     message 8 from tom: pre-vote granted for term 1
+t=0.329 tom      message 9 from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.329 tom      refused ruth's pre-vote: term 1 is not after its term 1
+t=0.329 tom      message 15 to ruth: pre-vote refused for term 1
+t=0.329 alan     message 10 from ruth: PreVote for term 1, last_log_index 0, last_log_term 0
+t=0.329 alan     refused ruth's pre-vote: term 1 is not after its term 1
+t=0.329 alan     message 16 to ruth: pre-vote refused for term 1
+t=0.341 ruth     message 11 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.341 ruth     term 0 -> 1: follower
+t=0.341 ruth     votes for tom in term 1
+t=0.341 ruth     message 17 to tom: vote granted, term 1
+t=0.341 alan     message 12 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.341 alan     refused tom's vote: voted for alan in term 1
+t=0.341 alan     message 18 to tom: vote refused, term 1
+t=0.384 ruth     message 13 from alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.384 ruth     refused alan's vote: voted for tom in term 1
+t=0.384 ruth     message 19 to alan: vote refused, term 1
+t=0.384 tom      message 14 from alan: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.384 tom      refused alan's vote: voted for tom in term 1
+t=0.384 tom      message 20 to alan: vote refused, term 1
+t=0.389 ruth     message 15 from tom: pre-vote refused for term 1
+t=0.389 ruth     message 16 from alan: pre-vote refused for term 1
+t=0.401 tom      message 17 from ruth: vote granted, term 1
+t=0.401 tom      leader in term 1 with votes from ruth, tom
+t=0.401 tom      writes line 1: a blank line for term 1
+t=0.401 tom      message 21 to ruth: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.401 tom      message 22 to alan: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.401 tom      message 18 from alan: vote refused, term 1
+t=0.444 alan     message 19 from ruth: vote refused, term 1
+t=0.444 alan     message 20 from tom: vote refused, term 1
+t=0.461 ruth     message 21 from tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.461 ruth     follows tom in term 1
+t=0.461 ruth     writes line 1 (t1)
+t=0.461 alan     message 22 from tom: AppendEntries term 1, prev_log_index 0, prev_log_term 0, entries [t1], leader_commit 0
+t=0.461 alan     follows tom in term 1
+t=0.461 alan     writes line 1 (t1)
+t=0.521 tom      commit index 0 -> 1: line 1, from term 1, is on tom, ruth
+t=1.000 alan     customer: write key 1 = 1
+t=1.000 alan     message 67 to tom: for customer: write key 1 = 1
+t=1.033 ruth     customer: write key 2 = 1
+t=1.033 ruth     message 72 to tom: for customer: write key 2 = 1
+t=1.060 tom      message 67 from alan: for customer: write key 1 = 1
+t=1.060 tom      message 75 to ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=1.060 tom      message 76 to alan: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=1.066 tom      customer: write key 3 = 1
+t=1.066 tom      message 79 to ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1], leader_commit 1
+t=1.066 tom      message 80 to alan: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1], leader_commit 1
+t=1.093 tom      message 72 from ruth: for customer: write key 2 = 1
+t=1.093 tom      message 81 to ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1], leader_commit 1
+t=1.093 tom      message 82 to alan: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1], leader_commit 1
+t=1.100 alan     customer: write key 1 = 2
+t=1.100 alan     message 83 to tom: for customer: write key 1 = 2
+t=1.120 ruth     message 75 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=1.120 ruth     writes line 2 (t1)
+t=1.120 alan     message 76 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1], leader_commit 1
+t=1.120 alan     writes line 2 (t1)
+t=1.126 ruth     message 79 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1], leader_commit 1
+t=1.126 ruth     writes line 3 (t1)
+t=1.126 alan     message 80 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1], leader_commit 1
+t=1.126 alan     writes line 3 (t1)
+t=1.133 ruth     customer: write key 2 = 2
+t=1.133 ruth     message 92 to tom: for customer: write key 2 = 2
+t=1.153 ruth     message 81 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1], leader_commit 1
+t=1.153 ruth     writes line 4 (t1)
+t=1.153 alan     message 82 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1], leader_commit 1
+t=1.153 alan     writes line 4 (t1)
+t=1.160 tom      message 83 from alan: for customer: write key 1 = 2
+t=1.160 tom      message 97 to ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 1
+t=1.160 tom      message 98 to alan: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 1
+t=1.166 tom      customer: write key 3 = 2
+t=1.166 tom      message 101 to ruth: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 1
+t=1.166 tom      message 102 to alan: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 1
+t=1.180 tom      commit index 1 -> 2: line 2, from term 1, is on tom, ruth
+t=1.180 tom      message 103 to alan: answer for customer: written
+t=1.180 tom      message 104 to ruth: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 2
+t=1.180 tom      message 105 to alan: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 2
+t=1.186 tom      commit index 2 -> 3: line 3, from term 1, is on tom, ruth
+t=1.186 tom      answers customer's request 1 after 120 ms
+t=1.186 tom      to customer: written
+t=1.186 tom      message 106 to ruth: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1 t1 t1], leader_commit 3
+t=1.186 tom      message 107 to alan: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1 t1 t1], leader_commit 3
+t=1.193 tom      message 92 from ruth: for customer: write key 2 = 2
+t=1.193 tom      message 108 to ruth: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 3
+t=1.193 tom      message 109 to alan: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 3
+t=1.200 alan     customer: write key 1 = 3
+t=1.200 alan     message 110 to tom: for customer: write key 1 = 3
+t=1.200 sim      alan crashes
+t=1.213 tom      commit index 3 -> 4: line 4, from term 1, is on tom, ruth
+t=1.213 tom      message 114 to ruth: answer for customer: written
+t=1.213 tom      message 115 to ruth: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1], leader_commit 4
+t=1.213 tom      message 116 to alan: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1], leader_commit 4
+t=1.220 ruth     message 97 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 1
+t=1.220 ruth     writes line 5 (t1)
+t=1.220 sim      message 98 dropped: alan is down
+t=1.226 ruth     message 101 from tom: AppendEntries term 1, prev_log_index 1, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 1
+t=1.226 sim      message 102 dropped: alan is down
+t=1.233 ruth     customer: write key 2 = 3
+t=1.233 ruth     message 119 to tom: for customer: write key 2 = 3
+t=1.240 sim      message 103 dropped: alan is down
+t=1.240 ruth     message 104 from tom: AppendEntries term 1, prev_log_index 2, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 2
+t=1.240 ruth     writes line 6 (t1)
+t=1.240 sim      message 105 dropped: alan is down
+t=1.246 ruth     message 106 from tom: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1 t1 t1], leader_commit 3
+t=1.246 sim      message 107 dropped: alan is down
+t=1.253 ruth     message 108 from tom: AppendEntries term 1, prev_log_index 3, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 3
+t=1.253 ruth     writes line 7 (t1)
+t=1.253 sim      message 109 dropped: alan is down
+t=1.260 tom      message 110 from alan: for customer: write key 1 = 3
+t=1.260 tom      message 125 to ruth: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 4
+t=1.260 tom      message 126 to alan: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 4
+t=1.266 tom      customer: write key 3 = 3
+t=1.266 tom      message 128 to ruth: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 4
+t=1.266 tom      message 129 to alan: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 4
+t=1.273 ruth     message 114 from tom: answer for customer: written
+t=1.273 ruth     answers customer's request 1 after 240 ms
+t=1.273 ruth     to customer: written
+t=1.273 ruth     message 115 from tom: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1], leader_commit 4
+t=1.273 sim      message 116 dropped: alan is down
+t=1.280 tom      commit index 4 -> 5: line 5, from term 1, is on tom, ruth
+t=1.280 tom      message 131 to alan: answer for customer: written
+t=1.280 tom      message 132 to ruth: AppendEntries term 1, prev_log_index 5, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 5
+t=1.293 tom      message 119 from ruth: for customer: write key 2 = 3
+t=1.293 tom      message 133 to ruth: AppendEntries term 1, prev_log_index 5, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 5
+t=1.293 tom      message 134 to alan: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 5
+t=1.300 sim      the customer dropped: alan is down
+t=1.300 tom      commit index 5 -> 6: line 6, from term 1, is on tom, ruth
+t=1.300 tom      answers customer's request 2 after 134 ms
+t=1.300 tom      to customer: written
+t=1.300 tom      message 135 to ruth: AppendEntries term 1, prev_log_index 6, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 6
+t=1.313 tom      commit index 6 -> 7: line 7, from term 1, is on tom, ruth
+t=1.313 tom      message 139 to ruth: answer for customer: written
+t=1.313 tom      message 140 to ruth: AppendEntries term 1, prev_log_index 7, prev_log_term 1, entries [t1 t1 t1], leader_commit 7
+t=1.320 ruth     message 125 from tom: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 4
+t=1.320 ruth     writes line 8 (t1)
+t=1.320 sim      message 126 dropped: alan is down
+t=1.326 ruth     message 128 from tom: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 4
+t=1.326 sim      message 129 dropped: alan is down
+t=1.333 ruth     customer: write key 2 = 4
+t=1.333 ruth     message 143 to tom: for customer: write key 2 = 4
+t=1.340 sim      message 131 dropped: alan is down
+t=1.340 ruth     message 132 from tom: AppendEntries term 1, prev_log_index 5, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 5
+t=1.340 ruth     writes line 9 (t1)
+t=1.353 ruth     message 133 from tom: AppendEntries term 1, prev_log_index 5, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 5
+t=1.353 sim      message 134 dropped: alan is down
+t=1.360 ruth     message 135 from tom: AppendEntries term 1, prev_log_index 6, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 6
+t=1.360 ruth     writes line 10 (t1)
+t=1.366 tom      customer: write key 3 = 4
+t=1.366 tom      message 150 to ruth: AppendEntries term 1, prev_log_index 7, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 7
+t=1.366 tom      message 151 to alan: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 7
+t=1.373 ruth     message 139 from tom: answer for customer: written
+t=1.373 ruth     answers customer's request 2 after 240 ms
+t=1.373 ruth     to customer: written
+t=1.373 ruth     message 140 from tom: AppendEntries term 1, prev_log_index 7, prev_log_term 1, entries [t1 t1 t1], leader_commit 7
+t=1.380 tom      commit index 7 -> 8: line 8, from term 1, is on tom, ruth
+t=1.380 tom      message 153 to alan: answer for customer: written
+t=1.380 tom      message 154 to ruth: AppendEntries term 1, prev_log_index 8, prev_log_term 1, entries [t1 t1 t1], leader_commit 8
+t=1.393 tom      message 143 from ruth: for customer: write key 2 = 4
+t=1.393 tom      message 155 to ruth: AppendEntries term 1, prev_log_index 8, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 8
+t=1.393 tom      message 156 to alan: AppendEntries term 1, prev_log_index 4, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 8
+t=1.400 sim      the customer dropped: alan is down
+t=1.400 tom      commit index 8 -> 9: line 9, from term 1, is on tom, ruth
+t=1.400 tom      answers customer's request 3 after 134 ms
+t=1.400 tom      to customer: written
+t=1.400 tom      message 157 to ruth: AppendEntries term 1, prev_log_index 9, prev_log_term 1, entries [t1 t1 t1], leader_commit 9
+t=1.420 tom      commit index 9 -> 10: line 10, from term 1, is on tom, ruth
+t=1.420 tom      message 161 to ruth: answer for customer: written
+t=1.420 tom      snapshot at line 10 (term 1), 3 key(s); lines 1 to 10 thrown away
+t=1.420 tom      message 162 to ruth: AppendEntries term 1, prev_log_index 10, prev_log_term 1, entries [t1 t1], leader_commit 10
+t=1.426 ruth     message 150 from tom: AppendEntries term 1, prev_log_index 7, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 7
+t=1.426 ruth     writes line 11 (t1)
+t=1.426 sim      message 151 dropped: alan is down
+t=1.433 ruth     customer: write key 2 = 5
+t=1.433 ruth     message 164 to tom: for customer: write key 2 = 5
+t=1.440 sim      message 153 dropped: alan is down
+t=1.440 ruth     message 154 from tom: AppendEntries term 1, prev_log_index 8, prev_log_term 1, entries [t1 t1 t1], leader_commit 8
+t=1.453 ruth     message 155 from tom: AppendEntries term 1, prev_log_index 8, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 8
+t=1.453 ruth     writes line 12 (t1)
+t=1.453 sim      message 156 dropped: alan is down
+t=1.460 ruth     message 157 from tom: AppendEntries term 1, prev_log_index 9, prev_log_term 1, entries [t1 t1 t1], leader_commit 9
+t=1.466 tom      customer: write key 3 = 5
+t=1.466 tom      message 170 to ruth: AppendEntries term 1, prev_log_index 10, prev_log_term 1, entries [t1 t1 t1], leader_commit 10
+t=1.480 ruth     message 161 from tom: answer for customer: written
+t=1.480 ruth     answers customer's request 3 after 247 ms
+t=1.480 ruth     to customer: written
+t=1.480 ruth     message 162 from tom: AppendEntries term 1, prev_log_index 10, prev_log_term 1, entries [t1 t1], leader_commit 10
+t=1.480 ruth     snapshot at line 10 (term 1), 3 key(s); lines 1 to 10 thrown away
+t=1.486 tom      commit index 10 -> 11: line 11, from term 1, is on tom, ruth
+t=1.486 tom      answers customer's request 4 after 120 ms
+t=1.486 tom      to customer: written
+t=1.486 tom      message 172 to ruth: AppendEntries term 1, prev_log_index 11, prev_log_term 1, entries [t1 t1], leader_commit 11
+t=1.493 tom      message 164 from ruth: for customer: write key 2 = 5
+t=1.493 tom      message 173 to ruth: AppendEntries term 1, prev_log_index 11, prev_log_term 1, entries [t1 t1 t1], leader_commit 11
+t=1.500 sim      the customer dropped: alan is down
+t=1.513 tom      commit index 11 -> 12: line 12, from term 1, is on tom, ruth
+t=1.513 tom      message 176 to ruth: answer for customer: written
+t=1.513 tom      message 177 to ruth: AppendEntries term 1, prev_log_index 12, prev_log_term 1, entries [t1 t1], leader_commit 12
+t=1.526 ruth     message 170 from tom: AppendEntries term 1, prev_log_index 10, prev_log_term 1, entries [t1 t1 t1], leader_commit 10
+t=1.526 ruth     writes line 13 (t1)
+t=1.533 ruth     customer: write key 2 = 6
+t=1.533 ruth     message 179 to tom: for customer: write key 2 = 6
+t=1.546 ruth     message 172 from tom: AppendEntries term 1, prev_log_index 11, prev_log_term 1, entries [t1 t1], leader_commit 11
+t=1.551 tom      message 182 to alan: InstallSnapshot term 1, last_included_index 10, last_included_term 1, 3 key(s), shops ruth tom alan
+t=1.553 ruth     message 173 from tom: AppendEntries term 1, prev_log_index 11, prev_log_term 1, entries [t1 t1 t1], leader_commit 11
+t=1.553 ruth     writes line 14 (t1)
+t=1.566 tom      customer: write key 3 = 6
+t=1.566 tom      message 185 to ruth: AppendEntries term 1, prev_log_index 12, prev_log_term 1, entries [t1 t1 t1], leader_commit 12
+t=1.573 ruth     message 176 from tom: answer for customer: written
+t=1.573 ruth     answers customer's request 4 after 240 ms
+t=1.573 ruth     to customer: written
+t=1.573 ruth     message 177 from tom: AppendEntries term 1, prev_log_index 12, prev_log_term 1, entries [t1 t1], leader_commit 12
+t=1.586 tom      commit index 12 -> 13: line 13, from term 1, is on tom, ruth
+t=1.586 tom      answers customer's request 5 after 120 ms
+t=1.586 tom      to customer: written
+t=1.586 tom      message 187 to ruth: AppendEntries term 1, prev_log_index 13, prev_log_term 1, entries [t1 t1], leader_commit 13
+t=1.593 tom      message 179 from ruth: for customer: write key 2 = 6
+t=1.593 tom      message 188 to ruth: AppendEntries term 1, prev_log_index 13, prev_log_term 1, entries [t1 t1 t1], leader_commit 13
+t=1.600 sim      the customer dropped: alan is down
+t=1.611 sim      message 182 dropped: alan is down
+t=1.613 tom      commit index 13 -> 14: line 14, from term 1, is on tom, ruth
+t=1.613 tom      message 191 to ruth: answer for customer: written
+t=1.613 tom      message 192 to ruth: AppendEntries term 1, prev_log_index 14, prev_log_term 1, entries [t1 t1], leader_commit 14
+t=1.626 ruth     message 185 from tom: AppendEntries term 1, prev_log_index 12, prev_log_term 1, entries [t1 t1 t1], leader_commit 12
+t=1.626 ruth     writes line 15 (t1)
+t=1.633 ruth     customer: write key 2 = 7
+t=1.633 ruth     message 194 to tom: for customer: write key 2 = 7
+t=1.646 ruth     message 187 from tom: AppendEntries term 1, prev_log_index 13, prev_log_term 1, entries [t1 t1], leader_commit 13
+t=1.653 ruth     message 188 from tom: AppendEntries term 1, prev_log_index 13, prev_log_term 1, entries [t1 t1 t1], leader_commit 13
+t=1.653 ruth     writes line 16 (t1)
+t=1.666 tom      customer: write key 3 = 7
+t=1.666 tom      message 199 to ruth: AppendEntries term 1, prev_log_index 14, prev_log_term 1, entries [t1 t1 t1], leader_commit 14
+t=1.673 ruth     message 191 from tom: answer for customer: written
+t=1.673 ruth     answers customer's request 5 after 240 ms
+t=1.673 ruth     to customer: written
+t=1.673 ruth     message 192 from tom: AppendEntries term 1, prev_log_index 14, prev_log_term 1, entries [t1 t1], leader_commit 14
+t=1.686 tom      commit index 14 -> 15: line 15, from term 1, is on tom, ruth
+t=1.686 tom      answers customer's request 6 after 120 ms
+t=1.686 tom      to customer: written
+t=1.686 tom      message 201 to ruth: AppendEntries term 1, prev_log_index 15, prev_log_term 1, entries [t1 t1], leader_commit 15
+t=1.693 tom      message 194 from ruth: for customer: write key 2 = 7
+t=1.693 tom      message 202 to ruth: AppendEntries term 1, prev_log_index 15, prev_log_term 1, entries [t1 t1 t1], leader_commit 15
+t=1.700 sim      the customer dropped: alan is down
+t=1.701 tom      message 204 to alan: InstallSnapshot term 1, last_included_index 10, last_included_term 1, 3 key(s), shops ruth tom alan
+t=1.713 tom      commit index 15 -> 16: line 16, from term 1, is on tom, ruth
+t=1.713 tom      message 206 to ruth: answer for customer: written
+t=1.713 tom      message 207 to ruth: AppendEntries term 1, prev_log_index 16, prev_log_term 1, entries [t1 t1], leader_commit 16
+t=1.726 ruth     message 199 from tom: AppendEntries term 1, prev_log_index 14, prev_log_term 1, entries [t1 t1 t1], leader_commit 14
+t=1.726 ruth     writes line 17 (t1)
+t=1.733 ruth     customer: write key 2 = 8
+t=1.733 ruth     message 209 to tom: for customer: write key 2 = 8
+t=1.746 ruth     message 201 from tom: AppendEntries term 1, prev_log_index 15, prev_log_term 1, entries [t1 t1], leader_commit 15
+t=1.753 ruth     message 202 from tom: AppendEntries term 1, prev_log_index 15, prev_log_term 1, entries [t1 t1 t1], leader_commit 15
+t=1.753 ruth     writes line 18 (t1)
+t=1.761 sim      message 204 dropped: alan is down
+t=1.766 tom      customer: write key 3 = 8
+t=1.766 tom      message 214 to ruth: AppendEntries term 1, prev_log_index 16, prev_log_term 1, entries [t1 t1 t1], leader_commit 16
+t=1.773 ruth     message 206 from tom: answer for customer: written
+t=1.773 ruth     answers customer's request 6 after 240 ms
+t=1.773 ruth     to customer: written
+t=1.773 ruth     message 207 from tom: AppendEntries term 1, prev_log_index 16, prev_log_term 1, entries [t1 t1], leader_commit 16
+t=1.786 tom      commit index 16 -> 17: line 17, from term 1, is on tom, ruth
+t=1.786 tom      answers customer's request 7 after 120 ms
+t=1.786 tom      to customer: written
+t=1.786 tom      message 216 to ruth: AppendEntries term 1, prev_log_index 17, prev_log_term 1, entries [t1 t1], leader_commit 17
+t=1.793 tom      message 209 from ruth: for customer: write key 2 = 8
+t=1.793 tom      message 217 to ruth: AppendEntries term 1, prev_log_index 17, prev_log_term 1, entries [t1 t1 t1], leader_commit 17
+t=1.800 sim      the customer dropped: alan is down
+t=1.813 tom      commit index 17 -> 18: line 18, from term 1, is on tom, ruth
+t=1.813 tom      message 220 to ruth: answer for customer: written
+t=1.813 tom      message 221 to ruth: AppendEntries term 1, prev_log_index 18, prev_log_term 1, entries [t1 t1], leader_commit 18
+t=1.826 ruth     message 214 from tom: AppendEntries term 1, prev_log_index 16, prev_log_term 1, entries [t1 t1 t1], leader_commit 16
+t=1.826 ruth     writes line 19 (t1)
+t=1.833 ruth     customer: write key 2 = 9
+t=1.833 ruth     message 223 to tom: for customer: write key 2 = 9
+t=1.846 ruth     message 216 from tom: AppendEntries term 1, prev_log_index 17, prev_log_term 1, entries [t1 t1], leader_commit 17
+t=1.851 tom      message 226 to alan: InstallSnapshot term 1, last_included_index 10, last_included_term 1, 3 key(s), shops ruth tom alan
+t=1.853 ruth     message 217 from tom: AppendEntries term 1, prev_log_index 17, prev_log_term 1, entries [t1 t1 t1], leader_commit 17
+t=1.853 ruth     writes line 20 (t1)
+t=1.866 tom      customer: write key 3 = 9
+t=1.866 tom      message 229 to ruth: AppendEntries term 1, prev_log_index 18, prev_log_term 1, entries [t1 t1 t1], leader_commit 18
+t=1.873 ruth     message 220 from tom: answer for customer: written
+t=1.873 ruth     answers customer's request 7 after 240 ms
+t=1.873 ruth     to customer: written
+t=1.873 ruth     message 221 from tom: AppendEntries term 1, prev_log_index 18, prev_log_term 1, entries [t1 t1], leader_commit 18
+t=1.886 tom      commit index 18 -> 19: line 19, from term 1, is on tom, ruth
+t=1.886 tom      answers customer's request 8 after 120 ms
+t=1.886 tom      to customer: written
+t=1.886 tom      message 231 to ruth: AppendEntries term 1, prev_log_index 19, prev_log_term 1, entries [t1 t1], leader_commit 19
+t=1.893 tom      message 223 from ruth: for customer: write key 2 = 9
+t=1.893 tom      message 232 to ruth: AppendEntries term 1, prev_log_index 19, prev_log_term 1, entries [t1 t1 t1], leader_commit 19
+t=1.900 sim      the customer dropped: alan is down
+t=1.911 sim      message 226 dropped: alan is down
+t=1.913 tom      commit index 19 -> 20: line 20, from term 1, is on tom, ruth
+t=1.913 tom      message 235 to ruth: answer for customer: written
+t=1.913 tom      snapshot at line 20 (term 1), 3 key(s); lines 11 to 20 thrown away
+t=1.913 tom      message 236 to ruth: AppendEntries term 1, prev_log_index 20, prev_log_term 1, entries [t1 t1], leader_commit 20
+t=1.926 ruth     message 229 from tom: AppendEntries term 1, prev_log_index 18, prev_log_term 1, entries [t1 t1 t1], leader_commit 18
+t=1.926 ruth     writes line 21 (t1)
+t=1.933 ruth     customer: write key 2 = 10
+t=1.933 ruth     message 238 to tom: for customer: write key 2 = 10
+t=1.946 ruth     message 231 from tom: AppendEntries term 1, prev_log_index 19, prev_log_term 1, entries [t1 t1], leader_commit 19
+t=1.953 ruth     message 232 from tom: AppendEntries term 1, prev_log_index 19, prev_log_term 1, entries [t1 t1 t1], leader_commit 19
+t=1.953 ruth     writes line 22 (t1)
+t=1.966 tom      customer: write key 3 = 10
+t=1.966 tom      message 243 to ruth: AppendEntries term 1, prev_log_index 20, prev_log_term 1, entries [t1 t1 t1], leader_commit 20
+t=1.973 ruth     message 235 from tom: answer for customer: written
+t=1.973 ruth     answers customer's request 8 after 240 ms
+t=1.973 ruth     to customer: written
+t=1.973 ruth     message 236 from tom: AppendEntries term 1, prev_log_index 20, prev_log_term 1, entries [t1 t1], leader_commit 20
+t=1.973 ruth     snapshot at line 20 (term 1), 3 key(s); lines 11 to 20 thrown away
+t=1.986 tom      commit index 20 -> 21: line 21, from term 1, is on tom, ruth
+t=1.986 tom      answers customer's request 9 after 120 ms
+t=1.986 tom      to customer: written
+t=1.986 tom      message 245 to ruth: AppendEntries term 1, prev_log_index 21, prev_log_term 1, entries [t1 t1], leader_commit 21
+t=1.993 tom      message 238 from ruth: for customer: write key 2 = 10
+t=1.993 tom      message 246 to ruth: AppendEntries term 1, prev_log_index 21, prev_log_term 1, entries [t1 t1 t1], leader_commit 21
+t=2.000 sim      the customer dropped: alan is down
+t=2.001 tom      message 248 to alan: InstallSnapshot term 1, last_included_index 20, last_included_term 1, 3 key(s), shops ruth tom alan
+t=2.013 tom      commit index 21 -> 22: line 22, from term 1, is on tom, ruth
+t=2.013 tom      message 250 to ruth: answer for customer: written
+t=2.013 tom      message 251 to ruth: AppendEntries term 1, prev_log_index 22, prev_log_term 1, entries [t1 t1], leader_commit 22
+t=2.026 ruth     message 243 from tom: AppendEntries term 1, prev_log_index 20, prev_log_term 1, entries [t1 t1 t1], leader_commit 20
+t=2.026 ruth     writes line 23 (t1)
+t=2.033 ruth     customer: write key 2 = 11
+t=2.033 ruth     message 253 to tom: for customer: write key 2 = 11
+t=2.046 ruth     message 245 from tom: AppendEntries term 1, prev_log_index 21, prev_log_term 1, entries [t1 t1], leader_commit 21
+t=2.053 ruth     message 246 from tom: AppendEntries term 1, prev_log_index 21, prev_log_term 1, entries [t1 t1 t1], leader_commit 21
+t=2.053 ruth     writes line 24 (t1)
+t=2.061 sim      message 248 dropped: alan is down
+t=2.066 tom      customer: write key 3 = 11
+t=2.066 tom      message 258 to ruth: AppendEntries term 1, prev_log_index 22, prev_log_term 1, entries [t1 t1 t1], leader_commit 22
+t=2.073 ruth     message 250 from tom: answer for customer: written
+t=2.073 ruth     answers customer's request 9 after 240 ms
+t=2.073 ruth     to customer: written
+t=2.073 ruth     message 251 from tom: AppendEntries term 1, prev_log_index 22, prev_log_term 1, entries [t1 t1], leader_commit 22
+t=2.086 tom      commit index 22 -> 23: line 23, from term 1, is on tom, ruth
+t=2.086 tom      answers customer's request 10 after 120 ms
+t=2.086 tom      to customer: written
+t=2.086 tom      message 260 to ruth: AppendEntries term 1, prev_log_index 23, prev_log_term 1, entries [t1 t1], leader_commit 23
+t=2.093 tom      message 253 from ruth: for customer: write key 2 = 11
+t=2.093 tom      message 261 to ruth: AppendEntries term 1, prev_log_index 23, prev_log_term 1, entries [t1 t1 t1], leader_commit 23
+t=2.100 sim      the customer dropped: alan is down
+t=2.113 tom      commit index 23 -> 24: line 24, from term 1, is on tom, ruth
+t=2.113 tom      message 264 to ruth: answer for customer: written
+t=2.113 tom      message 265 to ruth: AppendEntries term 1, prev_log_index 24, prev_log_term 1, entries [t1 t1], leader_commit 24
+t=2.126 ruth     message 258 from tom: AppendEntries term 1, prev_log_index 22, prev_log_term 1, entries [t1 t1 t1], leader_commit 22
+t=2.126 ruth     writes line 25 (t1)
+t=2.133 ruth     customer: write key 2 = 12
+t=2.133 ruth     message 267 to tom: for customer: write key 2 = 12
+t=2.146 ruth     message 260 from tom: AppendEntries term 1, prev_log_index 23, prev_log_term 1, entries [t1 t1], leader_commit 23
+t=2.151 tom      message 270 to alan: InstallSnapshot term 1, last_included_index 20, last_included_term 1, 3 key(s), shops ruth tom alan
+t=2.153 ruth     message 261 from tom: AppendEntries term 1, prev_log_index 23, prev_log_term 1, entries [t1 t1 t1], leader_commit 23
+t=2.153 ruth     writes line 26 (t1)
+t=2.166 tom      customer: write key 3 = 12
+t=2.166 tom      message 273 to ruth: AppendEntries term 1, prev_log_index 24, prev_log_term 1, entries [t1 t1 t1], leader_commit 24
+t=2.173 ruth     message 264 from tom: answer for customer: written
+t=2.173 ruth     answers customer's request 10 after 240 ms
+t=2.173 ruth     to customer: written
+t=2.173 ruth     message 265 from tom: AppendEntries term 1, prev_log_index 24, prev_log_term 1, entries [t1 t1], leader_commit 24
+t=2.186 tom      commit index 24 -> 25: line 25, from term 1, is on tom, ruth
+t=2.186 tom      answers customer's request 11 after 120 ms
+t=2.186 tom      to customer: written
+t=2.186 tom      message 275 to ruth: AppendEntries term 1, prev_log_index 25, prev_log_term 1, entries [t1 t1], leader_commit 25
+t=2.193 tom      message 267 from ruth: for customer: write key 2 = 12
+t=2.193 tom      message 276 to ruth: AppendEntries term 1, prev_log_index 25, prev_log_term 1, entries [t1 t1 t1], leader_commit 25
+t=2.200 sim      the customer dropped: alan is down
+t=2.211 sim      message 270 dropped: alan is down
+t=2.213 tom      commit index 25 -> 26: line 26, from term 1, is on tom, ruth
+t=2.213 tom      message 279 to ruth: answer for customer: written
+t=2.213 tom      message 280 to ruth: AppendEntries term 1, prev_log_index 26, prev_log_term 1, entries [t1 t1], leader_commit 26
+t=2.226 ruth     message 273 from tom: AppendEntries term 1, prev_log_index 24, prev_log_term 1, entries [t1 t1 t1], leader_commit 24
+t=2.226 ruth     writes line 27 (t1)
+t=2.233 ruth     customer: write key 2 = 13
+t=2.233 ruth     message 282 to tom: for customer: write key 2 = 13
+t=2.246 ruth     message 275 from tom: AppendEntries term 1, prev_log_index 25, prev_log_term 1, entries [t1 t1], leader_commit 25
+t=2.253 ruth     message 276 from tom: AppendEntries term 1, prev_log_index 25, prev_log_term 1, entries [t1 t1 t1], leader_commit 25
+t=2.253 ruth     writes line 28 (t1)
+t=2.266 tom      customer: write key 3 = 13
+t=2.266 tom      message 287 to ruth: AppendEntries term 1, prev_log_index 26, prev_log_term 1, entries [t1 t1 t1], leader_commit 26
+t=2.273 ruth     message 279 from tom: answer for customer: written
+t=2.273 ruth     answers customer's request 11 after 240 ms
+t=2.273 ruth     to customer: written
+t=2.273 ruth     message 280 from tom: AppendEntries term 1, prev_log_index 26, prev_log_term 1, entries [t1 t1], leader_commit 26
+t=2.286 tom      commit index 26 -> 27: line 27, from term 1, is on tom, ruth
+t=2.286 tom      answers customer's request 12 after 120 ms
+t=2.286 tom      to customer: written
+t=2.286 tom      message 289 to ruth: AppendEntries term 1, prev_log_index 27, prev_log_term 1, entries [t1 t1], leader_commit 27
+t=2.293 tom      message 282 from ruth: for customer: write key 2 = 13
+t=2.293 tom      message 290 to ruth: AppendEntries term 1, prev_log_index 27, prev_log_term 1, entries [t1 t1 t1], leader_commit 27
+t=2.300 sim      the customer dropped: alan is down
+t=2.301 tom      message 292 to alan: InstallSnapshot term 1, last_included_index 20, last_included_term 1, 3 key(s), shops ruth tom alan
+t=2.313 tom      commit index 27 -> 28: line 28, from term 1, is on tom, ruth
+t=2.313 tom      message 294 to ruth: answer for customer: written
+t=2.313 tom      message 295 to ruth: AppendEntries term 1, prev_log_index 28, prev_log_term 1, entries [t1 t1], leader_commit 28
+t=2.326 ruth     message 287 from tom: AppendEntries term 1, prev_log_index 26, prev_log_term 1, entries [t1 t1 t1], leader_commit 26
+t=2.326 ruth     writes line 29 (t1)
+t=2.333 ruth     customer: write key 2 = 14
+t=2.333 ruth     message 297 to tom: for customer: write key 2 = 14
+t=2.346 ruth     message 289 from tom: AppendEntries term 1, prev_log_index 27, prev_log_term 1, entries [t1 t1], leader_commit 27
+t=2.353 ruth     message 290 from tom: AppendEntries term 1, prev_log_index 27, prev_log_term 1, entries [t1 t1 t1], leader_commit 27
+t=2.353 ruth     writes line 30 (t1)
+t=2.361 sim      message 292 dropped: alan is down
+t=2.366 tom      customer: write key 3 = 14
+t=2.366 tom      message 302 to ruth: AppendEntries term 1, prev_log_index 28, prev_log_term 1, entries [t1 t1 t1], leader_commit 28
+t=2.373 ruth     message 294 from tom: answer for customer: written
+t=2.373 ruth     answers customer's request 12 after 240 ms
+t=2.373 ruth     to customer: written
+t=2.373 ruth     message 295 from tom: AppendEntries term 1, prev_log_index 28, prev_log_term 1, entries [t1 t1], leader_commit 28
+t=2.386 tom      commit index 28 -> 29: line 29, from term 1, is on tom, ruth
+t=2.386 tom      answers customer's request 13 after 120 ms
+t=2.386 tom      to customer: written
+t=2.386 tom      message 304 to ruth: AppendEntries term 1, prev_log_index 29, prev_log_term 1, entries [t1 t1], leader_commit 29
+t=2.393 tom      message 297 from ruth: for customer: write key 2 = 14
+t=2.393 tom      message 305 to ruth: AppendEntries term 1, prev_log_index 29, prev_log_term 1, entries [t1 t1 t1], leader_commit 29
+t=2.400 sim      the customer dropped: alan is down
+t=2.413 tom      commit index 29 -> 30: line 30, from term 1, is on tom, ruth
+t=2.413 tom      message 308 to ruth: answer for customer: written
+t=2.413 tom      snapshot at line 30 (term 1), 3 key(s); lines 21 to 30 thrown away
+t=2.413 tom      message 309 to ruth: AppendEntries term 1, prev_log_index 30, prev_log_term 1, entries [t1 t1], leader_commit 30
+t=2.426 ruth     message 302 from tom: AppendEntries term 1, prev_log_index 28, prev_log_term 1, entries [t1 t1 t1], leader_commit 28
+t=2.426 ruth     writes line 31 (t1)
+t=2.433 ruth     customer: write key 2 = 15
+t=2.433 ruth     message 311 to tom: for customer: write key 2 = 15
+t=2.446 ruth     message 304 from tom: AppendEntries term 1, prev_log_index 29, prev_log_term 1, entries [t1 t1], leader_commit 29
+t=2.451 tom      message 314 to alan: InstallSnapshot term 1, last_included_index 30, last_included_term 1, 3 key(s), shops ruth tom alan
+t=2.453 ruth     message 305 from tom: AppendEntries term 1, prev_log_index 29, prev_log_term 1, entries [t1 t1 t1], leader_commit 29
+t=2.453 ruth     writes line 32 (t1)
+t=2.466 tom      customer: write key 3 = 15
+t=2.466 tom      message 317 to ruth: AppendEntries term 1, prev_log_index 30, prev_log_term 1, entries [t1 t1 t1], leader_commit 30
+t=2.473 ruth     message 308 from tom: answer for customer: written
+t=2.473 ruth     answers customer's request 13 after 240 ms
+t=2.473 ruth     to customer: written
+t=2.473 ruth     message 309 from tom: AppendEntries term 1, prev_log_index 30, prev_log_term 1, entries [t1 t1], leader_commit 30
+t=2.473 ruth     snapshot at line 30 (term 1), 3 key(s); lines 21 to 30 thrown away
+t=2.486 tom      commit index 30 -> 31: line 31, from term 1, is on tom, ruth
+t=2.486 tom      answers customer's request 14 after 120 ms
+t=2.486 tom      to customer: written
+t=2.486 tom      message 319 to ruth: AppendEntries term 1, prev_log_index 31, prev_log_term 1, entries [t1 t1], leader_commit 31
+t=2.493 tom      message 311 from ruth: for customer: write key 2 = 15
+t=2.493 tom      message 320 to ruth: AppendEntries term 1, prev_log_index 31, prev_log_term 1, entries [t1 t1 t1], leader_commit 31
+t=2.500 sim      the customer dropped: alan is down
+t=2.511 sim      message 314 dropped: alan is down
+t=2.513 tom      commit index 31 -> 32: line 32, from term 1, is on tom, ruth
+t=2.513 tom      message 323 to ruth: answer for customer: written
+t=2.513 tom      message 324 to ruth: AppendEntries term 1, prev_log_index 32, prev_log_term 1, entries [t1 t1], leader_commit 32
+t=2.526 ruth     message 317 from tom: AppendEntries term 1, prev_log_index 30, prev_log_term 1, entries [t1 t1 t1], leader_commit 30
+t=2.526 ruth     writes line 33 (t1)
+t=2.533 ruth     customer: write key 2 = 16
+t=2.533 ruth     message 326 to tom: for customer: write key 2 = 16
+t=2.546 ruth     message 319 from tom: AppendEntries term 1, prev_log_index 31, prev_log_term 1, entries [t1 t1], leader_commit 31
+t=2.553 ruth     message 320 from tom: AppendEntries term 1, prev_log_index 31, prev_log_term 1, entries [t1 t1 t1], leader_commit 31
+t=2.553 ruth     writes line 34 (t1)
+t=2.566 tom      customer: write key 3 = 16
+t=2.566 tom      message 331 to ruth: AppendEntries term 1, prev_log_index 32, prev_log_term 1, entries [t1 t1 t1], leader_commit 32
+t=2.573 ruth     message 323 from tom: answer for customer: written
+t=2.573 ruth     answers customer's request 14 after 240 ms
+t=2.573 ruth     to customer: written
+t=2.573 ruth     message 324 from tom: AppendEntries term 1, prev_log_index 32, prev_log_term 1, entries [t1 t1], leader_commit 32
+t=2.586 tom      commit index 32 -> 33: line 33, from term 1, is on tom, ruth
+t=2.586 tom      answers customer's request 15 after 120 ms
+t=2.586 tom      to customer: written
+t=2.586 tom      message 333 to ruth: AppendEntries term 1, prev_log_index 33, prev_log_term 1, entries [t1 t1], leader_commit 33
+t=2.593 tom      message 326 from ruth: for customer: write key 2 = 16
+t=2.593 tom      message 334 to ruth: AppendEntries term 1, prev_log_index 33, prev_log_term 1, entries [t1 t1 t1], leader_commit 33
+t=2.600 sim      the customer dropped: alan is down
+t=2.601 tom      message 336 to alan: InstallSnapshot term 1, last_included_index 30, last_included_term 1, 3 key(s), shops ruth tom alan
+t=2.613 tom      commit index 33 -> 34: line 34, from term 1, is on tom, ruth
+t=2.613 tom      message 338 to ruth: answer for customer: written
+t=2.613 tom      message 339 to ruth: AppendEntries term 1, prev_log_index 34, prev_log_term 1, entries [t1 t1], leader_commit 34
+t=2.626 ruth     message 331 from tom: AppendEntries term 1, prev_log_index 32, prev_log_term 1, entries [t1 t1 t1], leader_commit 32
+t=2.626 ruth     writes line 35 (t1)
+t=2.633 ruth     customer: write key 2 = 17
+t=2.633 ruth     message 341 to tom: for customer: write key 2 = 17
+t=2.646 ruth     message 333 from tom: AppendEntries term 1, prev_log_index 33, prev_log_term 1, entries [t1 t1], leader_commit 33
+t=2.653 ruth     message 334 from tom: AppendEntries term 1, prev_log_index 33, prev_log_term 1, entries [t1 t1 t1], leader_commit 33
+t=2.653 ruth     writes line 36 (t1)
+t=2.661 sim      message 336 dropped: alan is down
+t=2.666 tom      customer: write key 3 = 17
+t=2.666 tom      message 346 to ruth: AppendEntries term 1, prev_log_index 34, prev_log_term 1, entries [t1 t1 t1], leader_commit 34
+t=2.673 ruth     message 338 from tom: answer for customer: written
+t=2.673 ruth     answers customer's request 15 after 240 ms
+t=2.673 ruth     to customer: written
+t=2.673 ruth     message 339 from tom: AppendEntries term 1, prev_log_index 34, prev_log_term 1, entries [t1 t1], leader_commit 34
+t=2.686 tom      commit index 34 -> 35: line 35, from term 1, is on tom, ruth
+t=2.686 tom      answers customer's request 16 after 120 ms
+t=2.686 tom      to customer: written
+t=2.686 tom      message 348 to ruth: AppendEntries term 1, prev_log_index 35, prev_log_term 1, entries [t1 t1], leader_commit 35
+t=2.693 tom      message 341 from ruth: for customer: write key 2 = 17
+t=2.693 tom      message 349 to ruth: AppendEntries term 1, prev_log_index 35, prev_log_term 1, entries [t1 t1 t1], leader_commit 35
+t=2.700 sim      the customer dropped: alan is down
+t=2.713 tom      commit index 35 -> 36: line 36, from term 1, is on tom, ruth
+t=2.713 tom      message 352 to ruth: answer for customer: written
+t=2.713 tom      message 353 to ruth: AppendEntries term 1, prev_log_index 36, prev_log_term 1, entries [t1 t1], leader_commit 36
+t=2.726 ruth     message 346 from tom: AppendEntries term 1, prev_log_index 34, prev_log_term 1, entries [t1 t1 t1], leader_commit 34
+t=2.726 ruth     writes line 37 (t1)
+t=2.733 ruth     customer: write key 2 = 18
+t=2.733 ruth     message 355 to tom: for customer: write key 2 = 18
+t=2.746 ruth     message 348 from tom: AppendEntries term 1, prev_log_index 35, prev_log_term 1, entries [t1 t1], leader_commit 35
+t=2.751 tom      message 358 to alan: InstallSnapshot term 1, last_included_index 30, last_included_term 1, 3 key(s), shops ruth tom alan
+t=2.753 ruth     message 349 from tom: AppendEntries term 1, prev_log_index 35, prev_log_term 1, entries [t1 t1 t1], leader_commit 35
+t=2.753 ruth     writes line 38 (t1)
+t=2.766 tom      customer: write key 3 = 18
+t=2.766 tom      message 361 to ruth: AppendEntries term 1, prev_log_index 36, prev_log_term 1, entries [t1 t1 t1], leader_commit 36
+t=2.773 ruth     message 352 from tom: answer for customer: written
+t=2.773 ruth     answers customer's request 16 after 240 ms
+t=2.773 ruth     to customer: written
+t=2.773 ruth     message 353 from tom: AppendEntries term 1, prev_log_index 36, prev_log_term 1, entries [t1 t1], leader_commit 36
+t=2.786 tom      commit index 36 -> 37: line 37, from term 1, is on tom, ruth
+t=2.786 tom      answers customer's request 17 after 120 ms
+t=2.786 tom      to customer: written
+t=2.786 tom      message 363 to ruth: AppendEntries term 1, prev_log_index 37, prev_log_term 1, entries [t1 t1], leader_commit 37
+t=2.793 tom      message 355 from ruth: for customer: write key 2 = 18
+t=2.793 tom      message 364 to ruth: AppendEntries term 1, prev_log_index 37, prev_log_term 1, entries [t1 t1 t1], leader_commit 37
+t=2.800 sim      the customer dropped: alan is down
+t=2.811 sim      message 358 dropped: alan is down
+t=2.813 tom      commit index 37 -> 38: line 38, from term 1, is on tom, ruth
+t=2.813 tom      message 367 to ruth: answer for customer: written
+t=2.813 tom      message 368 to ruth: AppendEntries term 1, prev_log_index 38, prev_log_term 1, entries [t1 t1], leader_commit 38
+t=2.826 ruth     message 361 from tom: AppendEntries term 1, prev_log_index 36, prev_log_term 1, entries [t1 t1 t1], leader_commit 36
+t=2.826 ruth     writes line 39 (t1)
+t=2.833 ruth     customer: write key 2 = 19
+t=2.833 ruth     message 370 to tom: for customer: write key 2 = 19
+t=2.846 ruth     message 363 from tom: AppendEntries term 1, prev_log_index 37, prev_log_term 1, entries [t1 t1], leader_commit 37
+t=2.853 ruth     message 364 from tom: AppendEntries term 1, prev_log_index 37, prev_log_term 1, entries [t1 t1 t1], leader_commit 37
+t=2.853 ruth     writes line 40 (t1)
+t=2.866 tom      customer: write key 3 = 19
+t=2.866 tom      message 375 to ruth: AppendEntries term 1, prev_log_index 38, prev_log_term 1, entries [t1 t1 t1], leader_commit 38
+t=2.873 ruth     message 367 from tom: answer for customer: written
+t=2.873 ruth     answers customer's request 17 after 240 ms
+t=2.873 ruth     to customer: written
+t=2.873 ruth     message 368 from tom: AppendEntries term 1, prev_log_index 38, prev_log_term 1, entries [t1 t1], leader_commit 38
+t=2.886 tom      commit index 38 -> 39: line 39, from term 1, is on tom, ruth
+t=2.886 tom      answers customer's request 18 after 120 ms
+t=2.886 tom      to customer: written
+t=2.886 tom      message 377 to ruth: AppendEntries term 1, prev_log_index 39, prev_log_term 1, entries [t1 t1], leader_commit 39
+t=2.893 tom      message 370 from ruth: for customer: write key 2 = 19
+t=2.893 tom      message 378 to ruth: AppendEntries term 1, prev_log_index 39, prev_log_term 1, entries [t1 t1 t1], leader_commit 39
+t=2.900 sim      the customer dropped: alan is down
+t=2.901 tom      message 380 to alan: InstallSnapshot term 1, last_included_index 30, last_included_term 1, 3 key(s), shops ruth tom alan
+t=2.913 tom      commit index 39 -> 40: line 40, from term 1, is on tom, ruth
+t=2.913 tom      message 382 to ruth: answer for customer: written
+t=2.913 tom      snapshot at line 40 (term 1), 3 key(s); lines 31 to 40 thrown away
+t=2.913 tom      message 383 to ruth: AppendEntries term 1, prev_log_index 40, prev_log_term 1, entries [t1 t1], leader_commit 40
+t=2.926 ruth     message 375 from tom: AppendEntries term 1, prev_log_index 38, prev_log_term 1, entries [t1 t1 t1], leader_commit 38
+t=2.926 ruth     writes line 41 (t1)
+t=2.933 ruth     customer: write key 2 = 20
+t=2.933 ruth     message 385 to tom: for customer: write key 2 = 20
+t=2.946 ruth     message 377 from tom: AppendEntries term 1, prev_log_index 39, prev_log_term 1, entries [t1 t1], leader_commit 39
+t=2.953 ruth     message 378 from tom: AppendEntries term 1, prev_log_index 39, prev_log_term 1, entries [t1 t1 t1], leader_commit 39
+t=2.953 ruth     writes line 42 (t1)
+t=2.961 sim      message 380 dropped: alan is down
+t=2.966 tom      customer: write key 3 = 20
+t=2.966 tom      message 390 to ruth: AppendEntries term 1, prev_log_index 40, prev_log_term 1, entries [t1 t1 t1], leader_commit 40
+t=2.973 ruth     message 382 from tom: answer for customer: written
+t=2.973 ruth     answers customer's request 18 after 240 ms
+t=2.973 ruth     to customer: written
+t=2.973 ruth     message 383 from tom: AppendEntries term 1, prev_log_index 40, prev_log_term 1, entries [t1 t1], leader_commit 40
+t=2.973 ruth     snapshot at line 40 (term 1), 3 key(s); lines 31 to 40 thrown away
+t=2.986 tom      commit index 40 -> 41: line 41, from term 1, is on tom, ruth
+t=2.986 tom      answers customer's request 19 after 120 ms
+t=2.986 tom      to customer: written
+t=2.986 tom      message 392 to ruth: AppendEntries term 1, prev_log_index 41, prev_log_term 1, entries [t1 t1], leader_commit 41
+t=2.993 tom      message 385 from ruth: for customer: write key 2 = 20
+t=2.993 tom      message 393 to ruth: AppendEntries term 1, prev_log_index 41, prev_log_term 1, entries [t1 t1 t1], leader_commit 41
+t=3.000 sim      the customer dropped: alan is down
+t=3.013 tom      commit index 41 -> 42: line 42, from term 1, is on tom, ruth
+t=3.013 tom      message 396 to ruth: answer for customer: written
+t=3.013 tom      message 397 to ruth: AppendEntries term 1, prev_log_index 42, prev_log_term 1, entries [t1 t1], leader_commit 42
+t=3.026 ruth     message 390 from tom: AppendEntries term 1, prev_log_index 40, prev_log_term 1, entries [t1 t1 t1], leader_commit 40
+t=3.026 ruth     writes line 43 (t1)
+t=3.033 ruth     customer: write key 2 = 21
+t=3.033 ruth     message 399 to tom: for customer: write key 2 = 21
+t=3.046 ruth     message 392 from tom: AppendEntries term 1, prev_log_index 41, prev_log_term 1, entries [t1 t1], leader_commit 41
+t=3.051 tom      message 402 to alan: InstallSnapshot term 1, last_included_index 40, last_included_term 1, 3 key(s), shops ruth tom alan
+t=3.053 ruth     message 393 from tom: AppendEntries term 1, prev_log_index 41, prev_log_term 1, entries [t1 t1 t1], leader_commit 41
+t=3.053 ruth     writes line 44 (t1)
+t=3.066 tom      customer: write key 3 = 21
+t=3.066 tom      message 405 to ruth: AppendEntries term 1, prev_log_index 42, prev_log_term 1, entries [t1 t1 t1], leader_commit 42
+t=3.073 ruth     message 396 from tom: answer for customer: written
+t=3.073 ruth     answers customer's request 19 after 240 ms
+t=3.073 ruth     to customer: written
+t=3.073 ruth     message 397 from tom: AppendEntries term 1, prev_log_index 42, prev_log_term 1, entries [t1 t1], leader_commit 42
+t=3.086 tom      commit index 42 -> 43: line 43, from term 1, is on tom, ruth
+t=3.086 tom      answers customer's request 20 after 120 ms
+t=3.086 tom      to customer: written
+t=3.086 tom      message 407 to ruth: AppendEntries term 1, prev_log_index 43, prev_log_term 1, entries [t1 t1], leader_commit 43
+t=3.093 tom      message 399 from ruth: for customer: write key 2 = 21
+t=3.093 tom      message 408 to ruth: AppendEntries term 1, prev_log_index 43, prev_log_term 1, entries [t1 t1 t1], leader_commit 43
+t=3.100 sim      the customer dropped: alan is down
+t=3.111 sim      message 402 dropped: alan is down
+t=3.113 tom      commit index 43 -> 44: line 44, from term 1, is on tom, ruth
+t=3.113 tom      message 411 to ruth: answer for customer: written
+t=3.113 tom      message 412 to ruth: AppendEntries term 1, prev_log_index 44, prev_log_term 1, entries [t1 t1], leader_commit 44
+t=3.126 ruth     message 405 from tom: AppendEntries term 1, prev_log_index 42, prev_log_term 1, entries [t1 t1 t1], leader_commit 42
+t=3.126 ruth     writes line 45 (t1)
+t=3.133 ruth     customer: write key 2 = 22
+t=3.133 ruth     message 414 to tom: for customer: write key 2 = 22
+t=3.146 ruth     message 407 from tom: AppendEntries term 1, prev_log_index 43, prev_log_term 1, entries [t1 t1], leader_commit 43
+t=3.153 ruth     message 408 from tom: AppendEntries term 1, prev_log_index 43, prev_log_term 1, entries [t1 t1 t1], leader_commit 43
+t=3.153 ruth     writes line 46 (t1)
+t=3.166 tom      customer: write key 3 = 22
+t=3.166 tom      message 419 to ruth: AppendEntries term 1, prev_log_index 44, prev_log_term 1, entries [t1 t1 t1], leader_commit 44
+t=3.173 ruth     message 411 from tom: answer for customer: written
+t=3.173 ruth     answers customer's request 20 after 240 ms
+t=3.173 ruth     to customer: written
+t=3.173 ruth     message 412 from tom: AppendEntries term 1, prev_log_index 44, prev_log_term 1, entries [t1 t1], leader_commit 44
+t=3.186 tom      commit index 44 -> 45: line 45, from term 1, is on tom, ruth
+t=3.186 tom      answers customer's request 21 after 120 ms
+t=3.186 tom      to customer: written
+t=3.186 tom      message 421 to ruth: AppendEntries term 1, prev_log_index 45, prev_log_term 1, entries [t1 t1], leader_commit 45
+t=3.193 tom      message 414 from ruth: for customer: write key 2 = 22
+t=3.193 tom      message 422 to ruth: AppendEntries term 1, prev_log_index 45, prev_log_term 1, entries [t1 t1 t1], leader_commit 45
+t=3.200 sim      the customer dropped: alan is down
+t=3.201 tom      message 424 to alan: InstallSnapshot term 1, last_included_index 40, last_included_term 1, 3 key(s), shops ruth tom alan
+t=3.213 tom      commit index 45 -> 46: line 46, from term 1, is on tom, ruth
+t=3.213 tom      message 426 to ruth: answer for customer: written
+t=3.213 tom      message 427 to ruth: AppendEntries term 1, prev_log_index 46, prev_log_term 1, entries [t1 t1], leader_commit 46
+t=3.226 ruth     message 419 from tom: AppendEntries term 1, prev_log_index 44, prev_log_term 1, entries [t1 t1 t1], leader_commit 44
+t=3.226 ruth     writes line 47 (t1)
+t=3.233 ruth     customer: write key 2 = 23
+t=3.233 ruth     message 429 to tom: for customer: write key 2 = 23
+t=3.246 ruth     message 421 from tom: AppendEntries term 1, prev_log_index 45, prev_log_term 1, entries [t1 t1], leader_commit 45
+t=3.253 ruth     message 422 from tom: AppendEntries term 1, prev_log_index 45, prev_log_term 1, entries [t1 t1 t1], leader_commit 45
+t=3.253 ruth     writes line 48 (t1)
+t=3.261 sim      message 424 dropped: alan is down
+t=3.266 tom      customer: write key 3 = 23
+t=3.266 tom      message 434 to ruth: AppendEntries term 1, prev_log_index 46, prev_log_term 1, entries [t1 t1 t1], leader_commit 46
+t=3.273 ruth     message 426 from tom: answer for customer: written
+t=3.273 ruth     answers customer's request 21 after 240 ms
+t=3.273 ruth     to customer: written
+t=3.273 ruth     message 427 from tom: AppendEntries term 1, prev_log_index 46, prev_log_term 1, entries [t1 t1], leader_commit 46
+t=3.286 tom      commit index 46 -> 47: line 47, from term 1, is on tom, ruth
+t=3.286 tom      answers customer's request 22 after 120 ms
+t=3.286 tom      to customer: written
+t=3.286 tom      message 436 to ruth: AppendEntries term 1, prev_log_index 47, prev_log_term 1, entries [t1 t1], leader_commit 47
+t=3.293 tom      message 429 from ruth: for customer: write key 2 = 23
+t=3.293 tom      message 437 to ruth: AppendEntries term 1, prev_log_index 47, prev_log_term 1, entries [t1 t1 t1], leader_commit 47
+t=3.300 sim      the customer dropped: alan is down
+t=3.313 tom      commit index 47 -> 48: line 48, from term 1, is on tom, ruth
+t=3.313 tom      message 440 to ruth: answer for customer: written
+t=3.313 tom      message 441 to ruth: AppendEntries term 1, prev_log_index 48, prev_log_term 1, entries [t1 t1], leader_commit 48
+t=3.326 ruth     message 434 from tom: AppendEntries term 1, prev_log_index 46, prev_log_term 1, entries [t1 t1 t1], leader_commit 46
+t=3.326 ruth     writes line 49 (t1)
+t=3.333 ruth     customer: write key 2 = 24
+t=3.333 ruth     message 443 to tom: for customer: write key 2 = 24
+t=3.346 ruth     message 436 from tom: AppendEntries term 1, prev_log_index 47, prev_log_term 1, entries [t1 t1], leader_commit 47
+t=3.351 tom      message 446 to alan: InstallSnapshot term 1, last_included_index 40, last_included_term 1, 3 key(s), shops ruth tom alan
+t=3.353 ruth     message 437 from tom: AppendEntries term 1, prev_log_index 47, prev_log_term 1, entries [t1 t1 t1], leader_commit 47
+t=3.353 ruth     writes line 50 (t1)
+t=3.366 tom      customer: write key 3 = 24
+t=3.366 tom      message 449 to ruth: AppendEntries term 1, prev_log_index 48, prev_log_term 1, entries [t1 t1 t1], leader_commit 48
+t=3.373 ruth     message 440 from tom: answer for customer: written
+t=3.373 ruth     answers customer's request 22 after 240 ms
+t=3.373 ruth     to customer: written
+t=3.373 ruth     message 441 from tom: AppendEntries term 1, prev_log_index 48, prev_log_term 1, entries [t1 t1], leader_commit 48
+t=3.386 tom      commit index 48 -> 49: line 49, from term 1, is on tom, ruth
+t=3.386 tom      answers customer's request 23 after 120 ms
+t=3.386 tom      to customer: written
+t=3.386 tom      message 451 to ruth: AppendEntries term 1, prev_log_index 49, prev_log_term 1, entries [t1 t1], leader_commit 49
+t=3.393 tom      message 443 from ruth: for customer: write key 2 = 24
+t=3.393 tom      message 452 to ruth: AppendEntries term 1, prev_log_index 49, prev_log_term 1, entries [t1 t1 t1], leader_commit 49
+t=3.400 sim      the customer dropped: alan is down
+t=3.411 sim      message 446 dropped: alan is down
+t=3.413 tom      commit index 49 -> 50: line 50, from term 1, is on tom, ruth
+t=3.413 tom      message 455 to ruth: answer for customer: written
+t=3.413 tom      snapshot at line 50 (term 1), 3 key(s); lines 41 to 50 thrown away
+t=3.413 tom      message 456 to ruth: AppendEntries term 1, prev_log_index 50, prev_log_term 1, entries [t1 t1], leader_commit 50
+t=3.426 ruth     message 449 from tom: AppendEntries term 1, prev_log_index 48, prev_log_term 1, entries [t1 t1 t1], leader_commit 48
+t=3.426 ruth     writes line 51 (t1)
+t=3.433 ruth     customer: write key 2 = 25
+t=3.433 ruth     message 458 to tom: for customer: write key 2 = 25
+t=3.446 ruth     message 451 from tom: AppendEntries term 1, prev_log_index 49, prev_log_term 1, entries [t1 t1], leader_commit 49
+t=3.453 ruth     message 452 from tom: AppendEntries term 1, prev_log_index 49, prev_log_term 1, entries [t1 t1 t1], leader_commit 49
+t=3.453 ruth     writes line 52 (t1)
+t=3.466 tom      customer: write key 3 = 25
+t=3.466 tom      message 463 to ruth: AppendEntries term 1, prev_log_index 50, prev_log_term 1, entries [t1 t1 t1], leader_commit 50
+t=3.473 ruth     message 455 from tom: answer for customer: written
+t=3.473 ruth     answers customer's request 23 after 240 ms
+t=3.473 ruth     to customer: written
+t=3.473 ruth     message 456 from tom: AppendEntries term 1, prev_log_index 50, prev_log_term 1, entries [t1 t1], leader_commit 50
+t=3.473 ruth     snapshot at line 50 (term 1), 3 key(s); lines 41 to 50 thrown away
+t=3.486 tom      commit index 50 -> 51: line 51, from term 1, is on tom, ruth
+t=3.486 tom      answers customer's request 24 after 120 ms
+t=3.486 tom      to customer: written
+t=3.486 tom      message 465 to ruth: AppendEntries term 1, prev_log_index 51, prev_log_term 1, entries [t1 t1], leader_commit 51
+t=3.493 tom      message 458 from ruth: for customer: write key 2 = 25
+t=3.493 tom      message 466 to ruth: AppendEntries term 1, prev_log_index 51, prev_log_term 1, entries [t1 t1 t1], leader_commit 51
+t=3.500 sim      the customer dropped: alan is down
+t=3.501 tom      message 468 to alan: InstallSnapshot term 1, last_included_index 50, last_included_term 1, 3 key(s), shops ruth tom alan
+t=3.513 tom      commit index 51 -> 52: line 52, from term 1, is on tom, ruth
+t=3.513 tom      message 470 to ruth: answer for customer: written
+t=3.513 tom      message 471 to ruth: AppendEntries term 1, prev_log_index 52, prev_log_term 1, entries [t1 t1], leader_commit 52
+t=3.526 ruth     message 463 from tom: AppendEntries term 1, prev_log_index 50, prev_log_term 1, entries [t1 t1 t1], leader_commit 50
+t=3.526 ruth     writes line 53 (t1)
+t=3.533 ruth     customer: write key 2 = 26
+t=3.533 ruth     message 473 to tom: for customer: write key 2 = 26
+t=3.546 ruth     message 465 from tom: AppendEntries term 1, prev_log_index 51, prev_log_term 1, entries [t1 t1], leader_commit 51
+t=3.553 ruth     message 466 from tom: AppendEntries term 1, prev_log_index 51, prev_log_term 1, entries [t1 t1 t1], leader_commit 51
+t=3.553 ruth     writes line 54 (t1)
+t=3.561 sim      message 468 dropped: alan is down
+t=3.566 tom      customer: write key 3 = 26
+t=3.566 tom      message 478 to ruth: AppendEntries term 1, prev_log_index 52, prev_log_term 1, entries [t1 t1 t1], leader_commit 52
+t=3.573 ruth     message 470 from tom: answer for customer: written
+t=3.573 ruth     answers customer's request 24 after 240 ms
+t=3.573 ruth     to customer: written
+t=3.573 ruth     message 471 from tom: AppendEntries term 1, prev_log_index 52, prev_log_term 1, entries [t1 t1], leader_commit 52
+t=3.586 tom      commit index 52 -> 53: line 53, from term 1, is on tom, ruth
+t=3.586 tom      answers customer's request 25 after 120 ms
+t=3.586 tom      to customer: written
+t=3.586 tom      message 480 to ruth: AppendEntries term 1, prev_log_index 53, prev_log_term 1, entries [t1 t1], leader_commit 53
+t=3.593 tom      message 473 from ruth: for customer: write key 2 = 26
+t=3.593 tom      message 481 to ruth: AppendEntries term 1, prev_log_index 53, prev_log_term 1, entries [t1 t1 t1], leader_commit 53
+t=3.600 sim      the customer dropped: alan is down
+t=3.613 tom      commit index 53 -> 54: line 54, from term 1, is on tom, ruth
+t=3.613 tom      message 484 to ruth: answer for customer: written
+t=3.613 tom      message 485 to ruth: AppendEntries term 1, prev_log_index 54, prev_log_term 1, entries [t1 t1], leader_commit 54
+t=3.626 ruth     message 478 from tom: AppendEntries term 1, prev_log_index 52, prev_log_term 1, entries [t1 t1 t1], leader_commit 52
+t=3.626 ruth     writes line 55 (t1)
+t=3.633 ruth     customer: write key 2 = 27
+t=3.633 ruth     message 487 to tom: for customer: write key 2 = 27
+t=3.646 ruth     message 480 from tom: AppendEntries term 1, prev_log_index 53, prev_log_term 1, entries [t1 t1], leader_commit 53
+t=3.651 tom      message 490 to alan: InstallSnapshot term 1, last_included_index 50, last_included_term 1, 3 key(s), shops ruth tom alan
+t=3.653 ruth     message 481 from tom: AppendEntries term 1, prev_log_index 53, prev_log_term 1, entries [t1 t1 t1], leader_commit 53
+t=3.653 ruth     writes line 56 (t1)
+t=3.666 tom      customer: write key 3 = 27
+t=3.666 tom      message 493 to ruth: AppendEntries term 1, prev_log_index 54, prev_log_term 1, entries [t1 t1 t1], leader_commit 54
+t=3.673 ruth     message 484 from tom: answer for customer: written
+t=3.673 ruth     answers customer's request 25 after 240 ms
+t=3.673 ruth     to customer: written
+t=3.673 ruth     message 485 from tom: AppendEntries term 1, prev_log_index 54, prev_log_term 1, entries [t1 t1], leader_commit 54
+t=3.686 tom      commit index 54 -> 55: line 55, from term 1, is on tom, ruth
+t=3.686 tom      answers customer's request 26 after 120 ms
+t=3.686 tom      to customer: written
+t=3.686 tom      message 495 to ruth: AppendEntries term 1, prev_log_index 55, prev_log_term 1, entries [t1 t1], leader_commit 55
+t=3.693 tom      message 487 from ruth: for customer: write key 2 = 27
+t=3.693 tom      message 496 to ruth: AppendEntries term 1, prev_log_index 55, prev_log_term 1, entries [t1 t1 t1], leader_commit 55
+t=3.700 sim      the customer dropped: alan is down
+t=3.711 sim      message 490 dropped: alan is down
+t=3.713 tom      commit index 55 -> 56: line 56, from term 1, is on tom, ruth
+t=3.713 tom      message 499 to ruth: answer for customer: written
+t=3.713 tom      message 500 to ruth: AppendEntries term 1, prev_log_index 56, prev_log_term 1, entries [t1 t1], leader_commit 56
+t=3.726 ruth     message 493 from tom: AppendEntries term 1, prev_log_index 54, prev_log_term 1, entries [t1 t1 t1], leader_commit 54
+t=3.726 ruth     writes line 57 (t1)
+t=3.733 ruth     customer: write key 2 = 28
+t=3.733 ruth     message 502 to tom: for customer: write key 2 = 28
+t=3.746 ruth     message 495 from tom: AppendEntries term 1, prev_log_index 55, prev_log_term 1, entries [t1 t1], leader_commit 55
+t=3.753 ruth     message 496 from tom: AppendEntries term 1, prev_log_index 55, prev_log_term 1, entries [t1 t1 t1], leader_commit 55
+t=3.753 ruth     writes line 58 (t1)
+t=3.766 tom      customer: write key 3 = 28
+t=3.766 tom      message 507 to ruth: AppendEntries term 1, prev_log_index 56, prev_log_term 1, entries [t1 t1 t1], leader_commit 56
+t=3.773 ruth     message 499 from tom: answer for customer: written
+t=3.773 ruth     answers customer's request 26 after 240 ms
+t=3.773 ruth     to customer: written
+t=3.773 ruth     message 500 from tom: AppendEntries term 1, prev_log_index 56, prev_log_term 1, entries [t1 t1], leader_commit 56
+t=3.786 tom      commit index 56 -> 57: line 57, from term 1, is on tom, ruth
+t=3.786 tom      answers customer's request 27 after 120 ms
+t=3.786 tom      to customer: written
+t=3.786 tom      message 509 to ruth: AppendEntries term 1, prev_log_index 57, prev_log_term 1, entries [t1 t1], leader_commit 57
+t=3.793 tom      message 502 from ruth: for customer: write key 2 = 28
+t=3.793 tom      message 510 to ruth: AppendEntries term 1, prev_log_index 57, prev_log_term 1, entries [t1 t1 t1], leader_commit 57
+t=3.800 sim      the customer dropped: alan is down
+t=3.801 tom      message 512 to alan: InstallSnapshot term 1, last_included_index 50, last_included_term 1, 3 key(s), shops ruth tom alan
+t=3.813 tom      commit index 57 -> 58: line 58, from term 1, is on tom, ruth
+t=3.813 tom      message 514 to ruth: answer for customer: written
+t=3.813 tom      message 515 to ruth: AppendEntries term 1, prev_log_index 58, prev_log_term 1, entries [t1 t1], leader_commit 58
+t=3.826 ruth     message 507 from tom: AppendEntries term 1, prev_log_index 56, prev_log_term 1, entries [t1 t1 t1], leader_commit 56
+t=3.826 ruth     writes line 59 (t1)
+t=3.833 ruth     customer: write key 2 = 29
+t=3.833 ruth     message 517 to tom: for customer: write key 2 = 29
+t=3.846 ruth     message 509 from tom: AppendEntries term 1, prev_log_index 57, prev_log_term 1, entries [t1 t1], leader_commit 57
+t=3.853 ruth     message 510 from tom: AppendEntries term 1, prev_log_index 57, prev_log_term 1, entries [t1 t1 t1], leader_commit 57
+t=3.853 ruth     writes line 60 (t1)
+t=3.861 sim      message 512 dropped: alan is down
+t=3.866 tom      customer: write key 3 = 29
+t=3.866 tom      message 522 to ruth: AppendEntries term 1, prev_log_index 58, prev_log_term 1, entries [t1 t1 t1], leader_commit 58
+t=3.873 ruth     message 514 from tom: answer for customer: written
+t=3.873 ruth     answers customer's request 27 after 240 ms
+t=3.873 ruth     to customer: written
+t=3.873 ruth     message 515 from tom: AppendEntries term 1, prev_log_index 58, prev_log_term 1, entries [t1 t1], leader_commit 58
+t=3.886 tom      commit index 58 -> 59: line 59, from term 1, is on tom, ruth
+t=3.886 tom      answers customer's request 28 after 120 ms
+t=3.886 tom      to customer: written
+t=3.886 tom      message 524 to ruth: AppendEntries term 1, prev_log_index 59, prev_log_term 1, entries [t1 t1], leader_commit 59
+t=3.893 tom      message 517 from ruth: for customer: write key 2 = 29
+t=3.893 tom      message 525 to ruth: AppendEntries term 1, prev_log_index 59, prev_log_term 1, entries [t1 t1 t1], leader_commit 59
+t=3.900 sim      the customer dropped: alan is down
+t=3.913 tom      commit index 59 -> 60: line 60, from term 1, is on tom, ruth
+t=3.913 tom      message 528 to ruth: answer for customer: written
+t=3.913 tom      snapshot at line 60 (term 1), 3 key(s); lines 51 to 60 thrown away
+t=3.913 tom      message 529 to ruth: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1 t1], leader_commit 60
+t=3.926 ruth     message 522 from tom: AppendEntries term 1, prev_log_index 58, prev_log_term 1, entries [t1 t1 t1], leader_commit 58
+t=3.926 ruth     writes line 61 (t1)
+t=3.933 ruth     customer: write key 2 = 30
+t=3.933 ruth     message 531 to tom: for customer: write key 2 = 30
+t=3.946 ruth     message 524 from tom: AppendEntries term 1, prev_log_index 59, prev_log_term 1, entries [t1 t1], leader_commit 59
+t=3.951 tom      message 534 to alan: InstallSnapshot term 1, last_included_index 60, last_included_term 1, 3 key(s), shops ruth tom alan
+t=3.953 ruth     message 525 from tom: AppendEntries term 1, prev_log_index 59, prev_log_term 1, entries [t1 t1 t1], leader_commit 59
+t=3.953 ruth     writes line 62 (t1)
+t=3.966 tom      customer: write key 3 = 30
+t=3.966 tom      message 537 to ruth: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1 t1 t1], leader_commit 60
+t=3.973 ruth     message 528 from tom: answer for customer: written
+t=3.973 ruth     answers customer's request 28 after 240 ms
+t=3.973 ruth     to customer: written
+t=3.973 ruth     message 529 from tom: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1 t1], leader_commit 60
+t=3.973 ruth     snapshot at line 60 (term 1), 3 key(s); lines 51 to 60 thrown away
+t=3.986 tom      commit index 60 -> 61: line 61, from term 1, is on tom, ruth
+t=3.986 tom      answers customer's request 29 after 120 ms
+t=3.986 tom      to customer: written
+t=3.986 tom      message 539 to ruth: AppendEntries term 1, prev_log_index 61, prev_log_term 1, entries [t1 t1], leader_commit 61
+t=3.993 tom      message 531 from ruth: for customer: write key 2 = 30
+t=3.993 tom      message 540 to ruth: AppendEntries term 1, prev_log_index 61, prev_log_term 1, entries [t1 t1 t1], leader_commit 61
+t=4.011 sim      message 534 dropped: alan is down
+t=4.013 tom      commit index 61 -> 62: line 62, from term 1, is on tom, ruth
+t=4.013 tom      message 543 to ruth: answer for customer: written
+t=4.013 tom      message 544 to ruth: AppendEntries term 1, prev_log_index 62, prev_log_term 1, entries [t1 t1], leader_commit 62
+t=4.026 ruth     message 537 from tom: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1 t1 t1], leader_commit 60
+t=4.026 ruth     writes line 63 (t1)
+t=4.046 ruth     message 539 from tom: AppendEntries term 1, prev_log_index 61, prev_log_term 1, entries [t1 t1], leader_commit 61
+t=4.053 ruth     message 540 from tom: AppendEntries term 1, prev_log_index 61, prev_log_term 1, entries [t1 t1 t1], leader_commit 61
+t=4.053 ruth     writes line 64 (t1)
+t=4.073 ruth     message 543 from tom: answer for customer: written
+t=4.073 ruth     answers customer's request 29 after 240 ms
+t=4.073 ruth     to customer: written
+t=4.073 ruth     message 544 from tom: AppendEntries term 1, prev_log_index 62, prev_log_term 1, entries [t1 t1], leader_commit 62
+t=4.086 tom      commit index 62 -> 63: line 63, from term 1, is on tom, ruth
+t=4.086 tom      answers customer's request 30 after 120 ms
+t=4.086 tom      to customer: written
+t=4.086 tom      message 551 to ruth: AppendEntries term 1, prev_log_index 63, prev_log_term 1, entries [t1], leader_commit 63
+t=4.101 tom      message 553 to alan: InstallSnapshot term 1, last_included_index 60, last_included_term 1, 3 key(s), shops ruth tom alan
+t=4.113 tom      commit index 63 -> 64: line 64, from term 1, is on tom, ruth
+t=4.113 tom      message 555 to ruth: answer for customer: written
+t=4.146 ruth     message 551 from tom: AppendEntries term 1, prev_log_index 63, prev_log_term 1, entries [t1], leader_commit 63
+t=4.161 sim      message 553 dropped: alan is down
+t=4.173 ruth     message 555 from tom: answer for customer: written
+t=4.173 ruth     answers customer's request 30 after 240 ms
+t=4.173 ruth     to customer: written
+t=4.200 sim      alan restarts and reads its disk: 6 records
+t=4.200 alan     restarts from 6 records on its disk: term 1, voted for alan, lines 1 to 4, the last from term 1; election timer 237 ms
+t=4.251 tom      message 562 to alan: InstallSnapshot term 1, last_included_index 60, last_included_term 1, 3 key(s), shops ruth tom alan
+t=4.311 alan     message 562 from tom: InstallSnapshot term 1, last_included_index 60, last_included_term 1, 3 key(s), shops ruth tom alan
+t=4.311 alan     follows tom in term 1
+t=4.311 alan     installs tom's snapshot: lines 1 to 60 (term 1), 3 key(s); its ledger now starts after it
+t=4.371 tom      message 569 to alan: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 64
+t=4.431 alan     message 569 from tom: AppendEntries term 1, prev_log_index 60, prev_log_term 1, entries [t1 t1 t1 t1], leader_commit 64
+t=4.431 alan     writes lines 61 (t1), 62 (t1), 63 (t1), 64 (t1)
+at the end (t=4.998):
+  alan     follower in term 1, leader tom, voted for alan; snapshot to line 60, ledger to line 64 (term 1); commit 64
+  ruth     follower in term 1, leader tom, voted for tom; snapshot to line 60, ledger to line 64 (term 1); commit 64
+  tom      leader in term 1, voted for tom; snapshot to line 60, ledger to line 64 (term 1); commit 64
+1 leader(s) elected; a shop stood 2 time(s); 3 pre-vote round(s); highest term 1
+tom is leader at the end
+  tom leader in term 1 at t=0.401
+alan's disk at the end (alan.wal):
+  snapshot 60 1 {"shops":{"learners":[],"voters":["ruth","tom","alan"]},"store":[[1,3],[2,28],[3,28]]}
+  term 1
+  vote alan
+  line 61 {"at":"tom","client":"customer","req":{"key":3,"msg_id":29,"type":"write","value":29},"term":1}
+  line 62 {"at":"ruth","client":"customer","req":{"key":2,"msg_id":29,"type":"write","value":29},"term":1}
+  line 63 {"at":"tom","client":"customer","req":{"key":3,"msg_id":30,"type":"write","value":30},"term":1}
+  line 64 {"at":"ruth","client":"customer","req":{"key":2,"msg_id":30,"type":"write","value":30},"term":1}
+key 1: ruth 3, tom 3, alan 3
+key 2: ruth 30, tom 30, alan 30
+key 3: ruth 30, tom 30, alan 30

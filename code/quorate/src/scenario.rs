@@ -158,6 +158,31 @@ pub const SCENARIOS: &[(&str, &str, Scenario)] = &[
         "london, us-east and mumbai; writes at each; london cut off",
         crate::raft::ledger::far_writes,
     ),
+    (
+        "forgot-vote",
+        "alan votes, crashes and restarts: no disk, then his disk",
+        crate::raft::crash::forgot_vote,
+    ),
+    (
+        "flood",
+        "alan's process stops mid-writes and starts again from disk",
+        crate::raft::crash::flood,
+    ),
+    (
+        "stock-take",
+        "snapshots every 10 lines; alan back after 3 s gets one",
+        crate::raft::crash::stock_take,
+    ),
+    (
+        "jess-joins",
+        "jess joins as a learner, catches up and becomes a voter",
+        crate::raft::crash::jess_joins,
+    ),
+    (
+        "two-changes",
+        "four shops, two changes: the 2014 rules, then the 2015 rule",
+        crate::raft::crash::two_changes,
+    ),
 ];
 
 /// The three shops: ruth keeps the book, which starts at `sacks`.

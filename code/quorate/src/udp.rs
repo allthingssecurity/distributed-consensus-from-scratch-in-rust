@@ -35,6 +35,11 @@ pub struct Plan<M> {
     /// print the node's status line each time it changes (gossip's
     /// slips); chapter 4's nodes say what changed in their own notes
     pub changes: bool,
+    /// chapter 6: the folder for the node's disk, `DIR/NAME.wal`
+    /// (crate::disk). If the file is there when the node starts, the node
+    /// restarts from it. None: the node's `Persist` effects are dropped
+    /// and it keeps everything in memory, as chapters 3 to 5 did.
+    pub data: Option<std::path::PathBuf>,
 }
 
 /// For a plan that prints every message.
@@ -86,6 +91,14 @@ where
         table.iter().map(|(n, a)| (*a, n.clone())).collect();
     let sock = UdpSocket::bind(listen).map_err(|e| format!("bind: {e}"))?;
     let mut node = make(&me, &all);
+    let mut wal = None;
+    if let Some(dir) = &plan.data {
+        let (w, held) = crate::disk::Wal::open(dir, &me)?;
+        if !held.is_empty() {
+            node.restart(&held).map_err(|e| format!("{me}.wal: {e}"))?;
+        }
+        wal = Some(w);
+    }
     let mut customers: Vec<_> = plan
         .customers
         .into_iter()
@@ -129,6 +142,16 @@ where
                         timers.insert((t + after, set), id);
                     }
                     Effect::Note(note) => say(t, note),
+                    Effect::Persist { text, whole } => {
+                        if let Some(w) = wal.as_mut() {
+                            // on the disk before any later effect: a
+                            // node that cannot keep its word stops here
+                            match whole {
+                                true => w.replace(&text)?,
+                                false => w.append(&text)?,
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -213,6 +236,7 @@ pub fn gossip_main(args: &[String]) -> Result<(), String> {
         customers: Vec::new(),
         hide: show_all,
         changes: true,
+        data: None,
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {

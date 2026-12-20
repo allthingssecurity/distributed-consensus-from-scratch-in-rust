@@ -97,6 +97,11 @@ enum Event<M> {
     },
     Timer(u64),
     Crash,
+    /// chapter 6: a crashed node's process starts again, with what its
+    /// disk holds (`keep`) or with nothing on it
+    Restart {
+        keep: bool,
+    },
     /// the node's till clock is set right to the true time (chapter 2)
     SetRight,
 }
@@ -127,6 +132,10 @@ pub struct Sim<N: Node> {
     /// heartbeats); they are still numbered, lost and delayed as any other
     hidden: Option<fn(&N::Msg) -> bool>,
     crashed: BTreeSet<NodeId>,
+    /// chapter 6: what each node's `Persist` effects have put on its disk
+    disks: BTreeMap<NodeId, String>,
+    /// the nodes whose `Persist` effects print as "on disk:" lines
+    disk_lines: BTreeSet<NodeId>,
     /// each node's till clock; a node with none reads the true time
     clocks: BTreeMap<NodeId, TillClock>,
     lose: Stream,
@@ -159,6 +168,8 @@ impl<N: Node> Sim<N> {
             wan: None,
             hidden: None,
             crashed: BTreeSet::new(),
+            disks: BTreeMap::new(),
+            disk_lines: BTreeSet::new(),
             clocks: BTreeMap::new(),
             lose: Stream::new(seed, "lose"),
             copy: Stream::new(seed, "duplicate"),
@@ -243,6 +254,25 @@ impl<N: Node> Sim<N> {
         self.push(at, node, Event::Crash);
     }
 
+    /// Chapter 6: start a crashed `node` again at time `at`. With `keep`
+    /// its disk is as its `Persist` effects left it; without, the disk
+    /// is empty, as if the node had never written anything there (the
+    /// nodes of chapters 1 to 5 kept everything in memory).
+    pub fn restart_at(&mut self, at: Millis, node: &str, keep: bool) {
+        self.push(at, node, Event::Restart { keep });
+    }
+
+    /// What `node`'s disk holds now (chapter 6).
+    pub fn disk(&self, node: &str) -> &str {
+        self.disks.get(node).map_or("", |d| d.as_str())
+    }
+
+    /// Print an "on disk:" line for each of `node`'s `Persist` effects
+    /// (chapter 6).
+    pub fn show_disk(&mut self, node: &str) {
+        self.disk_lines.insert(node.to_string());
+    }
+
     /// Give `node` a till clock of its own (chapter 2).
     pub fn set_clock(&mut self, node: &str, clock: TillClock) {
         self.clocks.insert(node.to_string(), clock);
@@ -296,6 +326,10 @@ impl<N: Node> Sim<N> {
     /// One event: turn it into the node's input, hand it over, and carry
     /// out the effects the node gives back.
     fn step(&mut self, node: NodeId, event: Event<N::Msg>) {
+        if let Event::Restart { keep } = event {
+            self.restart(&node, keep);
+            return;
+        }
         if self.crashed.contains(&node) {
             if let Event::Arrive { number, msg, .. } = event
                 && !self.hides(&msg)
@@ -331,6 +365,7 @@ impl<N: Node> Sim<N> {
                 self.log("sim", format!("{node} crashes"));
                 return;
             }
+            Event::Restart { .. } => return, // taken above
             Event::SetRight => {
                 self.set_right(&node);
                 return;
@@ -343,6 +378,41 @@ impl<N: Node> Sim<N> {
         };
         for effect in n.handle(now, input) {
             self.apply(&node, effect);
+        }
+    }
+
+    /// A crashed node's process starts again: the node is handed its disk
+    /// and then started, as at time 0.
+    fn restart(&mut self, node: &str, keep: bool) {
+        if !self.crashed.contains(node) {
+            return;
+        }
+        if !keep {
+            self.disks.remove(node);
+        }
+        let disk = self.disk(node).to_string();
+        let records = disk.lines().count();
+        let what = match (keep, records) {
+            (false, _) => "with nothing on its disk".to_string(),
+            (true, 1) => "and reads its disk: 1 record".to_string(),
+            (true, n) => format!("and reads its disk: {n} records"),
+        };
+        self.log("sim", format!("{node} restarts {what}"));
+        let Some(n) = self.nodes.get_mut(node) else {
+            return;
+        };
+        if let Err(e) = n.restart(&disk) {
+            self.log("sim", format!("{node} cannot restart: {e}"));
+            return;
+        }
+        self.crashed.remove(node);
+        let now = self.reading(node);
+        let effects = match self.nodes.get_mut(node) {
+            Some(n) => n.handle(now, Input::Start),
+            None => return,
+        };
+        for effect in effects {
+            self.apply(node, effect);
         }
     }
 
@@ -375,6 +445,19 @@ impl<N: Node> Sim<N> {
                 self.push(at, node, Event::Timer(id));
             }
             Effect::Note(text) => self.log(node, text),
+            Effect::Persist { text, whole } => {
+                if self.disk_lines.contains(node) {
+                    let records: Vec<&str> = text.lines().collect();
+                    let how = if whole { "the whole disk now: " } else { "" };
+                    let what = format!("on disk: {how}{}", records.join("; "));
+                    self.log(node, what);
+                }
+                let disk = self.disks.entry(node.to_string()).or_default();
+                if whole {
+                    disk.clear();
+                }
+                disk.push_str(&text);
+            }
         }
     }
 

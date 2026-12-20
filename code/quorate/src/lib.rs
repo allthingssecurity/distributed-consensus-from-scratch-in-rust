@@ -41,6 +41,10 @@ pub mod udp;
 pub mod raft;
 pub mod wan;
 
+// chapter 6: a node's disk (Raft's own crash recovery, snapshots and
+// membership change are in raft/)
+pub mod disk;
+
 pub mod quiz;
 
 /// The version `quorate --version` prints: 0.N.0 at tag chNN.

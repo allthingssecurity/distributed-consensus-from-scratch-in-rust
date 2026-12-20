@@ -6,6 +6,9 @@
 //! done: messages to send, timers to set, notes for the trace. It never
 //! touches the network, a file or a clock. The code around it, the driver,
 //! does all of that: chapter 1's driver is the simulator (`sim.rs`).
+//! Chapter 6 adds the disk: a node asks for words to be put on its disk
+//! (`Effect::Persist`), and a driver that restarts a node hands it back
+//! what its disk holds (`Node::restart`).
 
 use std::fmt;
 
@@ -38,6 +41,11 @@ pub enum Effect<M> {
     SetTimer { id: u64, after: Millis },
     /// A line for the trace: what the node did, in its own words.
     Note(String),
+    /// Chapter 6: put `text` on this node's disk, and wait until the disk
+    /// says it is there (fsync), before carrying out any effect after
+    /// this one. `whole` says the text replaces everything on the disk
+    /// (after a snapshot); otherwise it is added at the end.
+    Persist { text: String, whole: bool },
 }
 
 /// A node: one input in, its effects out. The same input in the same
@@ -55,4 +63,14 @@ pub trait Node {
 
     /// One line on the node's state, printed at the end of a run.
     fn status(&self) -> String;
+
+    /// Chapter 6: the node's process stopped and starts again. Everything
+    /// it held only in memory is gone; `disk` is the text its `Persist`
+    /// effects left there (empty if none). The driver hands it
+    /// `Input::Start` next. Nodes before chapter 6 keep nothing on disk
+    /// and cannot restart; an unreadable disk is refused, never guessed at.
+    fn restart(&mut self, disk: &str) -> Result<(), String> {
+        let _ = disk;
+        Err("this kind of node cannot restart".into())
+    }
 }

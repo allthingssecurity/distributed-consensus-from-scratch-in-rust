@@ -120,7 +120,7 @@ REPO=${REPO:-https://github.com/allthingssecurity/distributed-consensus-from-scr
 # never reaches a server bound to 127.0.0.1. Maelstrom and TLC use no port.
 LOOPBACK=${LOOPBACK:-127.0.0.1}
 
-# port ROLE [N]: the port of ROLE (N: which member, 1 to 3 or 1 to 5).
+# port ROLE [N]: the port of ROLE (N: which member, 1 to 4 or 1 to 5).
 #   port etcd-client 2   4702      port etcd-peer 2   4712
 #   port peer 3          4723      port kv 3          4733
 #   port serve           4780      port scratch       4790 + the chapter
@@ -130,8 +130,8 @@ port() {
     '' | *[!0-9]*) echo "port: '$_n' is not a member number" >&2; return 1 ;;
   esac
   case $1 in
-    etcd-client) _b=4700; _max=3 ;;   # etcd's client URLs, e1 to e3
-    etcd-peer) _b=4710; _max=3 ;;     # etcd's peer URLs
+    etcd-client) _b=4700; _max=4 ;;   # etcd's client URLs, e1 to e3 (e4 joins in ch06)
+    etcd-peer) _b=4710; _max=4 ;;     # etcd's peer URLs
     peer) _b=4720; _max=5 ;;          # quorate's UDP driver, node to node
     kv) _b=4730; _max=5 ;;            # quorate's key-value clients
     serve) echo 4780; return 0 ;;     # maelstrom serve -b 127.0.0.1 -p 4780

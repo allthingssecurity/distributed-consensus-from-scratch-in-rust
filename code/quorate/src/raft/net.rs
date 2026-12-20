@@ -6,7 +6,8 @@
 //!
 //!   quorate raft --start-at MS --until SECONDS [--timeout MIN..MAX]
 //!       [--heartbeat MS] [--prevote on|off] [--check-quorum on|off]
-//!       [--prefer SHOP] [--writes MS]
+//!       [--prefer SHOP] [--writes MS] [--data DIR] [--shops A,B,C]
+//!       [--change MS:SHOP:join|promote|leave:WHO]
 //!
 //! The defaults are etcd's timings (an election timeout from 1000 to
 //! 2000 ms, a heartbeat every 100 ms) with PreVote and CheckQuorum on.
@@ -15,10 +16,17 @@
 //! half the shortest to just below it, so it stands first and the leader
 //! starts there; `--writes MS` has a customer at each shop write every MS
 //! ms, from 2 s after the start to 2 s before the end (ledger::writes).
+//! Chapter 6: `--data DIR` keeps the shop's disk in `DIR/NAME.wal`, synced
+//! before every message that depends on it; started again with the same
+//! DIR, the shop restarts from it. `--shops A,B,C` names the shops that
+//! start as members (the default: every shop in QUORATE_PEERS); any other
+//! shop starts outside, never stands, and waits to be added. `--change
+//! MS:SHOP:WHAT:WHO` asks SHOP, MS ms after the start, for a change to the
+//! shops: `20000:ruth:join:jess`, `30000:ruth:promote:jess` (repeatable).
 
-use super::Msg;
 use super::ledger::writes;
 use super::node::{Liveness, Raft, Timing};
+use super::{Change, Msg};
 use crate::rng::Stream;
 use crate::scenario::{range, seed_from_env};
 use crate::udp::{Plan, run, wall};
@@ -39,6 +47,9 @@ pub fn main(args: &[String]) -> Result<(), String> {
     let mut until = 10_000;
     let mut prefer = None;
     let mut every = None;
+    let mut data = None;
+    let mut members: Option<Vec<String>> = None;
+    let mut changes = Vec::new();
     let mut it = args.iter();
     while let Some(flag) = it.next() {
         let value = it.next().ok_or(format!("{flag} needs a value"))?;
@@ -59,6 +70,38 @@ pub fn main(args: &[String]) -> Result<(), String> {
             "--check-quorum" => liveness.check_quorum = on_off(flag, value)?,
             "--prefer" => prefer = Some(value.clone()),
             "--writes" => every = Some(num(value)?.max(1)),
+            "--data" => data = Some(std::path::PathBuf::from(value)),
+            "--shops" => {
+                let list: Vec<String> = value
+                    .split(',')
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                if list.is_empty() {
+                    return Err("--shops: name at least one shop".into());
+                }
+                members = Some(list);
+            }
+            "--change" => {
+                let p: Vec<&str> = value.split(':').collect();
+                let [at, shop, what, who] = p[..] else {
+                    return Err(format!(
+                        "--change {value}: not MS:SHOP:WHAT:WHO"
+                    ));
+                };
+                let who = who.to_string();
+                let c = match what {
+                    "join" => Change::Join(who),
+                    "promote" => Change::Promote(who),
+                    "leave" => Change::Leave(who),
+                    _ => {
+                        return Err(format!(
+                            "--change {value}: join, promote or leave"
+                        ));
+                    }
+                };
+                changes.push((num(at)?, shop.to_string(), Msg::Change(c)));
+            }
             _ => return Err(format!("no option {flag}")),
         }
     }
@@ -66,22 +109,22 @@ pub fn main(args: &[String]) -> Result<(), String> {
         return Err("--timeout: the shortest timeout must be above 0".into());
     }
     let seed = seed_from_env();
-    let customers = match every {
-        Some(ms) => {
-            let all = crate::udp::peers(
-                &std::env::var("QUORATE_PEERS").unwrap_or_default(),
-            )?;
-            let all: Vec<String> = all.keys().cloned().collect();
-            writes(&all, ms, 2_000, until.saturating_sub(2_000))
-        }
+    let peers =
+        crate::udp::peers(&std::env::var("QUORATE_PEERS").unwrap_or_default())?;
+    let all: Vec<String> = peers.keys().cloned().collect();
+    let members = members.unwrap_or(all);
+    let mut customers = match every {
+        Some(ms) => writes(&members, ms, 2_000, until.saturating_sub(2_000)),
         None => Vec::new(),
     };
+    customers.extend(changes);
     let plan = Plan {
         start_at,
         until,
         customers,
         hide: Msg::is_heartbeat,
         changes: false,
+        data,
     };
     eprintln!(
         "quorate raft: election timeout {}..{} ms, heartbeat {} ms, {}",
@@ -91,13 +134,13 @@ pub fn main(args: &[String]) -> Result<(), String> {
         liveness.name()
     );
     run(
-        |me, all| {
+        |me, _| {
             let rng = Stream::new(&seed, &format!("timeout/{me}"));
             let mut t = timing;
             if prefer.as_deref() == Some(me) {
                 t = t.preferred();
             }
-            Raft::new(me, all, t, liveness, rng)
+            Raft::new(me, &members, t, liveness, rng)
         },
         plan,
     )
@@ -116,5 +159,8 @@ mod tests {
         assert!(main(&s(&["--timeout"])).is_err());
         assert!(main(&s(&["--until", "soon"])).is_err());
         assert!(main(&s(&["--frobnicate", "1"])).is_err());
+        assert!(main(&s(&["--change", "100:ruth:swap:jess"])).is_err());
+        assert!(main(&s(&["--change", "100:ruth"])).is_err());
+        assert!(main(&s(&["--shops", ","])).is_err());
     }
 }

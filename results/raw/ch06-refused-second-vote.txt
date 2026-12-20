@@ -1,0 +1,16 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario forgot-vote (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# shown: the second run: alan's vote, his crash and restart, and tom's request, from results/raw/ch06-forgot-vote.txt
+t=0.360 alan     on disk: term 1; vote none; vote ruth
+t=0.360 alan     votes for ruth in term 1
+t=0.360 alan     message 6 to ruth: vote granted, term 1
+t=0.370 sim      alan crashes
+t=0.380 sim      alan restarts and reads its disk: 3 records
+t=0.380 alan     restarts from 3 records on its disk: term 1, voted for ruth, no lines after it; election timer 1000 ms
+t=0.390 alan     message 4 from tom: RequestVote term 1, last_log_index 0, last_log_term 0
+t=0.390 alan     refused tom's vote: voted for ruth in term 1
+t=0.390 alan     message 8 to tom: vote refused, term 1

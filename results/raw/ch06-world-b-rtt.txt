@@ -1,0 +1,31 @@
+# command: WORLD_HOSTS=(the four) sh lab/world.sh rtt 10  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region, 4 used: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1 (sydney australia-southeast1 idle)
+# measured: on Google Cloud machines; a reader's round trips will differ
+rtt: 10 pings each way between every pair (ICMP, 0.2 s apart), round trip in ms
+from     to        sent  lost     min  median     avg     max
+london   us-east     10     0   111.0   111.0   111.3   114.0
+london   us-west     10     0   155.0   155.0   155.1   156.0
+london   mumbai      10     0   393.0   393.5   393.5   394.0
+us-east  london      10     0   111.0   111.0   111.2   112.0
+us-east  us-west     10     0    62.3    62.4    62.4    62.5
+us-east  mumbai      10     0   311.0   311.0   311.0   311.0
+us-west  london      10     0   155.0   155.0   155.6   159.0
+us-west  us-east     10     0    62.3    62.3    62.5    63.8
+us-west  mumbai      10     0   235.0   235.0   235.0   235.0
+mumbai   london      10     0   393.0   393.0   393.5   396.0
+mumbai   us-east     10     0   311.0   311.0   311.1   312.0
+mumbai   us-west     10     0   235.0   235.0   235.2   237.0
+
+median round trip, both directions together, ms
+           london  us-east  us-west   mumbai
+london          -    111.0    155.0    393.0
+us-east     111.0        -     62.3    311.0
+us-west     155.0     62.3        -    235.0
+mumbai      393.0    311.0    235.0        -
+
+rtt: the table for the simulator is in code/lab/out/world/rtt.tsv

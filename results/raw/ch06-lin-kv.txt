@@ -1,0 +1,497 @@
+# command: QUORATE_DATA=lab/out/ch06/disk-N sh lab/maelstrom.sh test -w lin-kv --bin ../target/release/quorate-kv --node-count 3 --concurrency 2n --rate 50 --time-limit 30 --nemesis partition --nemesis-interval 3 (in code/), 5 runs
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# every node puts its term, vote and lines on disk (sync_all) before it replies
+# shown: run 1's results map from Maelstrom's standard output to the end; then each run's verdict line, exit status and the size of each node's disk file
+INFO [2026-12-20 07:42:34,490] jepsen test runner - jepsen.core {:perf {:latency-graph {:valid? true},
+        :rate-graph {:valid? true},
+        :valid? true},
+ :timeline {:valid? true},
+ :exceptions {:valid? true},
+ :stats {:valid? true,
+         :count 397,
+         :ok-count 178,
+         :fail-count 212,
+         :info-count 7,
+         :by-f {:cas {:valid? true,
+                      :count 166,
+                      :ok-count 31,
+                      :fail-count 128,
+                      :info-count 7},
+                :read {:valid? true,
+                       :count 174,
+                       :ok-count 108,
+                       :fail-count 66,
+                       :info-count 0},
+                :write {:valid? true,
+                        :count 57,
+                        :ok-count 39,
+                        :fail-count 18,
+                        :info-count 0}}},
+ :availability {:valid? true, :ok-fraction 0.4483627},
+ :net {:all {:send-count 3465,
+             :recv-count 3083,
+             :msg-count 3465,
+             :msgs-per-op 8.72796},
+       :clients {:send-count 786, :recv-count 786, :msg-count 786},
+       :servers {:send-count 2679,
+                 :recv-count 2297,
+                 :msg-count 2679,
+                 :msgs-per-op 6.748111},
+       :valid? true},
+ :workload {:valid? true,
+            :results {0 {:linearizable {:valid? true,
+                                        :configs ({:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 10,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      3],
+                                                              :index 315,
+                                                              :time 11057351916}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 3,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      2],
+                                                              :index 173,
+                                                              :time 4824342583}
+                                                             {:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 10,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      3],
+                                                              :index 315,
+                                                              :time 11057351916}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}
+                                                             {:process 16,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      4],
+                                                              :index 713,
+                                                              :time 25496673791}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 3,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      2],
+                                                              :index 173,
+                                                              :time 4824342583}
+                                                             {:process 4,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [0
+                                                                      0],
+                                                              :index 176,
+                                                              :time 4946769208}
+                                                             {:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}
+                                                             {:process 16,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      4],
+                                                              :index 713,
+                                                              :time 25496673791}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 3,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      2],
+                                                              :index 173,
+                                                              :time 4824342583}
+                                                             {:process 4,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [0
+                                                                      0],
+                                                              :index 176,
+                                                              :time 4946769208}
+                                                             {:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 3,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      2],
+                                                              :index 173,
+                                                              :time 4824342583}
+                                                             {:process 4,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [0
+                                                                      0],
+                                                              :index 176,
+                                                              :time 4946769208}
+                                                             {:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 10,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      3],
+                                                              :index 315,
+                                                              :time 11057351916}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}
+                                                             {:process 16,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      4],
+                                                              :index 713,
+                                                              :time 25496673791}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 3,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      2],
+                                                              :index 173,
+                                                              :time 4824342583}
+                                                             {:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 3,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      2],
+                                                              :index 173,
+                                                              :time 4824342583}
+                                                             {:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 10,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      3],
+                                                              :index 315,
+                                                              :time 11057351916}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}
+                                                             {:process 16,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      4],
+                                                              :index 713,
+                                                              :time 25496673791}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 3,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      2],
+                                                              :index 173,
+                                                              :time 4824342583}
+                                                             {:process 4,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [0
+                                                                      0],
+                                                              :index 176,
+                                                              :time 4946769208}
+                                                             {:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 10,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      3],
+                                                              :index 315,
+                                                              :time 11057351916}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}]}
+                                                  {:model #knossos.model.CASRegister{:value 0},
+                                                   :last-op {:process 11,
+                                                             :type :ok,
+                                                             :f :write,
+                                                             :value 0,
+                                                             :index 795,
+                                                             :time 28856875833},
+                                                   :pending [{:process 3,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [3
+                                                                      2],
+                                                              :index 173,
+                                                              :time 4824342583}
+                                                             {:process 5,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      3],
+                                                              :index 715,
+                                                              :time 25647279833}
+                                                             {:process 9,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [2
+                                                                      2],
+                                                              :index 711,
+                                                              :time 25479589000}
+                                                             {:process 15,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [1
+                                                                      0],
+                                                              :index 799,
+                                                              :time 29105377750}
+                                                             {:process 16,
+                                                              :type :invoke,
+                                                              :f :cas,
+                                                              :value [4
+                                                                      4],
+                                                              :index 713,
+                                                              :time 25496673791}]}),
+                                        :final-paths ()},
+                         :timeline {:valid? true},
+                         :valid? true}},
+            :failures []},
+ :valid? true}
+
+
+Everything looks good! ヽ(‘ー`)ノ
+# every run:
+run 1: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.4483627; n0.wal 300 records, n1.wal 299 records, n2.wal 300 records
+run 2: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.54126215; n0.wal 323 records, n1.wal 322 records, n2.wal 324 records
+run 3: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.55873924; n0.wal 262 records, n1.wal 261 records, n2.wal 260 records
+run 4: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.63529414; n0.wal 376 records, n1.wal 373 records, n2.wal 376 records
+run 5: exit status 0; Everything looks good! ヽ(‘ー`)ノ; ok-fraction 0.55641025; n0.wal 298 records, n1.wal 303 records, n2.wal 300 records
+valid in 5 of 5 runs

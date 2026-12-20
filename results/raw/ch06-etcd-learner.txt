@@ -1,0 +1,58 @@
+# command: sh lab/etcd-cluster.sh start; etcdctl member add e4 --learner; member promote (at once); sh lab/etcd-cluster.sh join4; member promote until it is done; member list; status; stop (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# referees: Maelstrom 0.2.4 on Temurin 25.0.5.1+2, TLC (tla2tools.jar 1.8.0), etcd 3.7.5
+# measured: on the author's Mac; a reader's times, leaders and message counts will differ
+# etcdctl, in order:
+$ etcdctl member add e4 --learner --peer-urls=http://127.0.0.1:4714
+Member 64c4c9079f1b944a added as learner to cluster 39fcff7174801942
+$ etcdctl member promote 64c4c9079f1b944a   (before e4 has started)
+Error: etcdserver: can only promote a learner member which is in sync with leader
+$ etcdctl member promote 64c4c9079f1b944a   (after e4 has caught up)
+Member 64c4c9079f1b944a promoted in cluster 39fcff7174801942
+$ etcdctl member list -w table
+┌──────────────────┬─────────┬──────┬───────────────────────┬───────────────────────┬────────────┐
+│        ID        │ STATUS  │ NAME │      PEER ADDRS       │     CLIENT ADDRS      │ IS LEARNER │
+├──────────────────┼─────────┼──────┼───────────────────────┼───────────────────────┼────────────┤
+│  2a4a953bae625fb │ started │   e2 │ http://127.0.0.1:4712 │ http://127.0.0.1:4702 │      false │
+│  69538b521fb6730 │ started │   e1 │ http://127.0.0.1:4711 │ http://127.0.0.1:4701 │      false │
+│ 64c4c9079f1b944a │ started │   e4 │ http://127.0.0.1:4714 │ http://127.0.0.1:4704 │      false │
+│ aebcdbfc7530963d │ started │   e3 │ http://127.0.0.1:4713 │ http://127.0.0.1:4703 │      false │
+└──────────────────┴─────────┴──────┴───────────────────────┴───────────────────────┴────────────┘
+endpoint         id                leader   term  index
+127.0.0.1:4701   69538b521fb6730   yes         2     14
+127.0.0.1:4702   2a4a953bae625fb   no          2     14
+127.0.0.1:4703   aebcdbfc7530963d  no          2     14
+127.0.0.1:4704   64c4c9079f1b944a  no          2     14
+# the members' logs from the member add on (+ms after it; ts from each log, UTC; msg, and the promote check's numbers)
++71 ms  e1  69538b521fb6730 switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 aebcdbfc7530963d) learners=(64c4c9079f1b944a)
++71 ms  e1  added member
++71 ms  e2  2a4a953bae625fb switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 aebcdbfc7530963d) learners=(64c4c9079f1b944a)
++71 ms  e2  added member
++71 ms  e3  aebcdbfc7530963d switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 aebcdbfc7530963d) learners=(64c4c9079f1b944a)
++71 ms  e3  added member
++72 ms  e1  applied a configuration change through raft (ConfChangeAddLearnerNode)
++230 ms  e1  rejecting promote learner: learner is not ready (ready 0, needs 0.9)
++1372 ms  e4  64c4c9079f1b944a switched to configuration voters=()
++1443 ms  e4  64c4c9079f1b944a switched to configuration voters=(2a4a953bae625fb)
++1449 ms  e4  added member
++1452 ms  e4  64c4c9079f1b944a switched to configuration voters=(2a4a953bae625fb 69538b521fb6730)
++1452 ms  e4  added member
++1452 ms  e4  64c4c9079f1b944a switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 aebcdbfc7530963d)
++1452 ms  e4  added member
++1453 ms  e4  64c4c9079f1b944a switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 aebcdbfc7530963d) learners=(64c4c9079f1b944a)
++1454 ms  e4  added member
++1455 ms  e4  published local member to cluster through raft
++2994 ms  e1  69538b521fb6730 switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 64c4c9079f1b944a aebcdbfc7530963d)
++2995 ms  e2  2a4a953bae625fb switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 64c4c9079f1b944a aebcdbfc7530963d)
++2997 ms  e4  64c4c9079f1b944a switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 64c4c9079f1b944a aebcdbfc7530963d)
++2997 ms  e4  promote member
++2998 ms  e1  promote member
++2998 ms  e1  applied a configuration change through raft (ConfChangeAddNode)
++2998 ms  e2  promote member
++2998 ms  e3  aebcdbfc7530963d switched to configuration voters=(2a4a953bae625fb 69538b521fb6730 64c4c9079f1b944a aebcdbfc7530963d)
++2998 ms  e3  promote member
+first promote refused 271 ms after the add; promoted 3067 ms after the add

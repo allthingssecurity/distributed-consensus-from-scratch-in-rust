@@ -1,0 +1,25 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario two-changes (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# shown: the second run: jess's change refused, then made, then ruth's first request to tom, from results/raw/ch06-two-changes.txt
+t=0.410 jess     message 6 from tom: vote granted, term 2
+t=0.410 jess     message 7 from alan: vote granted, term 2
+t=0.410 jess     leader in term 2 with votes from alan, jess, tom
+t=0.410 jess     writes line 2: a blank line for term 2
+t=0.410 jess     message 8 to ruth: AppendEntries term 2, prev_log_index 1, prev_log_term 1, entries [t2], leader_commit 1
+t=0.410 jess     message 9 to tom: AppendEntries term 2, prev_log_index 1, prev_log_term 1, entries [t2], leader_commit 1
+t=0.410 jess     message 10 to alan: AppendEntries term 2, prev_log_index 1, prev_log_term 1, entries [t2], leader_commit 1
+t=0.411 jess     customer: change: tom leaves
+t=0.411 jess     refused "tom leaves": no line of term 2 is committed yet
+t=0.411 jess     to customer: refused: tom leaves: no line of term 2 is committed yet
+t=0.530 jess     commit index 1 -> 2: line 2, from term 2, is on jess, alan, tom
+t=0.710 jess     customer: change: tom leaves
+t=0.710 jess     writes line 3: shops ruth alan jess (tom leaves; a majority is now 2 of 3, was 3)
+t=0.830 jess     change done: tom leaves (line 3)
+t=0.941 tom      message 56 from ruth: RequestVote term 5, last_log_index 2, last_log_term 1
+t=0.941 tom      term 2 -> 5: follower
+t=0.941 tom      refused ruth's vote: its last line (2, term 2) is more up to date than ruth's (2, term 1)
+t=0.941 tom      message 61 to ruth: vote refused, term 5

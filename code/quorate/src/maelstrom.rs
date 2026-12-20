@@ -45,6 +45,11 @@ pub type Make<N> = fn(&str, &[NodeId]) -> N;
 pub enum Out {
     Line(String),
     Log(String),
+    /// chapter 6: put this on the node's disk before anything after it
+    Disk {
+        text: String,
+        whole: bool,
+    },
 }
 
 /// The adapter around one node: no input or output of its own, so a test
@@ -146,6 +151,9 @@ where
                     self.timers.insert((now + after, self.set), id);
                 }
                 Effect::Note(text) => out.push(Out::Log(text)),
+                Effect::Persist { text, whole } => {
+                    out.push(Out::Disk { text, whole })
+                }
             }
         }
         out
@@ -166,6 +174,11 @@ where
             ("body", body),
         ]);
         Out::Line(msg.to_string())
+    }
+
+    /// The node's name, once `init` has said it ("" before).
+    pub fn me(&self) -> &str {
+        &self.me
     }
 
     /// When the next timer is due, if any is set.
@@ -194,6 +207,12 @@ where
 /// Run a node under Maelstrom: read lines until standard input closes.
 /// One thread reads standard input; this one runs the node, so the node
 /// is only ever handed one input at a time.
+///
+/// Chapter 6: with `QUORATE_DATA=DIR` set, each node's `Persist` effects
+/// go to `DIR/NAME.wal`, synced before the lines after them are written
+/// (crate::disk). Maelstrom 0.2.4 never restarts a node (its only nemesis
+/// cuts the network), so the file is written and never read back; give
+/// each run an empty folder. Without `QUORATE_DATA` nothing is written.
 pub fn run<N: Node>(name: &str, make: Make<N>) -> ExitCode
 where
     N::Msg: Wire,
@@ -211,6 +230,8 @@ where
     let now = || start.elapsed().as_millis() as Millis;
     let mut adapter = Adapter::new(make);
     let mut stdout = io::stdout().lock();
+    let data = std::env::var_os("QUORATE_DATA").map(std::path::PathBuf::from);
+    let mut wal: Option<crate::disk::Wal> = None;
     loop {
         let got = match adapter.next_due() {
             Some(at) => {
@@ -236,6 +257,28 @@ where
                     }
                 }
                 Out::Log(note) => eprintln!("{name}: {note}"),
+                Out::Disk { text, whole } => {
+                    let Some(dir) = &data else { continue };
+                    if wal.is_none() {
+                        match crate::disk::Wal::open(dir, adapter.me()) {
+                            Ok((w, _)) => wal = Some(w),
+                            Err(e) => {
+                                eprintln!("{name}: {e}");
+                                return ExitCode::FAILURE;
+                            }
+                        }
+                    }
+                    let Some(w) = wal.as_mut() else { continue };
+                    let done = match whole {
+                        true => w.replace(&text),
+                        false => w.append(&text),
+                    };
+                    if let Err(e) = done {
+                        // a node that cannot keep its word must not answer
+                        eprintln!("{name}: {e}");
+                        return ExitCode::FAILURE;
+                    }
+                }
             }
         }
     }

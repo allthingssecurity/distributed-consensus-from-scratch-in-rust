@@ -1,0 +1,20 @@
+# command: cargo run -q --release -- fsync --records 200 --dir lab/out/ch06/fsync (in code/), 5 runs
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# measured: on the author's Mac (an internal SSD, APFS); a reader's times will differ
+# runs: 5 (wall time: the median, and the fastest and slowest)
+# timing: measured on one machine with other programs running; a reader's numbers will differ
+# on macOS Rust's sync_all is fcntl(F_FULLFSYNC) (library/std/src/sys/fs/unix.rs)
+# shown: run 1 in full, then each run's medians, then the median of the 5
+200 records of 53 bytes each, added to the end of one file
+no sync:           median 18 µs a record, slowest 143 µs
+sync_all each one: median 3968 µs a record, slowest 9684 µs
+run 1: no sync 18 µs, sync_all 3968 µs
+run 2: no sync 18 µs, sync_all 3947 µs
+run 3: no sync 20 µs, sync_all 3922 µs
+run 4: no sync 16 µs, sync_all 3957 µs
+run 5: no sync 15 µs, sync_all 3967 µs
+median of the 5 runs: no sync 18 µs, sync_all 3957 µs a record

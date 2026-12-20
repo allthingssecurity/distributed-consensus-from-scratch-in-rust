@@ -12,11 +12,22 @@
 //! is sans-I/O: it is handed its own stream of random numbers when it is
 //! made (the driver seeds it), and it never reads a clock or touches the
 //! network.
+//!
+//! Chapter 6: every change to the term, the vote or the ledger becomes a
+//! record (wal.rs), and `handle` puts the input's records first among its
+//! effects, as one `Effect::Persist`: the driver has them on disk before
+//! any message goes out. A restarted shop reads them back (`restart`).
+//! A shop may take a snapshot every so many applied lines, and the leader
+//! sends it to a shop that needs lines it has thrown away. A line can name
+//! the shops: each shop goes by the latest such line in its ledger,
+//! committed or not, and the leader writes one change at a time, and none
+//! before a line of its own term is committed ([T] §4.1; raft-dev, 2015).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::kv::{self, Kv};
-use super::{Cmd, Entry, Index, Msg, Term};
+use super::wal::{self, Snap};
+use super::{Change, Cmd, Entry, Index, Msg, Shops, Term};
 use crate::node::{Effect, Input, Millis, Node, NodeId};
 use crate::rng::Stream;
 
@@ -108,7 +119,12 @@ pub const PER_APPEND: usize = 64;
 /// One shop's Raft node.
 pub struct Raft {
     me: NodeId,
-    peers: Vec<NodeId>,
+    /// the shops it was made with, before any line named them
+    initial: Shops,
+    /// chapter 6: the shops as the latest line that names them says (or
+    /// the snapshot, or `initial`), and that line's number (0: not a line)
+    shops: Shops,
+    shops_at: Index,
     timing: Timing,
     liveness: Liveness,
     /// the driver's random numbers, for election timeouts
@@ -153,6 +169,20 @@ pub struct Raft {
     heartbeat_timer: u64,
     check_timer: u64,
     timers: u64,
+    // chapter 6
+    /// the stock-take sheet: the ledger holds the lines after `snap.index`
+    snap: Snap,
+    /// take a snapshot once this many lines are applied since the last
+    snapshot_every: Option<u64>,
+    /// this input's records for the disk, not yet handed to the driver
+    pending: Vec<String>,
+    /// the whole disk is to be written again (after a snapshot)
+    rewrite: bool,
+    /// what the disk gave back, for the note when the shop starts again
+    restarted: Option<String>,
+    /// a change to the shops waiting for its line to commit: (line, who
+    /// asked, what it says)
+    changing: Option<(Index, NodeId, String)>,
 }
 
 impl Raft {
@@ -166,7 +196,9 @@ impl Raft {
     ) -> Raft {
         Raft {
             me: me.to_string(),
-            peers: all.iter().filter(|n| *n != me).cloned().collect(),
+            initial: Shops::of(all),
+            shops: Shops::of(all),
+            shops_at: 0,
             timing,
             liveness,
             rng,
@@ -192,6 +224,12 @@ impl Raft {
             heartbeat_timer: 0,
             check_timer: 0,
             timers: 0,
+            snap: Snap::default(),
+            snapshot_every: None,
+            pending: Vec::new(),
+            rewrite: false,
+            restarted: None,
+            changing: None,
         }
     }
 
@@ -199,18 +237,43 @@ impl Raft {
     /// `term` (a scenario's starting point: how lines get there is not
     /// this chapter's).
     pub fn with_ledger(mut self, terms: &[Term], term: Term) -> Raft {
-        let blank = |t: &Term| Entry {
-            term: *t,
-            cmd: None,
-        };
-        self.log = terms.iter().map(blank).collect();
         self.current_term = term;
+        self.pending.push(wal::term(term));
+        for t in terms {
+            self.write(Entry::blank(*t));
+        }
+        self
+    }
+
+    /// Chapter 6: start with these lines (a scenario's starting point).
+    pub fn with_lines(mut self, lines: &[Entry], term: Term) -> Raft {
+        self.current_term = term;
+        self.pending.push(wal::term(term));
+        for e in lines {
+            self.write(e.clone());
+        }
         self
     }
 
     /// Start having voted for `shop` in the starting term.
     pub fn with_vote(mut self, shop: &str) -> Raft {
         self.voted_for = Some(shop.to_string());
+        self.pending.push(wal::vote(self.voted_for.as_ref()));
+        self
+    }
+
+    /// Chapter 6: knowing that lines up to `index` are committed (a
+    /// scenario's starting point; the store is built from them).
+    pub fn with_commit(mut self, index: Index) -> Raft {
+        self.commit_index = index.min(self.last_index());
+        let _ = self.apply(0);
+        self
+    }
+
+    /// Chapter 6: take a snapshot each time `lines` more lines have been
+    /// applied (etcd's --snapshot-count, which is 10,000 by default).
+    pub fn with_snapshots(mut self, lines: u64) -> Raft {
+        self.snapshot_every = Some(lines.max(1));
         self
     }
 
@@ -252,26 +315,119 @@ impl Raft {
         self.leader.as_ref()
     }
 
-    /// A majority of all the shops: half, rounded down, plus one.
+    /// The shops this shop goes by now (chapter 6).
+    pub fn shops(&self) -> &Shops {
+        &self.shops
+    }
+
+    /// The last line its snapshot covers (0: none taken).
+    pub fn snapshot_index(&self) -> Index {
+        self.snap.index
+    }
+
+    /// The number of the ledger's last line, snapshot included.
+    pub fn last_index(&self) -> Index {
+        self.snap.index + self.log.len() as Index
+    }
+
+    /// Line `i`, if the ledger holds it (not if a snapshot covers it).
+    pub fn line(&self, i: Index) -> Option<&Entry> {
+        match i > self.snap.index {
+            true => self.log.get((i - self.snap.index - 1) as usize),
+            false => None,
+        }
+    }
+
+    /// A majority of the voters: half, rounded down, plus one.
     fn majority(&self) -> usize {
-        let shops = self.peers.len() + 1;
-        shops / 2 + 1
+        self.shops.majority()
+    }
+
+    /// The other shops that vote.
+    fn other_voters(&self) -> Vec<NodeId> {
+        let me = &self.me;
+        self.shops
+            .voters
+            .iter()
+            .filter(|s| *s != me)
+            .cloned()
+            .collect()
+    }
+
+    /// Every other shop the leader sends lines to: voters and learners.
+    fn others(&self) -> Vec<NodeId> {
+        let me = &self.me;
+        self.shops
+            .everyone()
+            .filter(|s| *s != me)
+            .cloned()
+            .collect()
+    }
+
+    /// How many of `shops` vote.
+    fn voting<'a>(&self, shops: impl Iterator<Item = &'a NodeId>) -> usize {
+        shops.filter(|s| self.shops.votes(s)).count()
     }
 
     /// The number and the term of the ledger's last line (0 and 0 when
     /// it is empty).
     fn last_line(&self) -> (Index, Term) {
-        let last = self.log.len() as Index;
+        let last = self.last_index();
         (last, self.term_at(last))
     }
 
     /// The term of line `i` (0 for line 0, before the first, and for a
-    /// line this shop does not have).
+    /// line this shop does not have). A snapshot's last line keeps its
+    /// term; the lines before it are gone.
     fn term_at(&self, i: Index) -> Term {
         match i {
             0 => 0,
-            _ => self.log.get(i as usize - 1).map_or(0, |e| e.term),
+            _ if i == self.snap.index => self.snap.term,
+            _ => self.line(i).map_or(0, |e| e.term),
         }
+    }
+
+    /// Chapter 6: add a line at the end of the ledger, and its record.
+    fn write(&mut self, e: Entry) -> Index {
+        let index = self.last_index() + 1;
+        self.pending.push(wal::line(index, &e));
+        let names = e.shops.is_some();
+        self.log.push(e);
+        if names {
+            self.reconfigure();
+        }
+        index
+    }
+
+    /// Chapter 6: remove line `from` and every line after it.
+    fn remove_from(&mut self, from: Index) {
+        self.pending.push(wal::remove(from));
+        self.log.truncate((from - self.snap.index - 1) as usize);
+        if self.shops_at >= from {
+            self.reconfigure();
+        }
+    }
+
+    /// The shops as of line `upto`: the latest line at or before it that
+    /// names them, else the snapshot's, else the shops it was made with.
+    fn shops_as_of(&self, upto: Index) -> (Shops, Index) {
+        let mut i = upto.min(self.last_index());
+        while i > self.snap.index {
+            if let Some(s) = self.line(i).and_then(|e| e.shops.as_ref()) {
+                return (s.clone(), i);
+            }
+            i -= 1;
+        }
+        let s = self.snap.shops.clone().unwrap_or(self.initial.clone());
+        (s, 0)
+    }
+
+    /// [T] §4.1: "a server always uses the latest configuration in its
+    /// log, regardless of whether the entry is committed".
+    fn reconfigure(&mut self) {
+        let (shops, at) = self.shops_as_of(self.last_index());
+        self.shops = shops;
+        self.shops_at = at;
     }
 
     /// [P] §5.4.1: a candidate's ledger is at least as up to date as
@@ -281,6 +437,17 @@ impl Raft {
         let (index, term) = self.last_line();
         last_log_term > term
             || (last_log_term == term && last_log_index >= index)
+    }
+
+    /// Become a follower in this term. Chapter 6: a leader that hears
+    /// another leader of its own term (possible only if a shop voted
+    /// twice, as in `forgot-vote`) stops its heartbeats too.
+    fn follow(&mut self) {
+        if self.role == Role::Leader {
+            self.heartbeat_timer = 0;
+            self.check_timer = 0;
+        }
+        self.role = Role::Follower;
     }
 
     fn new_timer(&mut self) -> u64 {
@@ -298,12 +465,13 @@ impl Raft {
         (after, Effect::SetTimer { id, after })
     }
 
+    /// The same message to every other shop that votes.
     fn to_all(&self, msg: Msg) -> Vec<Effect<Msg>> {
-        let to = |p: &NodeId| Effect::Send {
-            to: p.clone(),
+        let to = |p: NodeId| Effect::Send {
+            to: p,
             msg: msg.clone(),
         };
-        self.peers.iter().map(to).collect()
+        self.other_voters().into_iter().map(to).collect()
     }
 
     fn note(text: String) -> Effect<Msg> {
@@ -315,6 +483,11 @@ impl Raft {
     /// The election timer fired: nothing heard from a leader for `after`
     /// ms. Stand, or with PreVote ask first.
     fn timed_out(&mut self, now: Millis) -> Vec<Effect<Msg>> {
+        // chapter 6: a learner, or a shop the ledger no longer names,
+        // never stands; it waits to be sent lines
+        if !self.shops.votes(&self.me) {
+            return vec![self.reset_election_timer().1];
+        }
         let waited = now.saturating_sub(self.heard_leader.unwrap_or(0));
         if self.liveness.prevote {
             return self.pre_vote(waited);
@@ -327,6 +500,8 @@ impl Raft {
     fn stand(&mut self, why: String) -> Vec<Effect<Msg>> {
         self.current_term += 1;
         self.voted_for = Some(self.me.clone());
+        self.pending.push(wal::term(self.current_term));
+        self.pending.push(wal::vote(self.voted_for.as_ref()));
         self.role = Role::Candidate;
         self.leader = None;
         self.votes = BTreeSet::from([self.me.clone()]);
@@ -375,10 +550,15 @@ impl Raft {
 
     /// A majority of votes: the leader, or with PreVote, a candidate.
     fn count_votes(&mut self) -> Vec<Effect<Msg>> {
-        if self.votes.len() < self.majority() {
+        if self.voting(self.votes.iter()) < self.majority() {
             return vec![];
         }
-        let from: Vec<&str> = self.votes.iter().map(String::as_str).collect();
+        let from: Vec<&str> = self
+            .votes
+            .iter()
+            .filter(|v| self.shops.votes(v))
+            .map(String::as_str)
+            .collect();
         let from = from.join(", ");
         match self.role {
             Role::PreCandidate => {
@@ -403,17 +583,14 @@ impl Raft {
         // [P] Fig. 2, State: nextIndex starts at the leader's last line
         // + 1, matchIndex at 0
         let (last, _) = self.last_line();
-        for p in &self.peers {
+        for p in self.others() {
             self.next_index.insert(p.clone(), last + 1);
-            self.match_index.insert(p.clone(), 0);
+            self.match_index.insert(p, 0);
         }
         self.held_back = 0;
         // [P] §8: "each leader commit[s] a blank no-op entry into the log
         // at the start of its term"
-        self.log.push(Entry {
-            term: self.current_term,
-            cmd: None,
-        });
+        self.write(Entry::blank(self.current_term));
         out.push(Raft::note(format!(
             "writes line {}: a blank line for term {}",
             last + 1,
@@ -446,11 +623,11 @@ impl Raft {
     /// [T] §6.2: "a leader in Raft steps down if an election timeout
     /// elapses without a successful round of heartbeats to a majority".
     fn check_quorum(&mut self) -> Vec<Effect<Msg>> {
-        if self.answered.len() >= self.majority() {
+        let heard = self.voting(self.answered.iter());
+        if heard >= self.majority() {
             return vec![self.start_check()];
         }
-        let heard = self.answered.len();
-        let all = self.peers.len() + 1;
+        let all = self.shops.voters.len();
         let ms = self.timing.election.0;
         self.role = Role::Follower;
         self.leader = None;
@@ -478,6 +655,8 @@ impl Raft {
         let old = self.current_term;
         self.current_term = term;
         self.voted_for = None;
+        self.pending.push(wal::term(term));
+        self.pending.push(wal::vote(None));
         self.role = Role::Follower;
         self.leader = None;
         self.heartbeat_timer = 0;
@@ -541,6 +720,7 @@ impl Raft {
             return out;
         }
         self.voted_for = Some(from.to_string());
+        self.pending.push(wal::vote(self.voted_for.as_ref()));
         out.push(Raft::note(format!("votes for {from} in term {term}")));
         out.push(Effect::Send {
             to: from.to_string(),
@@ -611,11 +791,22 @@ impl Node for Raft {
 
     fn handle(&mut self, now: Millis, input: Input<Msg>) -> Vec<Effect<Msg>> {
         self.now = now;
-        let out = self.input(now, input);
+        let mut out = self.input(now, input);
         // a leader hears from a leader, itself, whenever it acts: once it
         // steps down, its wait for a leader counts from its last act
         if self.role == Role::Leader {
             self.heard_leader = Some(now);
+        }
+        // chapter 6: write before reply. The records go first, so the
+        // driver has them on disk before any message below goes out
+        let records = std::mem::take(&mut self.pending);
+        if self.rewrite {
+            self.rewrite = false;
+            let text = self.disk_text();
+            out.insert(0, Effect::Persist { text, whole: true });
+        } else if !records.is_empty() {
+            let text = records.join("\n") + "\n";
+            out.insert(0, Effect::Persist { text, whole: false });
         }
         out
     }
@@ -623,12 +814,73 @@ impl Node for Raft {
     fn status(&self) -> String {
         self.status_line()
     }
+
+    /// Chapter 6: the process starts again. Memory is gone: the role, the
+    /// leader, the commit index, the store, the customers waiting. What
+    /// the disk held comes back: the term, the vote, the snapshot and the
+    /// ledger ([P] Fig. 2's persistent state).
+    fn restart(&mut self, disk: &str) -> Result<(), String> {
+        let saved = wal::read(disk)?;
+        let rng = self.rng.clone();
+        let mut fresh = Raft::new(
+            &self.me,
+            &self.initial.voters,
+            self.timing,
+            self.liveness,
+            rng,
+        );
+        fresh.timers = self.timers; // a timer set before the crash is old
+        fresh.per_append = self.per_append;
+        fresh.snapshot_every = self.snapshot_every;
+        fresh.current_term = saved.term;
+        fresh.voted_for = saved.vote.clone();
+        fresh.store = saved.snap.store.clone();
+        fresh.commit_index = saved.snap.index;
+        fresh.last_applied = saved.snap.index;
+        fresh.snap = saved.snap.clone();
+        fresh.log = saved.lines.clone();
+        fresh.reconfigure();
+        let mut said = vec![format!("term {}", saved.term)];
+        said.push(match &saved.vote {
+            Some(v) => format!("voted for {v}"),
+            None => "no vote".to_string(),
+        });
+        if saved.snap.index > 0 {
+            said.push(format!("a snapshot of lines 1 to {}", saved.snap.index));
+        }
+        let (last, t) = fresh.last_line();
+        said.push(match last - saved.snap.index {
+            0 => "no lines after it".to_string(),
+            _ => format!(
+                "lines {} to {last}, the last from term {t}",
+                saved.snap.index + 1
+            ),
+        });
+        if saved.torn {
+            said.push(
+                "its last record cut short by the crash, left out".into(),
+            );
+        }
+        let read = match saved.records {
+            0 => "restarts with nothing on its disk".to_string(),
+            n => format!("restarts from {n} records on its disk"),
+        };
+        fresh.restarted = Some(format!("{read}: {}", said.join(", ")));
+        *self = fresh;
+        Ok(())
+    }
 }
 
 impl Raft {
     /// One input, whatever it is.
     fn input(&mut self, now: Millis, input: Input<Msg>) -> Vec<Effect<Msg>> {
         match input {
+            Input::Start if self.restarted.is_some() => {
+                let (after, timer) = self.reset_election_timer();
+                let said = self.restarted.take().unwrap_or_default();
+                let note = format!("{said}; election timer {after} ms");
+                vec![Raft::note(note), timer]
+            }
             Input::Start => {
                 let (after, timer) = self.reset_election_timer();
                 let (index, term) = self.last_line();
@@ -673,7 +925,16 @@ impl Raft {
         if let Some(v) = &self.voted_for {
             s += &format!(", voted for {v}");
         }
-        if self.log.len() > 8 {
+        if self.shops != self.initial {
+            s += &format!("; shops {}", self.shops);
+        }
+        if self.snap.index > 0 {
+            let (n, t) = self.last_line();
+            s += &format!(
+                "; snapshot to line {}, ledger to line {n} (term {t})",
+                self.snap.index
+            );
+        } else if self.log.len() > 8 {
             let (n, t) = self.last_line();
             s += &format!("; ledger of {n} lines, the last from term {t}");
         } else if !self.log.is_empty() {
@@ -756,6 +1017,23 @@ impl Raft {
                 self.forwarded(now, from, client, req)
             }
             Msg::Answer { client, reply } => self.answer(now, client, reply),
+            Msg::InstallSnapshot {
+                term,
+                last_included_index,
+                last_included_term,
+                store,
+                shops,
+            } => {
+                let snap = Snap {
+                    index: last_included_index,
+                    term: last_included_term,
+                    store,
+                    shops: Some(shops),
+                };
+                self.install_snapshot(now, from, term, snap)
+            }
+            Msg::Change(c) => self.change(from, c),
+            Msg::ChangeReply { .. } => vec![], // only for whoever asked
         }
     }
 }
@@ -766,35 +1044,63 @@ impl Raft {
     /// heartbeat (`beat`) carries lines only if the last lines sent to
     /// the shop went one shortest election timeout ago or more, with no
     /// answer since: a resend, in case they were lost.
-    fn append_to(&mut self, shop: &str, beat: bool) -> Effect<Msg> {
+    fn append_to(&mut self, shop: &str, beat: bool) -> Option<Effect<Msg>> {
         let (last, _) = self.last_line();
         let next = self.next_index.get(shop).copied().unwrap_or(last + 1);
-        let prev = next - 1;
-        let mut upto = (last as usize).min(prev as usize + self.per_append);
         let sent = self.sent_at.get(shop).copied();
         let waited =
             sent.is_none_or(|t| self.now - t >= self.timing.election.0);
-        if beat && !waited {
-            upto = prev as usize; // a heartbeat with no lines
+        // chapter 6: the shop needs a line the snapshot has thrown away,
+        // so it gets the snapshot instead ([P] §7): the whole store, so
+        // at most once a shortest election timeout until it answers
+        if next <= self.snap.index {
+            if !waited {
+                return None;
+            }
+            self.sent_at.insert(shop.to_string(), self.now);
+            return Some(Effect::Send {
+                to: shop.to_string(),
+                msg: Msg::InstallSnapshot {
+                    term: self.current_term,
+                    last_included_index: self.snap.index,
+                    last_included_term: self.snap.term,
+                    store: self.snap.store.clone(),
+                    shops: self
+                        .snap
+                        .shops
+                        .clone()
+                        .unwrap_or(self.initial.clone()),
+                },
+            });
         }
-        if upto > prev as usize {
+        let prev = (next - 1).max(self.snap.index);
+        let mut upto = last.min(prev + self.per_append as Index);
+        if beat && !waited {
+            upto = prev; // a heartbeat with no lines
+        }
+        if upto > prev {
             self.sent_at.insert(shop.to_string(), self.now);
         }
-        Effect::Send {
+        let from = (prev - self.snap.index) as usize;
+        let to = (upto - self.snap.index) as usize;
+        Some(Effect::Send {
             to: shop.to_string(),
             msg: Msg::AppendEntries {
                 term: self.current_term,
                 prev_log_index: prev,
                 prev_log_term: self.term_at(prev),
-                entries: self.log[prev as usize..upto].to_vec(),
+                entries: self.log[from..to].to_vec(),
                 leader_commit: self.commit_index,
             },
-        }
+        })
     }
 
     fn append_all(&mut self, beat: bool) -> Vec<Effect<Msg>> {
-        let peers = self.peers.clone();
-        peers.iter().map(|p| self.append_to(p, beat)).collect()
+        let others = self.others();
+        others
+            .iter()
+            .filter_map(|p| self.append_to(p, beat))
+            .collect()
     }
 
     fn reply(
@@ -836,13 +1142,24 @@ impl Raft {
         }
         // a leader of this term exists: follow it ([P] Fig. 2, Candidates)
         let new = self.leader.as_deref() != Some(from);
-        self.role = Role::Follower;
+        self.follow();
         self.leader = Some(from.to_string());
         self.heard_leader = Some(now);
         if new {
             out.push(Raft::note(format!("follows {from} in term {term}")));
         }
         out.push(self.reset_election_timer().1);
+        // chapter 6: lines a snapshot already covers are committed, and so
+        // the same on every shop: skip them
+        let (mut prev_log_index, mut prev_log_term) =
+            (prev_log_index, prev_log_term);
+        let mut entries = entries;
+        if prev_log_index < self.snap.index {
+            let covered = (self.snap.index - prev_log_index) as usize;
+            entries.drain(..covered.min(entries.len()));
+            prev_log_index = self.snap.index;
+            prev_log_term = self.snap.term;
+        }
         // 2. [P] Fig. 2, §5.3: reply false if the log doesn't contain an
         // entry at prevLogIndex whose term matches prevLogTerm
         let (last, _) = self.last_line();
@@ -874,13 +1191,12 @@ impl Raft {
             if have == e.term {
                 continue; // already here: a late or repeated message
             }
-            if index <= self.log.len() as Index {
-                let gone: Vec<String> = self.log[index as usize - 1..]
-                    .iter()
-                    .map(|e| e.to_string())
-                    .collect();
-                let to = self.log.len();
-                let which = match index as usize == to {
+            if index <= self.last_index() {
+                let at = (index - self.snap.index - 1) as usize;
+                let gone: Vec<String> =
+                    self.log[at..].iter().map(|e| e.to_string()).collect();
+                let to = self.last_index();
+                let which = match index == to {
                     true => format!("line {index}"),
                     false => format!("lines {index} to {to}"),
                 };
@@ -890,10 +1206,10 @@ impl Raft {
                     gone.join(" "),
                     e.term
                 )));
-                self.log.truncate(index as usize - 1);
+                self.remove_from(index);
             }
             added.push(format!("{index} ({e})"));
-            self.log.push(e);
+            self.write(e);
         }
         if !added.is_empty() {
             let s = if added.len() == 1 { "" } else { "s" };
@@ -940,7 +1256,7 @@ impl Raft {
             out.extend(self.advance_commit());
             out.extend(self.apply(now));
             if m > had && m < last {
-                out.push(self.append_to(from, false)); // more to send
+                out.extend(self.append_to(from, false)); // more to send
             }
         } else {
             // [P] Fig. 2, Leaders: "If AppendEntries fails because of log
@@ -952,7 +1268,7 @@ impl Raft {
                 out.push(Raft::note(format!(
                     "next_index for {from}: {next} -> {back}"
                 )));
-                out.push(self.append_to(from, false));
+                out.extend(self.append_to(from, false));
             }
         }
         out
@@ -963,17 +1279,26 @@ impl Raft {
     /// currentTerm: set commitIndex = N (§5.3, §5.4)."
     fn advance_commit(&mut self) -> Vec<Effect<Msg>> {
         let (last, _) = self.last_line();
-        let mut held: Vec<Index> = self.match_index.values().copied().collect();
-        held.push(last); // the leader holds every line it has written
+        // chapter 6: only the voters' copies count
+        let mut held: Vec<Index> = self
+            .other_voters()
+            .iter()
+            .map(|s| self.match_of(s))
+            .collect();
+        if self.shops.votes(&self.me) {
+            held.push(last); // the leader holds every line it has written
+        }
         held.sort_unstable_by(|a, b| b.cmp(a));
         // the line that a majority of shops holds
-        let n = held[self.majority() - 1];
+        let Some(&n) = held.get(self.majority() - 1) else {
+            return vec![];
+        };
         if n <= self.commit_index {
             return vec![];
         }
         let mut on: Vec<&str> = vec![&self.me];
         for (shop, m) in &self.match_index {
-            if *m >= n {
+            if *m >= n && self.shops.votes(shop) {
                 on.push(shop);
             }
         }
@@ -994,10 +1319,23 @@ impl Raft {
         }
         let was = self.commit_index;
         self.commit_index = n;
-        vec![Raft::note(format!(
+        let mut out = vec![Raft::note(format!(
             "commit index {was} -> {n}: line {n}, from term {}, is on {on}",
             self.current_term
-        ))]
+        ))];
+        // chapter 6: a change to the shops is done once its line commits
+        if let Some((at, who, what)) = self.changing.clone()
+            && at <= n
+        {
+            self.changing = None;
+            let says = format!("{what} (line {at})");
+            out.push(Raft::note(format!("change done: {says}")));
+            out.push(Effect::Send {
+                to: who,
+                msg: Msg::ChangeReply { done: true, says },
+            });
+        }
+        out
     }
 
     /// [P] Fig. 2, All Servers: apply each committed line, in order. The
@@ -1007,7 +1345,9 @@ impl Raft {
         let mut out = Vec::new();
         while self.last_applied < self.commit_index {
             self.last_applied += 1;
-            let e = &self.log[self.last_applied as usize - 1];
+            let Some(e) = self.line(self.last_applied) else {
+                continue; // covered by a snapshot: already in the store
+            };
             let Some(cmd) = e.cmd.clone() else {
                 continue; // a blank line changes nothing
             };
@@ -1030,6 +1370,7 @@ impl Raft {
                 });
             }
         }
+        out.extend(self.compact());
         out
     }
 
@@ -1088,9 +1429,10 @@ impl Raft {
     /// The leader writes a customer's request as its next line and sends
     /// it to every shop at once.
     fn propose(&mut self, cmd: Cmd) -> Vec<Effect<Msg>> {
-        self.log.push(Entry {
+        self.write(Entry {
             term: self.current_term,
             cmd: Some(cmd),
+            shops: None,
         });
         let mut out = self.append_all(false);
         out.extend(self.advance_commit()); // a shop on its own commits now
@@ -1117,6 +1459,214 @@ impl Raft {
             to: client,
             msg: Msg::Kv(reply),
         });
+        out
+    }
+}
+
+impl Raft {
+    /// Chapter 6, the stock-take: once `snapshot_every` lines have been
+    /// applied since the last snapshot, keep the store as of the last
+    /// applied line and throw away the lines up to it ([P] §7).
+    fn compact(&mut self) -> Vec<Effect<Msg>> {
+        let Some(every) = self.snapshot_every else {
+            return vec![];
+        };
+        if self.last_applied < self.snap.index + every {
+            return vec![];
+        }
+        let upto = self.last_applied;
+        let first = self.snap.index + 1;
+        let (shops, _) = self.shops_as_of(upto);
+        self.snap = Snap {
+            index: upto,
+            term: self.term_at(upto),
+            store: self.store.clone(),
+            shops: Some(shops),
+        };
+        self.log.drain(..(upto + 1 - first) as usize);
+        self.reconfigure();
+        self.rewrite = true;
+        vec![Raft::note(format!(
+            "snapshot at line {upto} (term {}), {} key(s); lines {first} to \
+             {upto} thrown away",
+            self.snap.term,
+            self.store.len()
+        ))]
+    }
+
+    /// The whole disk, written again after a snapshot: the snapshot, the
+    /// term, the vote and the lines after the snapshot.
+    fn disk_text(&self) -> String {
+        let mut records = Vec::new();
+        if self.snap.index > 0 {
+            records.push(wal::snapshot(&self.snap));
+        }
+        records.push(wal::term(self.current_term));
+        records.push(wal::vote(self.voted_for.as_ref()));
+        for (k, e) in self.log.iter().enumerate() {
+            records.push(wal::line(self.snap.index + 1 + k as Index, e));
+        }
+        records.join("\n") + "\n"
+    }
+
+    /// [P] Fig. 13, InstallSnapshot RPC, receiver implementation, sent
+    /// whole (steps 2 to 5, the pieces, are not needed).
+    fn install_snapshot(
+        &mut self,
+        now: Millis,
+        from: &str,
+        term: Term,
+        snap: Snap,
+    ) -> Vec<Effect<Msg>> {
+        let mut out = self.see_term(term);
+        // 1. reply immediately if term < currentTerm
+        if term < self.current_term {
+            out.push(Raft::note(format!(
+                "refused {from}'s snapshot: term {term} is older than its \
+                 term {}",
+                self.current_term
+            )));
+            out.push(self.reply(from, false, 0));
+            return out;
+        }
+        if self.leader.as_deref() != Some(from) {
+            out.push(Raft::note(format!("follows {from} in term {term}")));
+        }
+        self.follow();
+        self.leader = Some(from.to_string());
+        self.heard_leader = Some(now);
+        out.push(self.reset_election_timer().1);
+        let index = snap.index;
+        if index <= self.snap.index || index <= self.commit_index {
+            // it has these lines already, committed
+            out.push(self.reply(from, true, index.max(self.snap.index)));
+            return out;
+        }
+        // 6. if an existing line has the same index and term as the
+        // snapshot's last included line, keep the lines after it; 7.
+        // otherwise throw the whole ledger away
+        let keeps =
+            self.term_at(index) == snap.term && index <= self.last_index();
+        let kept = match keeps {
+            true => self.log.split_off((index - self.snap.index) as usize),
+            false => Vec::new(),
+        };
+        let what = match kept.len() {
+            0 => "its ledger now starts after it".to_string(),
+            n => format!("keeps its {n} line(s) after it"),
+        };
+        out.push(Raft::note(format!(
+            "installs {from}'s snapshot: lines 1 to {index} (term {}), {} \
+             key(s); {what}",
+            snap.term,
+            snap.store.len()
+        )));
+        // 8. reset the state machine from the snapshot, with its shops
+        self.store = snap.store.clone();
+        self.log = kept;
+        self.snap = snap;
+        self.commit_index = self.commit_index.max(index);
+        self.last_applied = index;
+        self.reconfigure();
+        self.rewrite = true;
+        out.push(self.reply(from, true, index));
+        out
+    }
+
+    /// Chapter 6: a change to the shops, asked of this shop. Only the
+    /// leader writes it, as a line naming the new shops, and only if two
+    /// rules allow it ([T] §4.1: one server at a time; raft-dev, 10 July
+    /// 2015: "a leader may not append a new configuration entry until it
+    /// has committed an entry from its current term").
+    fn change(&mut self, from: &str, c: Change) -> Vec<Effect<Msg>> {
+        let what = c.to_string();
+        let refuse = |why: String| {
+            vec![
+                Raft::note(format!("refused \"{what}\": {why}")),
+                Effect::Send {
+                    to: from.to_string(),
+                    msg: Msg::ChangeReply {
+                        done: false,
+                        says: format!("{what}: {why}"),
+                    },
+                },
+            ]
+        };
+        if self.role != Role::Leader {
+            let who = match &self.leader {
+                Some(l) => format!("; ask {l}"),
+                None => String::new(),
+            };
+            return refuse(format!("it is not the leader{who}"));
+        }
+        // the 2015 rule: a line of this term committed first
+        if self.term_at(self.commit_index) != self.current_term {
+            return refuse(format!(
+                "no line of term {} is committed yet",
+                self.current_term
+            ));
+        }
+        // one change at a time
+        if self.shops_at > self.commit_index {
+            return refuse(format!(
+                "the change at line {} is not committed yet",
+                self.shops_at
+            ));
+        }
+        let mut next = self.shops.clone();
+        match &c {
+            Change::Join(s) if self.shops.votes(s) || self.shops.learns(s) => {
+                return refuse(format!("{s} is already a shop"));
+            }
+            Change::Join(s) => next.learners.push(s.clone()),
+            Change::Promote(s) if !self.shops.learns(s) => {
+                return refuse(format!("{s} is not a learner"));
+            }
+            Change::Promote(s) if self.match_of(s) < self.commit_index => {
+                return refuse(format!(
+                    "{s} holds lines to {}, the committed lines go to {}: \
+                     not caught up",
+                    self.match_of(s),
+                    self.commit_index
+                ));
+            }
+            Change::Promote(s) => {
+                next.learners.retain(|l| l != s);
+                next.voters.push(s.clone());
+            }
+            Change::Leave(s) if *s == self.me => {
+                return refuse("the leader cannot remove itself".into());
+            }
+            Change::Leave(s)
+                if !self.shops.votes(s) && !self.shops.learns(s) =>
+            {
+                return refuse(format!("{s} is not a shop"));
+            }
+            Change::Leave(s) => {
+                next.voters.retain(|v| v != s);
+                next.learners.retain(|l| l != s);
+            }
+        }
+        let was = self.majority();
+        let at = self.write(Entry {
+            term: self.current_term,
+            cmd: None,
+            shops: Some(next),
+        });
+        if let Change::Join(s) = &c {
+            self.next_index.insert(s.clone(), at);
+            self.match_index.insert(s.clone(), 0);
+        }
+        self.changing = Some((at, from.to_string(), what.clone()));
+        let mut out = vec![Raft::note(format!(
+            "writes line {at}: shops {} ({what}; a majority is now {} of \
+             {}, was {was})",
+            self.shops,
+            self.majority(),
+            self.shops.voters.len()
+        ))];
+        out.extend(self.append_all(false));
+        out.extend(self.advance_commit());
         out
     }
 }
@@ -1319,5 +1869,184 @@ mod tests {
         let out = ruth.handle(0, Input::Message { from, msg });
         assert_eq!(notes(&out), ["term 1 -> 4: steps down: follower"]);
         assert_eq!(ruth.role(), Role::Follower);
+    }
+
+    fn persists(out: &[Effect<Msg>]) -> Vec<String> {
+        out.iter()
+            .filter_map(|e| match e {
+                Effect::Persist { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_vote_is_on_disk_before_the_reply_goes() {
+        let mut alan = node("alan", Liveness::PLAIN);
+        let out = alan.handle(0, ask(1, 0, 0));
+        assert!(matches!(out[0], Effect::Persist { whole: false, .. }));
+        assert_eq!(persists(&out), ["term 1\nvote none\nvote tom\n"]);
+        let first_send =
+            out.iter().position(|e| matches!(e, Effect::Send { .. }));
+        assert!(first_send.is_some_and(|i| i > 0));
+    }
+
+    #[test]
+    fn a_restart_keeps_the_vote_and_refuses_a_second() {
+        let mut alan = node("alan", Liveness::PLAIN);
+        let out = alan.handle(0, ask(1, 0, 0));
+        let disk = persists(&out).concat();
+        alan.restart(&disk).unwrap();
+        let out = alan.handle(10, Input::Start);
+        assert!(notes(&out)[0].starts_with(
+            "restarts from 3 records on its disk: term 1, voted for tom"
+        ));
+        let from = "ruth".to_string();
+        let msg = Msg::RequestVote {
+            term: 1,
+            last_log_index: 0,
+            last_log_term: 0,
+        };
+        let out = alan.handle(20, Input::Message { from, msg });
+        assert_eq!(
+            notes(&out),
+            ["refused ruth's vote: voted for tom in term 1"]
+        );
+        // with nothing on its disk, the same shop votes again
+        alan.restart("").unwrap();
+        let from = "ruth".to_string();
+        let msg = Msg::RequestVote {
+            term: 1,
+            last_log_index: 0,
+            last_log_term: 0,
+        };
+        let out = alan.handle(30, Input::Message { from, msg });
+        assert_eq!(notes(&out)[1], "votes for ruth in term 1");
+        assert!(alan.restart("vote\n").is_err());
+    }
+
+    #[test]
+    fn a_snapshot_from_an_older_term_is_refused() {
+        let mut alan = node("alan", Liveness::PLAIN).with_ledger(&[1], 3);
+        let msg = Msg::InstallSnapshot {
+            term: 2,
+            last_included_index: 9,
+            last_included_term: 2,
+            store: BTreeMap::from([(1, 5)]),
+            shops: Shops::of(&shops()),
+        };
+        let from = "ruth".to_string();
+        let out = alan.handle(0, Input::Message { from, msg });
+        assert_eq!(
+            notes(&out),
+            ["refused ruth's snapshot: term 2 is older than its term 3"]
+        );
+        assert_eq!((alan.snapshot_index(), alan.value(1)), (0, None));
+    }
+
+    #[test]
+    fn a_snapshot_replaces_the_ledger_and_the_store() {
+        let mut alan = node("alan", Liveness::PLAIN).with_ledger(&[1, 1], 1);
+        let msg = Msg::InstallSnapshot {
+            term: 2,
+            last_included_index: 9,
+            last_included_term: 2,
+            store: BTreeMap::from([(1, 5)]),
+            shops: Shops::of(&shops()),
+        };
+        let from = "ruth".to_string();
+        let out = alan.handle(0, Input::Message { from, msg });
+        assert!(matches!(out[0], Effect::Persist { whole: true, .. }));
+        assert_eq!((alan.snapshot_index(), alan.last_index()), (9, 9));
+        assert_eq!((alan.value(1), alan.commit_index()), (Some(5), 9));
+        let disk = persists(&out).concat();
+        assert!(disk.starts_with("snapshot 9 2 "));
+    }
+
+    /// ruth leading term `term`, with her blank line written (not yet
+    /// committed).
+    fn leading(term: Term) -> Raft {
+        let mut ruth =
+            node("ruth", Liveness::PLAIN).with_ledger(&[1], term - 1);
+        ruth.handle(0, Input::Start);
+        ruth.current_term = term;
+        ruth.role = Role::Candidate;
+        ruth.votes = BTreeSet::from(["ruth".into(), "alan".into()]);
+        ruth.count_votes();
+        ruth
+    }
+
+    fn change(ruth: &mut Raft, c: Change) -> Vec<String> {
+        let from = "admin".to_string();
+        notes(&ruth.handle(
+            5,
+            Input::Message {
+                from,
+                msg: Msg::Change(c),
+            },
+        ))
+    }
+
+    fn accept(ruth: &mut Raft, shop: &str, upto: Index) -> Vec<String> {
+        let msg = Msg::AppendReply {
+            term: ruth.term(),
+            success: true,
+            match_index: upto,
+        };
+        let from = shop.to_string();
+        notes(&ruth.handle(6, Input::Message { from, msg }))
+    }
+
+    #[test]
+    fn no_change_before_a_line_of_the_leaders_term_is_committed() {
+        let mut ruth = leading(2);
+        assert_eq!(
+            change(&mut ruth, Change::Join("jess".into())),
+            [
+                "refused \"jess joins as a learner\": no line of term 2 is committed yet"
+            ]
+        );
+        accept(&mut ruth, "alan", 2);
+        assert_eq!(ruth.commit_index(), 2);
+        let out = change(&mut ruth, Change::Join("jess".into()));
+        assert!(
+            out[0].starts_with(
+                "writes line 3: shops ruth tom alan; learner jess"
+            )
+        );
+        assert!(ruth.shops().learns("jess"));
+        // one change at a time
+        assert_eq!(
+            change(&mut ruth, Change::Leave("tom".into())),
+            [
+                "refused \"tom leaves\": the change at line 3 is not committed yet"
+            ]
+        );
+        accept(&mut ruth, "alan", 3);
+        // a learner is promoted only once it holds every committed line
+        let out = change(&mut ruth, Change::Promote("jess".into()));
+        assert_eq!(
+            out,
+            [
+                "refused \"jess becomes a voter\": jess holds lines to 0, the \
+              committed lines go to 3: not caught up"
+            ]
+        );
+        accept(&mut ruth, "jess", 3);
+        let out = change(&mut ruth, Change::Promote("jess".into()));
+        assert!(out[0].contains("a majority is now 3 of 4, was 2"));
+    }
+
+    #[test]
+    fn a_learner_never_stands() {
+        let rng = Stream::new("test", "jess");
+        let mut jess =
+            Raft::new("jess", &shops(), Timing::PAPER, Liveness::PLAIN, rng);
+        jess.handle(0, Input::Start);
+        let id = jess.election_timer;
+        let out = jess.handle(400, Input::Timer(id));
+        assert_eq!(jess.role(), Role::Follower);
+        assert!(sends(&out).is_empty());
+        assert_eq!(jess.term(), 0);
     }
 }

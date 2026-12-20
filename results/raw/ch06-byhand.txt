@@ -1,0 +1,26 @@
+# command: check/target/release/check byhand ch06 --answers (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+§6.1 three shops: a majority is 3 / 2 + 1 = 2
+§6.1 ruth with alan, tom with alan: 2 + 2 = 4 votes from 3 shops, so 1 shop voted twice
+§6.2 one sync_all 3957 µs, about 4.0 ms (results/raw/ch06-fsync.txt): one record at a time, at most 1,000,000 / 3957 = 253 a second
+§6.4 a snapshot every 10 lines, the ledger at line 64: the last snapshot is at line 60, lines 61 to 64 kept
+§6.4 alan holds lines to 4; his next line, 5, is at or before 60: the leader sends its snapshot, then lines 61 to 64
+§6.5 four shops: a majority is 4 / 2 + 1 = 3
+§6.5 a learner does not count: with jess a learner, a majority is still 2 of 3
+§6.5 old majority 2 of 3, new majority 3 of 4: 2 + 3 = 5, more than 4 shops: they share at least 1
+§6.5 shops that may stop: 3 shops 1, 4 shops 1, 5 shops 2
+§6.6 shops ruth tom jess: a majority is 2 (ruth, tom); shops ruth alan jess: a majority is 2 (alan, jess)
+§6.6 2 + 2 = 4 votes from 4 shops: the two majorities may share 0 shops
+
+-- answers --
+G6.1 2 leaders in term 1: ruth's 2 votes and tom's 2 both hold alan's
+G6.2 one sync_all of 4.0 ms: 1000 / 4.0 = 250 records a second
+G6.3 3 of 4; two shops stopped leave 2, fewer than 3: no line commits
+G6.4 yes: 2 + 2 = 4 votes, not more than 4 shops: the two majorities may share no shop, so each side can elect and commit
+6.Y1 five shops: majority 3, may stop 2; six shops: majority 4, may stop 2
+6.Y2 every 25, ledger at 140: snapshot at line 125; a follower at line 30 needs line 31, at or before 125: the snapshot, then 15 line(s), 126 to 140
+6.Y3 10 lines a sync_all of 4.0 ms: 10 × 250 = 2500 lines a second, against 250 one at a time

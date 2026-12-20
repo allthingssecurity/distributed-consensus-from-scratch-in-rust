@@ -1,0 +1,60 @@
+# command: sh lab/world.sh start 'QUORATE_PEERS=(renamed) ./quorate raft --start-at START --until 75 --prefer ruth --shops ruth,tom,alan --writes 1000 --change 20000:ruth:join:jess --change 30000:ruth:promote:jess --change 31000:ruth:promote:jess --change 32000:ruth:promote:jess --change 33000:ruth:promote:jess --change 34000:ruth:promote:jess --change 35000:ruth:promote:jess --change 36000:ruth:promote:jess --data d'; on mumbai kill -9 at 45 s and the same command at 50 s; then run 'cat quorate.log'  (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# hosts: 5 Google Cloud e2-micro machines, Debian 12, one per region, 4 used: london europe-west2, us-east us-east1, us-west us-west1, mumbai asia-south1 (sydney australia-southeast1 idle)
+# measured: on Google Cloud machines; a reader's round trips and times will differ
+# shop to machine: ruth london, alan us-east, jess us-west, tom mumbai; election timeouts 1000..2000 ms (ruth's 500..999 ms), PreVote and CheckQuorum on; seed swaledale
+# each shop's t= is from the common start on its own machine's clock
+# the leader, the changes, the commits that name who holds a line just after each change, and tom's two starts:
+t=0.000 ruth     follower in term 0, last line (0, term 0); election timer 838 ms
+t=0.000 alan     follower in term 0, last line (0, term 0); election timer 1041 ms
+t=0.000 jess     follower in term 0, last line (0, term 0); election timer 1666 ms
+t=0.000 tom      follower in term 0, last line (0, term 0); election timer 1958 ms
+t=1.040 ruth     leader in term 1 with votes from alan, ruth
+t=20.000 ruth     customer: change: jess joins as a learner
+t=20.094 ruth     change done: jess joins as a learner (line 56)
+t=30.002 ruth     customer: change: jess becomes a voter
+t=30.003 ruth     refused "jess becomes a voter": jess holds lines to 85, the committed lines go to 86: not caught up
+t=31.003 ruth     customer: change: jess becomes a voter
+t=31.166 ruth     change done: jess becomes a voter (line 90)
+t=32.005 ruth     customer: change: jess becomes a voter
+t=32.005 ruth     refused "jess becomes a voter": jess is not a learner
+t=33.000 ruth     customer: change: jess becomes a voter
+t=33.001 ruth     refused "jess becomes a voter": jess is not a learner
+t=34.005 ruth     customer: change: jess becomes a voter
+t=34.005 ruth     refused "jess becomes a voter": jess is not a learner
+t=35.000 ruth     customer: change: jess becomes a voter
+t=35.000 ruth     refused "jess becomes a voter": jess is not a learner
+t=36.003 ruth     customer: change: jess becomes a voter
+t=36.003 ruth     refused "jess becomes a voter": jess is not a learner
+t=50.025 tom      restarts from 134 records on its disk: term 1, voted for ruth, lines 1 to 131, the last from term 1; election timer 1958 ms
+mumbai: kill -9 at 45018 ms
+mumbai: started again at 50022 ms
+at the end (t=75.003): ruth leader in term 1, voted for ruth; shops ruth tom alan jess; ledger of 211 lines, the last from term 1; commit 211
+at the end (t=75.004): alan follower in term 1, leader ruth, voted for ruth; shops ruth tom alan jess; ledger of 211 lines, the last from term 1; commit 211
+at the end (t=75.005): jess follower in term 1, leader ruth; shops ruth tom alan jess; ledger of 211 lines, the last from term 1; commit 211
+at the end (t=75.005): tom follower in term 1, leader ruth, voted for ruth; shops ruth tom alan jess; ledger of 211 lines, the last from term 1; commit 211
+# London's answers to its own customer: before Jess joins, while she is a learner, after she is a voter (tom up), and after tom's restart
+ruth, answers from t=0 to t=20: 18, median 98 ms, fastest 96 ms, slowest 109 ms
+ruth, answers from t=20 to t=30: 10, median 100 ms, fastest 97 ms, slowest 103 ms
+ruth, answers from t=37 to t=45: 8, median 152 ms, fastest 151 ms, slowest 155 ms
+ruth, answers from t=52 to t=75: 21, median 152 ms, fastest 150 ms, slowest 161 ms
+# the other shops' answers, the whole run
+alan, answers from t=0 to t=75: 71, median 237 ms, fastest 181 ms, slowest 259 ms
+tom, answers from t=0 to t=75: 113, median 454 ms, fastest 0 ms, slowest 524 ms
+never answered: none
+# each machine's disk at the end (wc -l d/*.wal), and the first records of tom's
+london  | 213 d/ruth.wal
+london  | (failed, status 1)
+us-east | 214 d/alan.wal
+us-east | (failed, status 1)
+us-west | 213 d/jess.wal
+us-west | (failed, status 1)
+mumbai  | 214 d/tom.wal
+mumbai  | term 1
+mumbai  | vote none
+mumbai  | vote ruth
+mumbai  | line 1 {"term":1}

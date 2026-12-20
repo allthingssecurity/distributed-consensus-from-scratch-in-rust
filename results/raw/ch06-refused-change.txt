@@ -1,0 +1,15 @@
+# command: QUORATE_SEED=swaledale cargo run -q --release -- sim --scenario jess-joins (in code/)
+# machine: Apple M4 Pro, 12 cores, 48 GiB, macOS 27.2.1 (arm64), model Mac16,8
+# rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+# build: cargo build --release -j 2, profile release
+# seed: QUORATE_SEED=swaledale
+# date: 2026-12-20
+# shown: the refused changes, from results/raw/ch06-jess-joins.txt
+t=2.000 tom      customer: change: jess joins as a learner
+t=2.010 tom      customer: change: jess becomes a voter
+t=2.010 tom      refused "jess becomes a voter": the change at line 32 is not committed yet
+t=2.120 tom      change done: jess joins as a learner (line 32)
+t=2.121 tom      customer: change: jess becomes a voter
+t=2.121 tom      refused "jess becomes a voter": jess holds lines to 0, the committed lines go to 32: not caught up
+t=2.492 tom      customer: change: jess becomes a voter
+t=2.612 tom      change done: jess becomes a voter (line 47)

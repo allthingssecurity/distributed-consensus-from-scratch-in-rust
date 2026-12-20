@@ -48,7 +48,7 @@ pub fn ledgers(sim: &Sim<Raft>) -> Vec<String> {
 
 /// Run the simulator a millisecond at a time until `done` says yes, or
 /// until `limit`; the time it said yes.
-fn run_until(
+pub(super) fn run_until(
     sim: &mut Sim<Raft>,
     limit: Millis,
     done: impl Fn(&Sim<Raft>) -> bool,

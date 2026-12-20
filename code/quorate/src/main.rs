@@ -27,6 +27,11 @@ const COMMANDS: &[(&str, &str, Run)] = &[
         quorate::raft::net::main,
     ),
     (
+        "fsync",
+        "chapter 6: time adding records to a file, with and without sync_all",
+        quorate::disk::main,
+    ),
+    (
         "quiz",
         "the chapter's questions, offline: quorate quiz ch01",
         quorate::quiz::main,
